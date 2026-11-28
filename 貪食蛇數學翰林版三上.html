@@ -84,7 +84,7 @@ Minimum version required to store current data is: `+v+`.
         ${r.options.map((e,n)=>`<button class="quiz-opt-btn" data-choice="${N(e)}">${i[n]}. ${N(e)}</button>`).join("")}
       </div>
     </div>
-  `,t.querySelectorAll(".quiz-opt-btn").forEach(e=>{e.addEventListener("click",()=>{const n=e.dataset.choice??"";x({type:"answer_math",questionId:r.id,choice:n}),Q=null,ot()})}),document.body.appendChild(t)}function x(t){U&&U.readyState===WebSocket.OPEN&&U.send(JSON.stringify(t))}function at(t,r){if(U){try{U.close()}catch{}U=null}const i=new URLSearchParams({role:t});t==="player"&&(F&&i.set("name",F),q&&i.set("playerId",q));const e=`${vn()}/ws/${encodeURIComponent(r)}?${i.toString()}`,n=new WebSocket(e);U=n,n.addEventListener("message",o=>{try{const s=JSON.parse(String(o.data));bn(s)}catch{}}),n.addEventListener("close",o=>{U===n&&(U=null,o.code!==4001&&k!=="home"&&setTimeout(()=>{k!=="home"&&L===r&&!U&&at(k,r)},1500))})}function bn(t){switch(t.type){case"welcome":{t.role==="player"&&(q=String(t.playerId||""),F=String(t.playerName||F),ut=!0,sessionStorage.setItem(`snake_pid_${L}`,q),sessionStorage.setItem(`snake_name_${L}`,F)),K();break}case"preview_state":case"state":{const r=t.state,i=m?.phase;m=r,i!=="ended"&&r.phase==="ended"&&(Q=null,ot(),Ne()),K();break}case"math_question":{Q=t.question,ot();break}case"math_result":{const r=!!t.correct,i=t.correctAnswer;r?H("🎉 答對了！+50 分！繼續衝刺！","ok"):H(`💡 答錯了，正確答案是 ${i}，繼續加油！`,"err");break}case"kicked":{ut=!1,q=null,Q=null,sessionStorage.removeItem(`snake_pid_${L}`),ot(),H(String(t.message||"你已被房主移出房間"),"err"),at("player",L),K();break}case"error":{H(String(t.message||"發生錯誤"),"err");break}}}async function Ne(){try{const t=await fetch(Ae("/api/leaderboard"));if(!t.ok)return;zt=(await t.json()).scores??[],k==="home"&&(Ht="",K())}catch{}}async function wn(){try{const t=await fetch(Ae("/api/rooms"),{method:"POST"});if(!t.ok)throw new Error("無法建立房間");L=(await t.json()).roomCode,k="host";const i=new URL(window.location.href);i.search=`?host=${encodeURIComponent(L)}`,window.history.replaceState({},"",i.toString()),$e(L),at("host",L),K()}catch(t){H(t instanceof Error?t.message:"建立房間失敗","err")}}function qe(t){if(L=t.trim().toUpperCase(),!L){H("請輸入 4 碼房間代碼","err");return}k="player",q=sessionStorage.getItem(`snake_pid_${L}`),F=sessionStorage.getItem(`snake_name_${L}`)||"",ut=!!q;const r=new URL(window.location.href);r.search=`?room=${encodeURIComponent(L)}`,window.history.replaceState({},"",r.toString()),at("player",L),K()}function J(t){k!=="player"||m?.phase!=="playing"||Q||x({type:"set_dir",dir:t})}window.addEventListener("keydown",t=>{if(k!=="player"||m?.phase!=="playing"||Q)return;const r=t.key.toLowerCase();r==="arrowup"||r==="w"?(t.preventDefault(),J("up")):r==="arrowdown"||r==="s"?(t.preventDefault(),J("down")):r==="arrowleft"||r==="a"?(t.preventDefault(),J("left")):(r==="arrowright"||r==="d")&&(t.preventDefault(),J("right"))});function En(){return k==="home"?"home":m?k==="host"?`host-${m.phase}`:ut?m.phase==="lobby"?"player-waiting":m.phase==="playing"?"player-playing":"player-ended":"player-join":`${k}-loading`}function K(){const t=En();if(t===Ht){if(t==="host-playing"){Ue();return}if(t==="player-playing"){ze();return}if(t==="host-lobby"){_e();return}if(t==="player-join"){xe();return}if(t==="player-waiting"){De();return}}Ht=t,t==="home"?Cn():t.endsWith("-loading")?V.innerHTML=`<div class="page"><div class="card empty-hint">🔄 正在連線到房間 ${L}...</div></div>`:t==="host-lobby"?Bn():t==="host-playing"?In():t==="host-ended"||t==="player-ended"?Rn():t==="player-join"?Sn():t==="player-waiting"?Tn():t==="player-playing"&&Pn(),ke(),it(),ot()}function Cn(){V.innerHTML=`
+  `,t.querySelectorAll(".quiz-opt-btn").forEach(e=>{e.addEventListener("click",()=>{const n=e.dataset.choice??"";x({type:"answer_math",questionId:r.id,choice:n}),Q=null,ot()})}),document.body.appendChild(t)}function x(t){U&&U.readyState===WebSocket.OPEN&&U.send(JSON.stringify(t))}function at(t,r){if(U){try{U.close()}catch{}U=null}const i=new URLSearchParams({role:t});t==="player"&&(F&&i.set("name",F),q&&i.set("playerId",q));const e=`${vn()}/ws/${encodeURIComponent(r)}?${i.toString()}`,n=new WebSocket(e);U=n,n.addEventListener("message",o=>{try{const s=JSON.parse(String(o.data));bn(s)}catch{}}),n.addEventListener("close",o=>{U===n&&(U=null,o.code!==4001&&k!=="home"&&setTimeout(()=>{k!=="home"&&L===r&&!U&&at(k,r)},1500))})}function bn(t){switch(t.type){case"welcome":{t.role==="player"&&(q=String(t.playerId||""),F=String(t.playerName||F),ut=!0,sessionStorage.setItem(`snake_pid_${L}`,q),sessionStorage.setItem(`snake_name_${L}`,F)),K();break}case"preview_state":case"state":{const r=t.state,i=m?.phase;m=r,i!=="ended"&&r.phase==="ended"&&(Q=null,ot(),Ne()),K();break}case"math_question":{Q=t.question,ot();break}case"math_result":{const r=!!t.correct,i=t.correctAnswer;r?H("🎉 答對了！+50 分！繼續衝刺！","ok"):H(`💡 答錯了，正確答案是 ${i}，繼續加油！`,"err");break}case"kicked":{ut=!1,q=null,Q=null,sessionStorage.removeItem(`snake_pid_${L}`),ot(),H(String(t.message||"你已被房主移出房間"),"err"),at("player",L),K();break}case"error":{H(String(t.message||"發生錯誤"),"err");break}}}async function Ne(){try{const t=await fetch(Ae("/api/leaderboard"));if(!t.ok)return;zt=(await t.json()).scores??[],k==="home"&&(Ht="",K())}catch{}}async function wn(){try{const t=await fetch(Ae("/api/rooms"),{method:"POST"});if(!t.ok)throw new Error("無法建立房間");L=(await t.json()).roomCode,k="host";const i=new URL(window.location.href);i.search=`?host=${encodeURIComponent(L)}`,window.history.replaceState({},"",i.toString()),$e(L),at("host",L),K()}catch(t){H(t instanceof Error?t.message:"建立房間失敗","err")}}function qe(t){if(L=t.trim().toUpperCase(),!L){H("請輸入 4 碼房間代碼","err");return}k="player",q=sessionStorage.getItem(`snake_pid_${L}`),F=sessionStorage.getItem(`snake_name_${L}`)||"",ut=!!q;const r=new URL(window.location.href);r.search=`?room=${encodeURIComponent(L)}`,window.history.replaceState({},"",r.toString()),at("player",L),K()}function J(t){k!=="player"||m?.phase!=="playing"||Q||x({type:"set_dir",dir:t})}window.addEventListener("keydown",t=>{if(k!=="player"||m?.phase!=="playing"||Q)return;const r=t.key.toLowerCase();r==="arrowup"||r==="w"?(t.preventDefault(),J("up")):r==="arrowdown"||r==="s"?(t.preventDefault(),J("down")):r==="arrowleft"||r==="a"?(t.preventDefault(),J("left")):(r==="arrowright"||r==="d")&&(t.preventDefault(),J("right"))});function En(){return k==="home"?"home":m?k==="host"?`host-${m.phase}`:ut?m.phase==="lobby"?"player-waiting":m.phase==="playing"?"player-playing":"player-ended":"player-join":`${k}-loading`}function K(){const t=En();if(t===Ht){if(t==="host-playing"){Ue();return}if(t==="player-playing"){ze();return}if(t==="host-lobby"){_e();return}if(t==="player-join"){xe();return}if(t==="player-waiting"){De();return}if(t==="host-ended"||t==="player-ended")return}Ht=t,t==="home"?Cn():t.endsWith("-loading")?V.innerHTML=`<div class="page"><div class="card empty-hint">🔄 正在連線到房間 ${L}...</div></div>`:t==="host-lobby"?Bn():t==="host-playing"?In():t==="host-ended"||t==="player-ended"?Rn():t==="player-join"?Sn():t==="player-waiting"?Tn():t==="player-playing"&&Pn(),ke(),it(),ot()}function Cn(){V.innerHTML=`
     <div class="page">
       <div class="hero">
         <h1>🐍 數學貪食蛇大亂鬥</h1>
@@ -400,8 +400,11 @@ Minimum version required to store current data is: `+v+`.
         const buttonId = "d1-history-clear-control";
         const backButtonId = "return-to-first-page";
         let clearing = false;
+        let observer = null;
 
         function syncButtons() {
+          observer?.disconnect();
+          try {
           const leaderboardTitle = [...app.querySelectorAll(".section-title")].find((element) => element.textContent.includes("Cloudflare D1 歷史高分榜"));
           let clearButton = document.getElementById(buttonId);
 
@@ -432,7 +435,9 @@ Minimum version required to store current data is: `+v+`.
 
           const page = app.querySelector(".page");
           const existingBackButton = app.querySelector("#btn-back-home");
-          if (existingBackButton) existingBackButton.textContent = "← 回到第一頁";
+          if (existingBackButton && existingBackButton.textContent !== "← 回到第一頁") {
+            existingBackButton.textContent = "← 回到第一頁";
+          }
           const isSecondPage = page && !leaderboardTitle && !existingBackButton;
           let backButton = document.getElementById(backButtonId);
           if (!isSecondPage) {
@@ -460,6 +465,9 @@ Minimum version required to store current data is: `+v+`.
           });
           backRow.appendChild(backButton);
           page.prepend(backRow);
+          } finally {
+            observer?.observe(app, { childList: true, subtree: true });
+          }
         }
 
         async function clearHistory() {
@@ -501,7 +509,8 @@ Minimum version required to store current data is: `+v+`.
           }
         }
 
-        new MutationObserver(syncButtons).observe(app, { childList: true, subtree: true });
+        observer = new MutationObserver(syncButtons);
+        observer.observe(app, { childList: true, subtree: true });
         window.addEventListener("popstate", syncButtons);
         syncButtons();
       })();
