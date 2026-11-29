@@ -111,7 +111,7 @@
             </a>
             <div class="flex-1 text-center relative px-2">
                 <h1 class="text-2xl font-bold text-slate-800 mb-1">大家來找碴：圖片挑戰</h1>
-                <p class="text-slate-500 text-xs">可直接點選下方內建國語一上圖庫，或手動上傳／讀取圖庫（最少 1 組即可開始）</p>
+                <p class="text-slate-500 text-xs">可直接複選左側內建國語一上課次，或從右側本機上傳圖片（最少 1 組即可開始）</p>
             </div>
             <!-- 上傳頁面的重新選擇按鈕 -->
             <button id="reset-selection-btn" class="hidden absolute top-0 right-0 md:static text-xs bg-red-100 hover:bg-red-200 text-red-700 px-3 py-1.5 rounded-lg transition-colors font-medium flex items-center gap-1">
@@ -122,65 +122,44 @@
             </button>
         </div>
 
-        <!-- 內建康軒國語一上圖庫快速選擇 -->
-        <div class="mb-5 p-4 bg-rose-50 border-2 border-rose-200 rounded-xl">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <div class="flex items-center gap-2">
-                    <span class="text-lg">📚</span>
-                    <h2 class="text-base font-bold text-rose-800">內建圖庫：康軒國語一上（點選課次立即載入）</h2>
-                </div>
-                <button id="open-g1a-picker-btn" class="text-xs bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 px-3 py-1.5 rounded-lg font-bold transition-colors cursor-pointer">
-                    🔍 自由勾選一上圖卡
-                </button>
-            </div>
-            <div id="g1a-lesson-pills" class="flex flex-wrap gap-2">
-                <!-- 動態產生一上課次按鈕 -->
-            </div>
-        </div>
-        
-        <!-- 選擇方式區域 (強制 3 欄，縮減高度) -->
-        <div class="grid grid-cols-3 gap-4 mb-6">
-            <!-- 方式一：手動上傳 -->
-            <div class="p-4 border-2 border-dashed border-slate-200 rounded-xl hover:border-blue-400 hover:bg-slate-50 transition-colors cursor-pointer text-center group flex flex-col justify-center items-center h-40" id="drop-zone">
-                <input type="file" id="file-input" multiple accept="image/*" class="hidden">
-                <div class="space-y-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 mx-auto text-slate-400 group-hover:text-blue-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                    </svg>
-                    <div>
-                        <p class="text-base text-slate-600 font-bold">方式一</p>
-                        <p class="text-xs text-slate-500">本機上傳</p>
+        <!-- 左右輸入區：左側內建圖庫（複選），右側本機上傳 -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mb-6 items-stretch">
+            <!-- 左側：內建康軒國語一上圖庫快速選擇（支援複選） -->
+            <div class="md:col-span-7 p-4 bg-rose-50 border-2 border-rose-200 rounded-xl flex flex-col">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg">📚</span>
+                        <h2 class="text-base font-bold text-rose-800">內建圖庫：康軒國語一上（可複選課次）</h2>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="g1a-select-all-btn" type="button" class="text-xs bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg font-bold transition-colors cursor-pointer">
+                            全選一上
+                        </button>
+                        <button id="g1a-clear-all-btn" type="button" class="text-xs bg-white hover:bg-rose-100 text-rose-600 border border-rose-300 px-3 py-1.5 rounded-lg font-bold transition-colors cursor-pointer">
+                            取消全選
+                        </button>
+                        <button id="open-g1a-picker-btn" type="button" class="text-xs bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 px-3 py-1.5 rounded-lg font-bold transition-colors cursor-pointer">
+                            🔍 自由勾選一上圖卡
+                        </button>
                     </div>
                 </div>
-            </div>
-
-            <!-- 方式二：讀取遊戲圖庫 -->
-            <div id="fetch-github-btn" class="p-4 border-2 border-dashed border-transparent bg-indigo-50 rounded-xl hover:bg-indigo-100 transition-colors cursor-pointer text-center group flex flex-col justify-center items-center h-40">
-                <div class="space-y-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 mx-auto text-indigo-400 group-hover:text-indigo-600 transition-colors" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
-                    </svg>
-                    <div>
-                        <p class="text-base text-indigo-700 font-bold">方式二</p>
-                        <p class="text-xs text-indigo-600">遊戲圖庫</p>
-                    </div>
+                <div id="g1a-lesson-pills" class="flex flex-wrap gap-2">
+                    <!-- 動態產生一上課次複選按鈕 -->
                 </div>
             </div>
-
-            <!-- 方式三：Google Drive -->
-            <div id="fetch-drive-btn" class="p-4 border-2 border-dashed border-transparent bg-green-50 rounded-xl hover:bg-green-100 transition-colors cursor-pointer text-center group flex flex-col justify-center items-center h-40">
-                <div class="space-y-2">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8 mx-auto text-green-500 group-hover:text-green-700 transition-colors" viewBox="0 0 87.3 78" fill="currentColor">
-                        <path d="M6.6 66.85l3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/>
-                        <path d="M43.65 25l13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2l13.75 23.8z" fill="#00ac47"/>
-                        <path d="M73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l3.85-6.65c.8-1.4 1.2-2.95 1.2-4.5h-27.5l13.75 23.8c1.55 0 3.1-.4 5.4-1.2z" fill="#ea4335"/>
-                        <path d="M43.65 25L29.9 1.2c-1.35.8-2.5 1.9-3.3 3.3l-20 34.6c-.8 1.4-1.2 2.95-1.2 4.5h27.5L43.65 25z" fill="#00832d"/>
-                        <path d="M43.65 25H16.15L2.4 48.8c.8 1.4 1.95 2.5 3.3 3.3l20 34.6c.8 1.4 2.35 2.3 4.15 2.3h13.8L43.65 25z" fill="#2684fc"/>
-                        <path d="M86.7 48.8l-13.75-23.8C72.15 23.6 70.6 22.7 69 22.7h-27.5l13.75 23.8 26.15 45.3c1.4-.8 2.5-1.9 3.3-3.3l2-3.45.05-.05 2-3.45c.75-1.45 1.15-2.95 1.15-4.5z" fill="#ffba00"/>
-                    </svg>
-                    <div>
-                        <p class="text-base text-green-700 font-bold">方式三</p>
-                        <p class="text-xs text-green-600">Google Drive</p>
+            
+            <!-- 右側：本機上傳區域 -->
+            <div class="md:col-span-5 flex">
+                <div class="w-full p-6 border-2 border-dashed border-slate-300 rounded-xl hover:border-blue-400 hover:bg-slate-50 transition-colors cursor-pointer text-center group flex flex-col justify-center items-center min-h-[160px]" id="drop-zone">
+                    <input type="file" id="file-input" multiple accept="image/*" class="hidden">
+                    <div class="space-y-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 mx-auto text-slate-400 group-hover:text-blue-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        <div>
+                            <p class="text-base text-slate-700 font-bold">本機上傳</p>
+                            <p class="text-xs text-slate-500 mt-1">點擊選擇電腦中的成對圖片檔案（可一次選取多張）</p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -225,22 +204,6 @@
             <div id="modal-loading" class="hidden flex-1 flex flex-col items-center justify-center p-12">
                 <div class="spinner mb-4"></div>
                 <p id="loading-text" class="text-slate-500">正在讀取資料...</p>
-            </div>
-            
-            <div id="drive-config-panel" class="hidden p-4 bg-yellow-50 border-b border-yellow-100 text-sm">
-                <p class="font-bold text-yellow-800 mb-2">⚠️ 權限設定：</p>
-                <p class="text-yellow-700 mb-2">Google Drive 資料夾需要有效的 API Key 才能透過網頁讀取檔案列表。</p>
-                <div class="flex flex-col gap-2">
-                    <div class="flex flex-col md:flex-row gap-2">
-                        <input type="text" id="drive-folder-id" value="1INMzVETSpP0bXUj2V9WxCr6FcZ6_gQ9O" placeholder="資料夾 ID" class="border p-2 rounded flex-1 text-slate-600 bg-slate-100" readonly title="預設資料夾 ID">
-                        <input type="text" id="drive-api-key" placeholder="在此輸入您的 Google Drive API Key" class="border p-2 rounded flex-[2]">
-                        <button id="drive-connect-btn" class="bg-green-600 text-white px-4 py-2 rounded font-bold hover:bg-green-700 whitespace-nowrap cursor-pointer">讀取資料夾</button>
-                    </div>
-                    <div class="text-right">
-                        <button id="drive-demo-btn" class="text-blue-600 hover:text-blue-800 underline text-sm cursor-pointer">沒有 Key？使用試用範例 (免 Key)</button>
-                    </div>
-                </div>
-                <p class="text-xs text-slate-400 mt-2">提示：API Key 需在 Google Cloud Console 啟用 Drive API 並設定。</p>
             </div>
 
             <div id="modal-content-area" class="flex-1 overflow-y-auto p-6 bg-slate-100 hidden">
@@ -349,49 +312,89 @@
         return `大家來找碴圖庫/${encodeURIComponent(fileName)}`;
     }
 
+    const G1A_LESSON_ORDER = [
+        { key: '一上第一課', label: '第一課 拍拍手 (1)' },
+        { key: '一上第二課', label: '第二課 這是誰的 (1)' },
+        { key: '一上第三課', label: '第三課 秋千 (6)' },
+        { key: '一上第四課', label: '第四課 大個子，小個子 (4)' },
+        { key: '一上第五課', label: '第五課 比一比 (7)' },
+        { key: '一上第六課', label: '第六課 小路 (4)' }
+    ];
+
+    function updateLessonPillsUI() {
+        const container = document.getElementById('g1a-lesson-pills');
+        if (!container) return;
+        container.querySelectorAll('.g1a-pill').forEach(btn => {
+            const lessonKey = btn.dataset.lesson;
+            const isChecked = state.selectedLessons.has(lessonKey);
+            const icon = btn.querySelector('.pill-check');
+            if (isChecked) {
+                btn.classList.remove('bg-white', 'text-rose-700', 'border-rose-300', 'hover:bg-rose-100');
+                btn.classList.add('bg-rose-600', 'text-white', 'border-rose-600', 'hover:bg-rose-700');
+                if (icon) icon.textContent = '☑';
+            } else {
+                btn.classList.remove('bg-rose-600', 'text-white', 'border-rose-600', 'hover:bg-rose-700');
+                btn.classList.add('bg-white', 'text-rose-700', 'border-rose-300', 'hover:bg-rose-100');
+                if (icon) icon.textContent = '☐';
+            }
+        });
+    }
+
+    function syncSelectedLessonsToPairs() {
+        updateLessonPillsUI();
+        if (state.selectedLessons.size === 0) {
+            resetUploadState();
+            return;
+        }
+        const selected = G1A_CARDS_DATA.filter(c => state.selectedLessons.has(c.lesson));
+        const pairs = {};
+        selected.forEach(c => {
+            const orig = `${c.lesson}_${c.word}_原圖.png`;
+            const diff = `${c.lesson}_${c.word}_找碴版_${c.diff}.png`;
+            pairs[`${c.lesson}_${c.word}`] = [buildG1ACardUrl(orig), buildG1ACardUrl(diff)];
+        });
+        state.allPairs = pairs;
+        updateFileStatusUI(pairs, [], selected.length);
+    }
+
     function initG1ALessonPills() {
         const container = document.getElementById('g1a-lesson-pills');
         const pickerBtn = document.getElementById('open-g1a-picker-btn');
+        const selectAllLessonsBtn = document.getElementById('g1a-select-all-btn');
+        const clearAllLessonsBtn = document.getElementById('g1a-clear-all-btn');
         if (!container) return;
 
-        const lessonOrder = [
-            { key: 'ALL', label: `全部一上 (${G1A_CARDS_DATA.length}組)` },
-            { key: '一上第一課', label: '第一課 拍拍手 (1)' },
-            { key: '一上第二課', label: '第二課 這是誰的 (1)' },
-            { key: '一上第三課', label: '第三課 秋千 (6)' },
-            { key: '一上第四課', label: '第四課 大個子，小個子 (4)' },
-            { key: '一上第五課', label: '第五課 比一比 (7)' },
-            { key: '一上第六課', label: '第六課 小路 (4)' }
-        ];
-
         container.innerHTML = '';
-        lessonOrder.forEach(item => {
+        G1A_LESSON_ORDER.forEach(item => {
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.className = 'g1a-pill px-3 py-1.5 rounded-full text-xs font-bold border border-rose-300 bg-white text-rose-700 hover:bg-rose-500 hover:text-white transition-colors cursor-pointer';
-            btn.textContent = item.label;
+            btn.dataset.lesson = item.key;
+            btn.className = 'g1a-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border border-rose-300 bg-white text-rose-700 hover:bg-rose-100 transition-colors cursor-pointer';
+            btn.innerHTML = `<span class="pill-check text-sm leading-none">☐</span><span>${item.label}</span>`;
             btn.onclick = () => {
-                container.querySelectorAll('.g1a-pill').forEach(b => {
-                    b.classList.remove('bg-rose-600', 'text-white', 'border-rose-600');
-                    b.classList.add('bg-white', 'text-rose-700', 'border-rose-300');
-                });
-                btn.classList.remove('bg-white', 'text-rose-700', 'border-rose-300');
-                btn.classList.add('bg-rose-600', 'text-white', 'border-rose-600');
-
-                const selected = item.key === 'ALL'
-                    ? G1A_CARDS_DATA
-                    : G1A_CARDS_DATA.filter(c => c.lesson === item.key);
-                const pairs = {};
-                selected.forEach(c => {
-                    const orig = `${c.lesson}_${c.word}_原圖.png`;
-                    const diff = `${c.lesson}_${c.word}_找碴版_${c.diff}.png`;
-                    pairs[`${c.lesson}_${c.word}`] = [buildG1ACardUrl(orig), buildG1ACardUrl(diff)];
-                });
-                state.allPairs = pairs;
-                updateFileStatusUI(pairs, [], selected.length);
+                if (state.selectedLessons.has(item.key)) {
+                    state.selectedLessons.delete(item.key);
+                } else {
+                    state.selectedLessons.add(item.key);
+                }
+                syncSelectedLessonsToPairs();
             };
             container.appendChild(btn);
         });
+
+        if (selectAllLessonsBtn) {
+            selectAllLessonsBtn.onclick = () => {
+                G1A_LESSON_ORDER.forEach(item => state.selectedLessons.add(item.key));
+                syncSelectedLessonsToPairs();
+            };
+        }
+
+        if (clearAllLessonsBtn) {
+            clearAllLessonsBtn.onclick = () => {
+                state.selectedLessons.clear();
+                syncSelectedLessonsToPairs();
+            };
+        }
 
         if (pickerBtn) {
             pickerBtn.onclick = () => openBuiltInG1AModal();
@@ -402,7 +405,6 @@
         resetModalState();
         modalTitle.innerText = "自由勾選：康軒國語一上圖卡";
         modalSubtitle.innerText = "來源：內建 大家來找碴圖庫（共 23 組／46 張）";
-        driveConfigPanel.classList.add('hidden');
         selectionModal.classList.remove('hidden');
 
         const files = [];
@@ -429,7 +431,8 @@
         round: 0,
         maxRounds: 0,
         fetchedFiles: [],
-        selectedFileNames: new Set()
+        selectedFileNames: new Set(),
+        selectedLessons: new Set()
     };
 
     const uploadView = document.getElementById('upload-view');
@@ -449,9 +452,6 @@
     const statusSummary = document.getElementById('status-summary');
     const reselectBtn = document.getElementById('reselect-btn');
     const resetSelectionBtn = document.getElementById('reset-selection-btn');
-    
-    const fetchGitHubBtn = document.getElementById('fetch-github-btn');
-    const fetchDriveBtn = document.getElementById('fetch-drive-btn');
 
     const selectionModal = document.getElementById('selection-modal');
     const modalTitle = document.getElementById('modal-title');
@@ -460,11 +460,6 @@
     const modalContentArea = document.getElementById('modal-content-area');
     const modalFooter = document.getElementById('modal-footer');
     const modalGrid = document.getElementById('modal-grid');
-    const driveConfigPanel = document.getElementById('drive-config-panel');
-    const driveApiKeyInput = document.getElementById('drive-api-key');
-    const driveFolderIdInput = document.getElementById('drive-folder-id');
-    const driveConnectBtn = document.getElementById('drive-connect-btn');
-    const driveDemoBtn = document.getElementById('drive-demo-btn');
     
     const closeModalBtn = document.getElementById('close-modal-btn');
     const cancelModalBtn = document.getElementById('cancel-modal-btn');
@@ -475,9 +470,6 @@
 
     dropZone.onclick = () => fileInput.click();
     fileInput.onchange = (e) => handleFiles(Array.from(e.target.files));
-    
-    fetchGitHubBtn.onclick = () => openGitHubMode();
-    fetchDriveBtn.onclick = () => openDriveMode();
 
     closeModalBtn.onclick = () => selectionModal.classList.add('hidden');
     cancelModalBtn.onclick = () => selectionModal.classList.add('hidden');
@@ -496,138 +488,6 @@
         e.preventDefault();
         handleModalConfirm();
     };
-    driveConnectBtn.onclick = fetchDriveFiles;
-    driveDemoBtn.onclick = loadDriveDemoData;
-
-    async function openGitHubMode() {
-        resetModalState();
-        modalTitle.innerText = "選擇遊戲圖庫圖片";
-        modalSubtitle.innerText = "來源：ai9550/teacher/遊戲圖庫";
-        driveConfigPanel.classList.add('hidden'); 
-        
-        selectionModal.classList.remove('hidden');
-        modalLoading.classList.remove('hidden');
-        
-        try {
-            const repoOwner = 'ai9550';
-            const repoName = 'teacher';
-            const path = '遊戲圖庫';
-            const apiUrl = `https://api.github.com/repos/${repoOwner}/${repoName}/contents/${encodeURIComponent(path)}`;
-
-            const response = await fetch(apiUrl);
-            if (!response.ok) throw new Error(`GitHub API Error: ${response.status}`);
-            const data = await response.json();
-            
-            const imageFiles = data.filter(item => item.type === 'file' && /\.(jpg|jpeg|png|gif|webp)$/i.test(item.name))
-                                   .map(item => ({ name: item.name, url: item.download_url }));
-
-            if (imageFiles.length === 0) {
-                alert('找不到圖片檔案。');
-                selectionModal.classList.add('hidden');
-                return;
-            }
-
-            state.fetchedFiles = imageFiles;
-            renderModalGrid();
-            modalLoading.classList.add('hidden');
-            modalContentArea.classList.remove('hidden');
-            modalFooter.classList.remove('hidden');
-
-        } catch (error) {
-            console.error(error);
-            alert(`讀取失敗: ${error.message}`);
-            selectionModal.classList.add('hidden');
-        }
-    }
-
-    function openDriveMode() {
-        resetModalState();
-        modalTitle.innerText = "選擇 Google Drive 圖片";
-        modalSubtitle.innerText = "來源：Google Drive Folder (需 API Key)";
-        
-        selectionModal.classList.remove('hidden');
-        modalLoading.classList.add('hidden');
-        modalContentArea.classList.add('hidden');
-        modalFooter.classList.add('hidden');
-        driveConfigPanel.classList.remove('hidden');
-    }
-
-    function loadDriveDemoData() {
-        driveConfigPanel.classList.add('hidden');
-        modalLoading.classList.remove('hidden');
-
-        setTimeout(() => {
-            state.fetchedFiles = [
-                { name: "玩具_1.jpg", url: "https://placehold.co/300x300/orange/white?text=玩具+1" },
-                { name: "玩具_2.jpg", url: "https://placehold.co/300x300/orange/white?text=玩具+2" },
-                { name: "花朵_A.jpg", url: "https://placehold.co/300x300/pink/white?text=花朵+A" },
-                { name: "花朵_B.jpg", url: "https://placehold.co/300x300/pink/white?text=花朵+B" },
-                { name: "小狗_左.jpg", url: "https://placehold.co/300x300/amber/white?text=小狗+左" },
-                { name: "小狗_右.jpg", url: "https://placehold.co/300x300/amber/white?text=小狗+右" },
-                { name: "貓咪_1.jpg", url: "https://placehold.co/300x300/cyan/white?text=貓咪+1" },
-                { name: "貓咪_2.jpg", url: "https://placehold.co/300x300/cyan/white?text=貓咪+2" }
-            ];
-            
-            renderModalGrid();
-            modalLoading.classList.add('hidden');
-            modalContentArea.classList.remove('hidden');
-            modalFooter.classList.remove('hidden');
-            modalSubtitle.innerText = "來源：Google Drive (模擬試用資料)";
-        }, 800);
-    }
-
-    async function fetchDriveFiles() {
-        const apiKey = driveApiKeyInput.value.trim();
-        const folderId = driveFolderIdInput.value.trim();
-
-        if (!apiKey) {
-            alert("請輸入 Google Drive API Key！");
-            return;
-        }
-
-        modalLoading.classList.remove('hidden');
-        driveConfigPanel.classList.add('hidden'); 
-
-        try {
-            const query = `'${folderId}' in parents and trashed = false and mimeType contains 'image/'`;
-            const fields = "files(id, name, thumbnailLink, webContentLink)";
-            const url = `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&fields=${encodeURIComponent(fields)}&key=${apiKey}`;
-
-            const response = await fetch(url);
-            const result = await response.json();
-
-            if (result.error) {
-                console.error("API Error Details:", result.error);
-                let msg = result.error.message;
-                if (result.error.code === 403) {
-                    msg += "\n\n(提示：API Key 可能權限不足或未啟用 Drive API)";
-                } else if (result.error.code === 400) {
-                     msg += "\n\n(提示：金鑰格式錯誤)";
-                }
-                throw new Error(msg);
-            }
-
-            if (!result.files || result.files.length === 0) {
-                throw new Error("資料夾內沒有圖片或權限不足。");
-            }
-
-            state.fetchedFiles = result.files.map(f => ({
-                name: f.name,
-                url: f.thumbnailLink ? f.thumbnailLink.replace(/=s\d+/, '=s400') : `https://lh3.googleusercontent.com/d/${f.id}`
-            }));
-
-            renderModalGrid();
-            modalLoading.classList.add('hidden');
-            modalContentArea.classList.remove('hidden');
-            modalFooter.classList.remove('hidden');
-
-        } catch (error) {
-            console.error(error);
-            alert(`讀取 Drive 失敗:\n${error.message}\n\n請檢查 API Key 是否正確且已啟用 Drive API。`);
-            modalLoading.classList.add('hidden');
-            driveConfigPanel.classList.remove('hidden');
-        }
-    }
 
     function resetModalState() {
         state.fetchedFiles = [];
@@ -636,7 +496,6 @@
         modalSelectedCount.innerText = '0';
         modalContentArea.classList.add('hidden');
         modalFooter.classList.add('hidden');
-        driveConfigPanel.classList.add('hidden');
     }
 
     function renderModalGrid() {
@@ -734,6 +593,8 @@
                 return;
             }
 
+            state.selectedLessons.clear();
+            updateLessonPillsUI();
             state.allPairs = finalPairs;
             updateFileStatusUI(finalPairs, [], pairCount);
             selectionModal.classList.add('hidden');
@@ -759,6 +620,8 @@
 
     function resetUploadState() {
         state.allPairs = {};
+        state.selectedLessons.clear();
+        updateLessonPillsUI();
         pairListContainer.innerHTML = '';
         errorListContainer.innerHTML = '';
         statusSummary.innerText = '';
@@ -774,6 +637,8 @@
             return;
         }
         
+        state.selectedLessons.clear();
+        updateLessonPillsUI();
         const tempMap = {};
         imageFiles.forEach(file => {
             const fileName = file.name;
