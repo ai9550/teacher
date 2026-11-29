@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>大家來找碴 - OpenAI 圖卡生成器</title>
+    <title>大家來找碴 - 圖卡生成器</title>
     
     <!-- React & Tailwind -->
     <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
@@ -88,6 +88,9 @@
 
     <script type="text/babel">
         const { useState, useRef, useEffect } = React;
+
+        // API key is handled automatically by the environment
+        const apiKey = "";
 
         // --- Icons defined as components ---
         const Sparkles = (props) => (
@@ -190,19 +193,14 @@
                     const text = await response.text();
                     
                     if (!response.ok) {
-                        const error = new Error(`HTTP ${response.status}: ${text}`);
-                        // 認證、額度與請求格式錯誤不適合重試，避免一次批次重複消耗請求。
-                        if ([400, 401, 403, 404, 429].includes(response.status) || /no credits|quota|billing|insufficient/i.test(text)) {
-                            error.noRetry = true;
-                        }
-                        throw error;
+                        throw new Error(`HTTP ${response.status}: ${text}`);
                     }
                     if (!text) {
                         throw new SyntaxError("Empty response from server");
                     }
                     return JSON.parse(text);
                 } catch (error) {
-                    if (error.noRetry || i === delays.length) {
+                    if (i === delays.length) {
                         throw error;
                     }
                     // Wait before retrying
@@ -248,25 +246,39 @@
                 });
             };
 
-            const isQuotaError = (error) => /no credits|quota|billing|insufficient|HTTP 429/i.test(String(error?.message || error));
-
             // --- API Logic ---
             const addLog = (msg) => setLogs(prev => [...prev, msg]);
 
             const generateImage = async (prompt) => {
-                const data = await fetchWithRetry('/api/generate-image', {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ prompt })
-                });
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`;
+                
+                const payload = {
+                    instances: [{ prompt: prompt }],
+                    parameters: { sampleCount: 1, aspectRatio: "3:4" } 
+                };
 
-                if (!data.image) {
-                    throw new Error(data.error || "OpenAI 沒有返回圖片");
+                try {
+                    const data = await fetchWithRetry(url, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    if (data.predictions && data.predictions[0]) {
+                        return `data:image/png;base64,${data.predictions[0].bytesBase64Encoded}`;
+                    }
+                    throw new Error(data.error?.message || "No image generated");
+                } catch (error) {
+                    console.error("Gen Error:", error);
+                    throw error;
                 }
-                return data.image;
             };
 
             const editImage = async (base64Image, word, strategy) => {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${apiKey}`;
+                
+                const base64Data = base64Image.replace(/^data:image\/(png|jpeg|jpg);base64,/, "");
+
                 let strategyPrompt = "";
                 let logMsg = "";
 
@@ -286,20 +298,52 @@
                 
                 addLog(logMsg);
 
-                const prompt = `You are a Spot the Difference puzzle creator. I provided an image of the concept "${word}". Generate a modified version.\n\nINSTRUCTION: ${strategyPrompt}\n\nCRITICAL: The generated image MUST have one clear, highly visible difference from the original. Do NOT include any text, letters, words, or Chinese characters. Visuals only.`;
+                const prompt = `You are a Spot the Difference puzzle creator. I provided an image of the concept "${word}". You MUST generate a modified version.\n\nINSTRUCTION: ${strategyPrompt}\n\nCRITICAL: The generated image MUST have a clear, highly visible difference from the original. IMPORTANT: Do NOT include any text, letters, words, or Chinese characters. Visuals only.`;
+
+                const payload = {
+                    contents: [{
+                        role: "user",
+                        parts: [
+                            { text: prompt },
+                            { inlineData: { mimeType: "image/png", data: base64Data } }
+                        ]
+                    }],
+                    generationConfig: {
+                        responseModalities: ["TEXT", "IMAGE"], // 允許返回圖片格式
+                    }
+                };
 
                 try {
-                    const data = await fetchWithRetry('/api/edit-image', {
+                    const data = await fetchWithRetry(url, {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ word, strategy, prompt, image: base64Image })
+                        body: JSON.stringify(payload)
                     });
+                    
+                    if (data.error) {
+                         throw new Error(data.error.message);
+                    }
 
-                    if (!data.image) throw new Error(data.error || "OpenAI 沒有返回差異圖片");
-                    return { url: data.image, strategy };
+                    const parts = data.candidates?.[0]?.content?.parts;
+                    
+                    // 如果被安全機制阻擋或返回了純文字解釋，記錄下來
+                    const textPart = parts?.find(p => p.text);
+                    if (textPart && !parts?.find(p => p.inlineData)) {
+                        console.warn("AI 回應了文字而不是圖片:", textPart.text);
+                    }
+
+                    const imagePart = parts?.find(p => p.inlineData);
+                    
+                    if (imagePart) {
+                        return {
+                            url: `data:${imagePart.inlineData.mimeType || 'image/png'};base64,${imagePart.inlineData.data}`,
+                            strategy: strategy
+                        };
+                    }
+                    
+                    throw new Error("模型未返回圖片");
                 } catch (error) {
-                    console.error("OpenAI edit error:", error);
-                    if (isQuotaError(error)) throw error;
+                    console.error("Edit Error:", error);
                     return null; // 回傳 null，觸發後備生成機制
                 }
             };
@@ -385,12 +429,6 @@
                         }]);
 
                     } catch (err) {
-                        if (isQuotaError(err)) {
-                            addLog("已停止：OpenAI API 額度不足，請補充 API 額度後再繼續。");
-                            showToast("OpenAI API 額度不足，尚未產生圖卡。", 'error');
-                            setIsProcessing(false);
-                            return;
-                        }
                         addLog(`錯誤: 無法生成「${cleanWord}」- 伺服器異常，請稍後再試。`);
                         console.error(err);
                     }
@@ -418,15 +456,13 @@
                     });
                     
                     const dataUrl = canvas.toDataURL('image/png');
-                    const response = await fetch('/api/save-image', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ filename, dataUrl })
-                    });
-                    const result = await response.json();
-                    if (!response.ok || !result.saved) {
-                        throw new Error(result.error || '儲存失敗');
-                    }
+                    const link = document.createElement('a');
+                    link.download = filename;
+                    link.href = dataUrl;
+                    
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
                     
                 } catch (err) {
                     console.error("Download failed", err);
@@ -436,7 +472,7 @@
 
             const downloadAll = async () => {
                 if (generatedCards.length === 0) return;
-                 showToast("開始儲存所有圖片到圖庫...");
+                showToast("開始下載所有圖片...");
 
                 for (let i = 0; i < generatedCards.length; i++) {
                     const card = generatedCards[i];
@@ -447,7 +483,7 @@
                     await downloadCard(`card-${card.id}-2`, `${prefix}${card.word}_找碴版_${card.strategyLabel}.png`);
                     await new Promise(r => setTimeout(r, 800));
                 }
-                 showToast("已儲存到【大家來找碴圖庫】！");
+                showToast("下載完成！");
             };
 
             // --- Clear Logic ---
@@ -479,12 +515,12 @@
                                 <Sparkles className="w-8 h-8" />
                                 <div>
                                     <h1 className="text-2xl font-bold tracking-wider">大家來找碴 - 圖卡生成工廠</h1>
-                                 <p className="text-xs text-red-100 opacity-90 font-mono">Model: OpenAI GPT-Image-2</p>
+                                    <p className="text-xs text-red-100 opacity-90 font-mono">Model: Gemini 2.5 Flash Image & Imagen 4</p>
                                 </div>
                             </div>
                             <div className="flex items-center gap-2 text-sm bg-red-600 px-3 py-1 rounded-full border border-red-400">
                                 <Bot className="w-4 h-4" />
-                                 <span>OpenAI Powered</span>
+                                <span>Gemini Powered</span>
                             </div>
                         </div>
                     </div>
@@ -550,13 +586,13 @@
                             {/* Action Button */}
                             <div className="flex flex-col sm:flex-row gap-4 items-center justify-between border-t pt-6">
                                 <div className="text-gray-500 text-sm italic">
-                                     {isProcessing ? (
+                                    {isProcessing ? (
                                         <span className="flex items-center gap-2 text-red-500 animate-pulse">
                                             <Loader2 className="w-4 h-4 animate-spin" />
                                             {logs[logs.length - 1] || "處理中..."}
                                         </span>
                                     ) : (
-                                         "系統將使用 OpenAI GPT-Image-2 生成高品質差異圖卡"
+                                        "系統將自動使用 Gemini 視覺模型生成差異圖卡"
                                     )}
                                 </div>
                                 <button
@@ -596,7 +632,7 @@
                                             className="bg-gray-800 hover:bg-black text-white px-5 py-2 rounded-lg font-medium flex items-center gap-2 transition-colors"
                                         >
                                             <Download className="w-4 h-4" />
-                                             儲存全部到圖庫
+                                            下載全部圖片
                                         </button>
                                     </div>
                                 </div>
