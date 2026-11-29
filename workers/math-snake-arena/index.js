@@ -1,6 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
 const MATH_UNIT_OPTIONS = [
-  { value: "all", label: "全部單元（第 1～9 單元隨機）" },
   { value: "u1", label: "第 1 單元：10000 以內的數" },
   { value: "u2", label: "第 2 單元：10000 以內的加減" },
   { value: "u3", label: "第 3 單元：毫米與數線" },
@@ -11,6 +10,20 @@ const MATH_UNIT_OPTIONS = [
   { value: "u8", label: "第 8 單元：分數" },
   { value: "u9", label: "第 9 單元：列表與規律" }
 ];
+const VALID_UNIT_SET = new Set(MATH_UNIT_OPTIONS.map((u) => u.value));
+function normalizeMathUnits(input) {
+  if (Array.isArray(input)) {
+    const picked = MATH_UNIT_OPTIONS.map((u) => u.value).filter((v) => input.includes(v));
+    return picked.length > 0 ? picked : ["u1"];
+  }
+  if (typeof input === "string") {
+    if (input === "all") return MATH_UNIT_OPTIONS.map((u) => u.value);
+    const parts = input.split(",").map((s) => s.trim()).filter((v) => VALID_UNIT_SET.has(v));
+    const picked = MATH_UNIT_OPTIONS.map((u) => u.value).filter((v) => parts.includes(v));
+    return picked.length > 0 ? picked : ["u1"];
+  }
+  return ["u1"];
+}
 function getMathUnitLabel(unit) {
   return MATH_UNIT_OPTIONS.find((u) => u.value === unit)?.label ?? "第 1～9 單元";
 }
@@ -533,8 +546,9 @@ const ALL_UNITS = [
   "u8",
   "u9"
 ];
-function generateMathQuestion(selectedUnit) {
-  const unit = selectedUnit === "all" ? pick(ALL_UNITS) : selectedUnit;
+function generateMathQuestion(selectedUnits) {
+  const units = normalizeMathUnits(selectedUnits);
+  const unit = pick(units);
   switch (unit) {
     case "u1":
       return genUnit1();
@@ -609,7 +623,8 @@ class SnakeRoom extends DurableObject {
   phase = "lobby";
   settings = {
     maxPlayers: 8,
-    mathUnit: "all",
+    mathUnit: "u1",
+    mathUnits: ["u1"],
     durationSec: 180
   };
   players = /* @__PURE__ */ new Map();
@@ -804,11 +819,14 @@ class SnakeRoom extends DurableObject {
         if (Number.isFinite(durationSec)) {
           this.settings.durationSec = Math.max(30, Math.min(600, Math.round(durationSec)));
         }
-        if (typeof msg.mathUnit === "string") {
-          const valid = MATH_UNIT_OPTIONS.some((u) => u.value === msg.mathUnit);
-          if (valid) {
-            this.settings.mathUnit = msg.mathUnit;
-          }
+        if (Array.isArray(msg.mathUnits)) {
+          const normalized = normalizeMathUnits(msg.mathUnits);
+          this.settings.mathUnits = normalized;
+          this.settings.mathUnit = normalized.join(",");
+        } else if (typeof msg.mathUnit === "string") {
+          const normalized = normalizeMathUnits(msg.mathUnit);
+          this.settings.mathUnits = normalized;
+          this.settings.mathUnit = normalized.join(",");
         }
         this.broadcastState();
         break;
@@ -992,7 +1010,7 @@ class SnakeRoom extends DurableObject {
         }
         if (p.resourceProgress >= RESOURCES_PER_QUIZ) {
           p.resourceProgress = 0;
-          const question = generateMathQuestion(this.settings.mathUnit);
+          const question = generateMathQuestion(this.settings.mathUnits ?? this.settings.mathUnit);
           p.pendingQuestion = question;
           const { answer: _hidden, ...publicQ } = question;
           this.sendToPlayer(p.id, { type: "math_question", question: publicQ });
