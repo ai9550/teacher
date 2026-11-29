@@ -486,7 +486,7 @@
         function categorize(filename) {
             if (filename === '2019閱讀理解測驗.html') return 'examtool';
             if (filename === 'exam語音報讀程式步驟一.html' || filename === 'exam語音報讀程式步驟二.html') return 'exam';
-            if (filename === '大富遊戲數學四上單元公里.html' || filename === '大富翁遊戲翰林三上數學5-10單元.html') return 'puzzle';
+            if (filename === '大富遊戲數學四上單元公里.html' || filename === '翰林數學三上大富翁遊戲.html' || filename === '康軒數學五上大富翁遊戲.html') return 'puzzle';
             if (filename === '識字量測驗工具.html') return 'examtool';
             for (const cat of CATEGORIES) {
                 if (cat.id === 'other') continue;
@@ -497,7 +497,8 @@
 
         const STATIC_FILES = [
             "大富遊戲數學四上單元公里.html",
-            "大富翁遊戲翰林三上數學5-10單元.html",
+            "翰林數學三上大富翁遊戲.html",
+            "康軒數學五上大富翁遊戲.html",
             "翰林三上數學貪食蛇.html",
             "康軒五上數學貪食蛇.html",
             "數學小朋友下樓梯.html",
@@ -684,7 +685,7 @@
                 a.style.setProperty('--tilt', `${tilts[index % tilts.length]}deg`);
                 a.style.animationDelay = `${index * 0.03}s`;
 
-                const displayName = file.name === '康軒國語六上語詞賓果4x4.html' ? '康軒國語六上語詞賓果4*4' : file.name === '康軒國語六上語詞賓果5x5.html' ? '康軒國語六上語詞賓果 5×5' : file.name === '大富遊戲數學四上單元公里.html' ? '大富翁遊戲翰林數學四上5到10單元' : file.name === '大富翁遊戲翰林三上數學5-10單元.html' ? '大富翁遊戲翰林三上數學5-10單元' : file.name.replace(/\.html$/i, '');
+                const displayName = file.name === '康軒國語六上語詞賓果4x4.html' ? '康軒國語六上語詞賓果4*4' : file.name === '康軒國語六上語詞賓果5x5.html' ? '康軒國語六上語詞賓果 5×5' : file.name === '大富遊戲數學四上單元公里.html' ? '大富翁遊戲翰林數學四上5到10單元' : file.name.replace(/\.html$/i, '');
                 const previewSrc = file.categoryId === 'math' ? MATH_PREVIEWS[file.name] : null;
 
                 if (previewSrc) {
