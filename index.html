@@ -515,7 +515,7 @@
             "圖片16宮格猜謎遊戲.html",
             "圖片25宮格猜謎遊戲.html",
             "自訂填生字猜猜看九宮格.html",
-            "國語大家來找碴遊戲.html",
+            "康軒國語一上語詞大家來找碴.html",
             "康軒國語二上語詞大家來找碴.html",
             "康軒一上生字多寶.html",
             "康軒二上生字多寶.html",
@@ -594,9 +594,24 @@
             }
 
             if (!fileListNames.includes("2019閱讀理解測驗.html")) fileListNames.push("2019閱讀理解測驗.html");
+            const GRADE_MAP = { '一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6 };
+            function getGradeSortRank(name) {
+                const match = name.match(/([一二三四五六1-6])([上下])/);
+                if (!match) return 999;
+                const grade = GRADE_MAP[match[1]] || 99;
+                const sem = match[2] === '上' ? 1 : 2;
+                return grade * 10 + sem;
+            }
             allFiles = fileListNames
                 .map(name => ({ name: name, categoryId: categorize(name) }))
-                .sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'));
+                .sort((a, b) => {
+                    if (a.categoryId !== b.categoryId) {
+                        return a.categoryId.localeCompare(b.categoryId);
+                    }
+                    const rankDiff = getGradeSortRank(a.name) - getGradeSortRank(b.name);
+                    if (rankDiff !== 0) return rankDiff;
+                    return a.name.localeCompare(b.name, 'zh-Hant');
+                });
 
             renderSidebar();
             renderCards();
