@@ -275,13 +275,859 @@
 
 <script>
     const G2A_CARDS_DATA = [
-        { lesson: '二上第一課', lessonLabel: '第一課 新學年新希望', word: '學年', diff: '顏色差異' },
-        { lesson: '二上第一課', lessonLabel: '第一課 新學年新希望', word: '希望', diff: '方向差異' },
-        { lesson: '二上第一課', lessonLabel: '第一課 新學年新希望', word: '位子', diff: '方向差異' },
-        { lesson: '二上第一課', lessonLabel: '第一課 新學年新希望', word: '課本', diff: '方向差異' },
-        { lesson: '二上第一課', lessonLabel: '第一課 新學年新希望', word: '淡淡', diff: '方向差異' },
-        { lesson: '二上第一課', lessonLabel: '第一課 新學年新希望', word: '書香', diff: '方向差異' }
-    ];
+        {
+                "lesson": "二上第一課",
+                "lessonLabel": "第一課 新學年新希望",
+                "word": "以前",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第一課",
+                "lessonLabel": "第一課 新學年新希望",
+                "word": "位子",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第一課",
+                "lessonLabel": "第一課 新學年新希望",
+                "word": "大聲",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第一課",
+                "lessonLabel": "第一課 新學年新希望",
+                "word": "學年",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第一課",
+                "lessonLabel": "第一課 新學年新希望",
+                "word": "希望",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第一課",
+                "lessonLabel": "第一課 新學年新希望",
+                "word": "成為",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第一課",
+                "lessonLabel": "第一課 新學年新希望",
+                "word": "故事",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第一課",
+                "lessonLabel": "第一課 新學年新希望",
+                "word": "書香",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第一課",
+                "lessonLabel": "第一課 新學年新希望",
+                "word": "淡淡",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第一課",
+                "lessonLabel": "第一課 新學年新希望",
+                "word": "現在",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第一課",
+                "lessonLabel": "第一課 新學年新希望",
+                "word": "用力",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第一課",
+                "lessonLabel": "第一課 新學年新希望",
+                "word": "老師",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第一課",
+                "lessonLabel": "第一課 新學年新希望",
+                "word": "課本",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第二課",
+                "lessonLabel": "第二課 一起做早餐",
+                "word": "全家",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第二課",
+                "lessonLabel": "第二課 一起做早餐",
+                "word": "吐司",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第二課",
+                "lessonLabel": "第二課 一起做早餐",
+                "word": "四四方方",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第二課",
+                "lessonLabel": "第二課 一起做早餐",
+                "word": "城堡",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第二課",
+                "lessonLabel": "第二課 一起做早餐",
+                "word": "接著",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第二課",
+                "lessonLabel": "第二課 一起做早餐",
+                "word": "早餐",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第二課",
+                "lessonLabel": "第二課 一起做早餐",
+                "word": "番茄",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第二課",
+                "lessonLabel": "第二課 一起做早餐",
+                "word": "番茄醬",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第二課",
+                "lessonLabel": "第二課 一起做早餐",
+                "word": "笑臉",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第二課",
+                "lessonLabel": "第二課 一起做早餐",
+                "word": "起司",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第二課",
+                "lessonLabel": "第二課 一起做早餐",
+                "word": "輪子",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第三課",
+                "lessonLabel": "第三課 走過小巷",
+                "word": "叔叔",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第三課",
+                "lessonLabel": "第三課 走過小巷",
+                "word": "彩筆",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第三課",
+                "lessonLabel": "第三課 走過小巷",
+                "word": "打扮",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第三課",
+                "lessonLabel": "第三課 走過小巷",
+                "word": "捧花",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第三課",
+                "lessonLabel": "第三課 走過小巷",
+                "word": "新娘",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第三課",
+                "lessonLabel": "第三課 走過小巷",
+                "word": "模樣",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第三課",
+                "lessonLabel": "第三課 走過小巷",
+                "word": "美麗",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第三課",
+                "lessonLabel": "第三課 走過小巷",
+                "word": "蝴蝶",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第四課",
+                "lessonLabel": "第四課 運動會",
+                "word": "力氣",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第四課",
+                "lessonLabel": "第四課 運動會",
+                "word": "協力",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第四課",
+                "lessonLabel": "第四課 運動會",
+                "word": "大會舞",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第四課",
+                "lessonLabel": "第四課 運動會",
+                "word": "拔河",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第四課",
+                "lessonLabel": "第四課 運動會",
+                "word": "最後",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第四課",
+                "lessonLabel": "第四課 運動會",
+                "word": "比賽",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第四課",
+                "lessonLabel": "第四課 運動會",
+                "word": "汗水",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第四課",
+                "lessonLabel": "第四課 運動會",
+                "word": "熱鬧",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第四課",
+                "lessonLabel": "第四課 運動會",
+                "word": "笑容",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第四課",
+                "lessonLabel": "第四課 運動會",
+                "word": "跑步",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第四課",
+                "lessonLabel": "第四課 運動會",
+                "word": "運動會",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第五課",
+                "lessonLabel": "第五課 坐竹籃船",
+                "word": "一邊",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第五課",
+                "lessonLabel": "第五課 坐竹籃船",
+                "word": "划船",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第五課",
+                "lessonLabel": "第五課 坐竹籃船",
+                "word": "原本",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第五課",
+                "lessonLabel": "第五課 坐竹籃船",
+                "word": "叫好",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第五課",
+                "lessonLabel": "第五課 坐竹籃船",
+                "word": "家鄉",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第五課",
+                "lessonLabel": "第五課 坐竹籃船",
+                "word": "捕魚",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第五課",
+                "lessonLabel": "第五課 坐竹籃船",
+                "word": "暑假",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第五課",
+                "lessonLabel": "第五課 坐竹籃船",
+                "word": "活動",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第五課",
+                "lessonLabel": "第五課 坐竹籃船",
+                "word": "碗公",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第五課",
+                "lessonLabel": "第五課 坐竹籃船",
+                "word": "認識",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第五課",
+                "lessonLabel": "第五課 坐竹籃船",
+                "word": "越南",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第五課",
+                "lessonLabel": "第五課 坐竹籃船",
+                "word": "轉動",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第五課",
+                "lessonLabel": "第五課 坐竹籃船",
+                "word": "近海",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第六課",
+                "lessonLabel": "第六課 小鎮的柿餅節",
+                "word": "可愛",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第六課",
+                "lessonLabel": "第六課 小鎮的柿餅節",
+                "word": "因此",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第六課",
+                "lessonLabel": "第六課 小鎮的柿餅節",
+                "word": "如意",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第六課",
+                "lessonLabel": "第六課 小鎮的柿餅節",
+                "word": "小鎮",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第六課",
+                "lessonLabel": "第六課 小鎮的柿餅節",
+                "word": "新埔",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第六課",
+                "lessonLabel": "第六課 小鎮的柿餅節",
+                "word": "柿餅節",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第六課",
+                "lessonLabel": "第六課 小鎮的柿餅節",
+                "word": "親朋好友",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第六課",
+                "lessonLabel": "第六課 小鎮的柿餅節",
+                "word": "走進",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第六課",
+                "lessonLabel": "第六課 小鎮的柿餅節",
+                "word": "遊客",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第六課",
+                "lessonLabel": "第六課 小鎮的柿餅節",
+                "word": "金黃色",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第六課",
+                "lessonLabel": "第六課 小鎮的柿餅節",
+                "word": "風乾",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第七課",
+                "lessonLabel": "第七課 國王的新衣裳",
+                "word": "一直",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第七課",
+                "lessonLabel": "第七課 國王的新衣裳",
+                "word": "不敢",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第七課",
+                "lessonLabel": "第七課 國王的新衣裳",
+                "word": "大臣",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第七課",
+                "lessonLabel": "第七課 國王的新衣裳",
+                "word": "大街",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第七課",
+                "lessonLabel": "第七課 國王的新衣裳",
+                "word": "左思右想",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第七課",
+                "lessonLabel": "第七課 國王的新衣裳",
+                "word": "慌張",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第七課",
+                "lessonLabel": "第七課 國王的新衣裳",
+                "word": "東西",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第七課",
+                "lessonLabel": "第七課 國王的新衣裳",
+                "word": "滿街",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第七課",
+                "lessonLabel": "第七課 國王的新衣裳",
+                "word": "簡單",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第七課",
+                "lessonLabel": "第七課 國王的新衣裳",
+                "word": "聰明",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第七課",
+                "lessonLabel": "第七課 國王的新衣裳",
+                "word": "衣裳",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第八課",
+                "lessonLabel": "第八課 「聰明」的小熊",
+                "word": "中午",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第八課",
+                "lessonLabel": "第八課 「聰明」的小熊",
+                "word": "但是",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第八課",
+                "lessonLabel": "第八課 「聰明」的小熊",
+                "word": "動物",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第八課",
+                "lessonLabel": "第八課 「聰明」的小熊",
+                "word": "口渴",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第八課",
+                "lessonLabel": "第八課 「聰明」的小熊",
+                "word": "方法",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第八課",
+                "lessonLabel": "第八課 「聰明」的小熊",
+                "word": "旅行",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第八課",
+                "lessonLabel": "第八課 「聰明」的小熊",
+                "word": "森林",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第八課",
+                "lessonLabel": "第八課 「聰明」的小熊",
+                "word": "烏鴉",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第八課",
+                "lessonLabel": "第八課 「聰明」的小熊",
+                "word": "瓶子",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第八課",
+                "lessonLabel": "第八課 「聰明」的小熊",
+                "word": "石頭",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第八課",
+                "lessonLabel": "第八課 「聰明」的小熊",
+                "word": "許多",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第八課",
+                "lessonLabel": "第八課 「聰明」的小熊",
+                "word": "難道",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第九課",
+                "lessonLabel": "第九課 大象有多重？",
+                "word": "下沉",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第九課",
+                "lessonLabel": "第九課 大象有多重？",
+                "word": "多少",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第九課",
+                "lessonLabel": "第九課 大象有多重？",
+                "word": "大象",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第九課",
+                "lessonLabel": "第九課 大象有多重？",
+                "word": "年紀",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第九課",
+                "lessonLabel": "第九課 大象有多重？",
+                "word": "搖頭",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第九課",
+                "lessonLabel": "第九課 大象有多重？",
+                "word": "曹操",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第九課",
+                "lessonLabel": "第九課 大象有多重？",
+                "word": "曹沖",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第九課",
+                "lessonLabel": "第九課 大象有多重？",
+                "word": "柱子",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第九課",
+                "lessonLabel": "第九課 大象有多重？",
+                "word": "然後",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第九課",
+                "lessonLabel": "第九課 大象有多重？",
+                "word": "竟然",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第九課",
+                "lessonLabel": "第九課 大象有多重？",
+                "word": "粗大",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第九課",
+                "lessonLabel": "第九課 大象有多重？",
+                "word": "部分",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第九課",
+                "lessonLabel": "第九課 大象有多重？",
+                "word": "首先",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第十課",
+                "lessonLabel": "第十課 新年快樂",
+                "word": "冬天",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第十課",
+                "lessonLabel": "第十課 新年快樂",
+                "word": "季節",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第十課",
+                "lessonLabel": "第十課 新年快樂",
+                "word": "年夜飯",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第十課",
+                "lessonLabel": "第十課 新年快樂",
+                "word": "年貨",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第十課",
+                "lessonLabel": "第十課 新年快樂",
+                "word": "春節",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第十課",
+                "lessonLabel": "第十課 新年快樂",
+                "word": "期待",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第十課",
+                "lessonLabel": "第十課 新年快樂",
+                "word": "煙火",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第十課",
+                "lessonLabel": "第十課 新年快樂",
+                "word": "相反",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第十課",
+                "lessonLabel": "第十課 新年快樂",
+                "word": "等待",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第十課",
+                "lessonLabel": "第十課 新年快樂",
+                "word": "綻放",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第十課",
+                "lessonLabel": "第十課 新年快樂",
+                "word": "臺灣",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第十課",
+                "lessonLabel": "第十課 新年快樂",
+                "word": "雖然",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第十課",
+                "lessonLabel": "第十課 新年快樂",
+                "word": "雪梨",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第十一課",
+                "lessonLabel": "第十一課 遠方來的黑皮",
+                "word": "充滿",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第十一課",
+                "lessonLabel": "第十一課 遠方來的黑皮",
+                "word": "北方",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第十一課",
+                "lessonLabel": "第十一課 遠方來的黑皮",
+                "word": "寒冷",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第十一課",
+                "lessonLabel": "第十一課 遠方來的黑皮",
+                "word": "思念",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第十一課",
+                "lessonLabel": "第十一課 遠方來的黑皮",
+                "word": "沙子",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第十一課",
+                "lessonLabel": "第十一課 遠方來的黑皮",
+                "word": "海洋",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第十一課",
+                "lessonLabel": "第十一課 遠方來的黑皮",
+                "word": "翅膀",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第十一課",
+                "lessonLabel": "第十一課 遠方來的黑皮",
+                "word": "舞者",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第十一課",
+                "lessonLabel": "第十一課 遠方來的黑皮",
+                "word": "著急",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第十一課",
+                "lessonLabel": "第十一課 遠方來的黑皮",
+                "word": "衣服",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第十一課",
+                "lessonLabel": "第十一課 遠方來的黑皮",
+                "word": "面具",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第十一課",
+                "lessonLabel": "第十一課 遠方來的黑皮",
+                "word": "黑皮",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第十二課",
+                "lessonLabel": "第十二課 我愛冬天",
+                "word": "冒煙",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第十二課",
+                "lessonLabel": "第十二課 我愛冬天",
+                "word": "圓鼓鼓",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第十二課",
+                "lessonLabel": "第十二課 我愛冬天",
+                "word": "團聚",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第十二課",
+                "lessonLabel": "第十二課 我愛冬天",
+                "word": "居然",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第十二課",
+                "lessonLabel": "第十二課 我愛冬天",
+                "word": "幸福",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第十二課",
+                "lessonLabel": "第十二課 我愛冬天",
+                "word": "愉快",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第十二課",
+                "lessonLabel": "第十二課 我愛冬天",
+                "word": "欣喜",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第十二課",
+                "lessonLabel": "第十二課 我愛冬天",
+                "word": "火鍋",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第十二課",
+                "lessonLabel": "第十二課 我愛冬天",
+                "word": "熱絡",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第十二課",
+                "lessonLabel": "第十二課 我愛冬天",
+                "word": "牠們",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第十二課",
+                "lessonLabel": "第十二課 我愛冬天",
+                "word": "發現",
+                "diff": "方向差異"
+        },
+        {
+                "lesson": "二上第十二課",
+                "lessonLabel": "第十二課 我愛冬天",
+                "word": "笑咪咪",
+                "diff": "部件差異"
+        },
+        {
+                "lesson": "二上第十二課",
+                "lessonLabel": "第十二課 我愛冬天",
+                "word": "美妙",
+                "diff": "顏色差異"
+        },
+        {
+                "lesson": "二上第十二課",
+                "lessonLabel": "第十二課 我愛冬天",
+                "word": "聊天",
+                "diff": "方向差異"
+        }
+];
 
     function getPairKey(fileName) {
         const clean = fileName.replace(/\.[^.]+$/, '');
@@ -296,19 +1142,67 @@
     }
 
     const G2A_LESSON_ORDER = [
-        { key: '二上第一課', label: '第一課 新學年新希望 (6/13)', count: 6 },
-        { key: '二上第二課', label: '第二課 一起做早餐 (0/11)', count: 0 },
-        { key: '二上第三課', label: '第三課 走過小巷 (0/8)', count: 0 },
-        { key: '二上第四課', label: '第四課 運動會 (0/11)', count: 0 },
-        { key: '二上第五課', label: '第五課 坐竹籃船 (0/13)', count: 0 },
-        { key: '二上第六課', label: '第六課 小鎮的柿餅節 (0/11)', count: 0 },
-        { key: '二上第七課', label: '第七課 國王的新衣裳 (0/11)', count: 0 },
-        { key: '二上第八課', label: '第八課 「聰明」的小熊 (0/12)', count: 0 },
-        { key: '二上第九課', label: '第九課 大象有多重？ (0/13)', count: 0 },
-        { key: '二上第十課', label: '第十課 新年快樂 (0/13)', count: 0 },
-        { key: '二上第十一課', label: '第十一課 遠方來的黑皮 (0/12)', count: 0 },
-        { key: '二上第十二課', label: '第十二課 我愛冬天 (0/14)', count: 0 }
-    ];
+        {
+                "key": "二上第一課",
+                "label": "第一課 新學年新希望 (13)",
+                "count": 13
+        },
+        {
+                "key": "二上第二課",
+                "label": "第二課 一起做早餐 (11)",
+                "count": 11
+        },
+        {
+                "key": "二上第三課",
+                "label": "第三課 走過小巷 (8)",
+                "count": 8
+        },
+        {
+                "key": "二上第四課",
+                "label": "第四課 運動會 (11)",
+                "count": 11
+        },
+        {
+                "key": "二上第五課",
+                "label": "第五課 坐竹籃船 (13)",
+                "count": 13
+        },
+        {
+                "key": "二上第六課",
+                "label": "第六課 小鎮的柿餅節 (11)",
+                "count": 11
+        },
+        {
+                "key": "二上第七課",
+                "label": "第七課 國王的新衣裳 (11)",
+                "count": 11
+        },
+        {
+                "key": "二上第八課",
+                "label": "第八課 「聰明」的小熊 (12)",
+                "count": 12
+        },
+        {
+                "key": "二上第九課",
+                "label": "第九課 大象有多重？ (13)",
+                "count": 13
+        },
+        {
+                "key": "二上第十課",
+                "label": "第十課 新年快樂 (13)",
+                "count": 13
+        },
+        {
+                "key": "二上第十一課",
+                "label": "第十一課 遠方來的黑皮 (12)",
+                "count": 12
+        },
+        {
+                "key": "二上第十二課",
+                "label": "第十二課 我愛冬天 (14)",
+                "count": 14
+        }
+];
 
     function updateLessonPillsUI() {
         const container = document.getElementById('g1a-lesson-pills');
