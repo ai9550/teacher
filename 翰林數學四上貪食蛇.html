@@ -1,0 +1,2163 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>翰林數學四上貪食蛇</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #050818; font-family: 'Noto Sans TC', sans-serif; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; cursor: crosshair; touch-action: none; -webkit-tap-highlight-color: transparent; }
+
+  /* ---------- 開始畫面 ---------- */
+  #menu {
+    position: fixed; inset: 0; z-index: 10;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background:
+      radial-gradient(ellipse at 30% 20%, rgba(255, 60, 180, 0.18), transparent 50%),
+      radial-gradient(ellipse at 70% 80%, rgba(60, 200, 255, 0.18), transparent 50%),
+      linear-gradient(180deg, #050818 0%, #0a0a2a 100%);
+    overflow: hidden;
+    padding: 16px;
+  }
+  #menu::before {
+    content: ''; position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(80, 150, 255, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(80, 150, 255, 0.06) 1px, transparent 1px);
+    background-size: 40px 40px;
+    mask-image: radial-gradient(ellipse at center, black 30%, transparent 80%);
+  }
+  .menu-card {
+    position: relative; z-index: 2;
+    background: rgba(10, 10, 30, 0.72);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(120, 200, 255, 0.32);
+    border-radius: 24px;
+    padding: 28px 34px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 60px rgba(80, 200, 255, 0.15);
+    text-align: center;
+    max-width: 680px;
+    width: 100%;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+  }
+  h1 {
+    font-family: 'Noto Sans TC', sans-serif;
+    font-weight: 900;
+    font-size: clamp(26px, 5vw, 40px);
+    background: linear-gradient(135deg, #4cf 0%, #fc4 50%, #f4c 100%);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 2px;
+    margin-bottom: 4px;
+    filter: drop-shadow(0 0 18px rgba(100, 200, 255, 0.45));
+  }
+  .subtitle {
+    font-family: 'Orbitron', sans-serif;
+    color: #88aacc; letter-spacing: 4px; font-size: 12px; margin-bottom: 18px;
+  }
+  #nameInput {
+    width: 100%;
+    font-size: 17px; font-family: 'Noto Sans TC', sans-serif;
+    padding: 12px 20px; margin-bottom: 16px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(120, 200, 255, 0.4);
+    border-radius: 999px;
+    color: #fff; outline: none; text-align: center;
+    transition: all 0.2s;
+  }
+  #nameInput:focus { border-color: #4cf; box-shadow: 0 0 20px rgba(80, 200, 255, 0.4); background: rgba(255, 255, 255, 0.08); }
+
+  /* ---------- 單元複選 ---------- */
+  .qtype-label {
+    color: #88aacc; font-size: 13px; font-weight: 700;
+    margin: 6px 0 8px; text-align: left;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  }
+  .unit-quick-btns { display: flex; gap: 6px; }
+  .unit-quick-btn {
+    background: rgba(120, 200, 255, 0.12); border: 1px solid rgba(120, 200, 255, 0.35);
+    color: #cef; border-radius: 8px; padding: 3px 10px; font-size: 12px; cursor: pointer; font-weight: 700;
+  }
+  .unit-quick-btn:hover { background: rgba(120, 200, 255, 0.25); }
+  .qtype-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 520px) {
+    .qtype-grid { grid-template-columns: 1fr; }
+    .menu-card { padding: 20px 18px; }
+  }
+  .qtype-card {
+    position: relative;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1.5px solid rgba(120, 200, 255, 0.2);
+    border-radius: 12px; padding: 10px 32px 10px 12px;
+    cursor: pointer; text-align: left;
+    transition: all 0.15s; user-select: none;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .qtype-card::after {
+    content: ''; position: absolute;
+    top: 50%; right: 10px; transform: translateY(-50%);
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(120, 200, 255, 0.45);
+    background: rgba(0, 0, 0, 0.25);
+    line-height: 15px; font-size: 11px; font-weight: 900;
+    color: transparent; text-align: center;
+  }
+  .qtype-card.selected::after {
+    content: '✓';
+    background: #4cf; border-color: #4cf; color: #050818;
+    box-shadow: 0 0 8px rgba(80, 200, 255, 0.6);
+  }
+  .qtype-card:hover { background: rgba(120, 200, 255, 0.10); border-color: rgba(120, 200, 255, 0.45); }
+  .qtype-card.selected {
+    background: linear-gradient(135deg, rgba(80, 200, 255, 0.22), rgba(80, 200, 255, 0.08));
+    border-color: #4cf;
+    box-shadow: 0 0 14px rgba(80, 200, 255, 0.28);
+  }
+  .qtype-card .u-num {
+    font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 12px;
+    color: #4cf; background: rgba(76, 204, 255, 0.12);
+    padding: 3px 7px; border-radius: 6px; flex-shrink: 0;
+  }
+  .qtype-card.selected .u-num { background: #4cf; color: #050818; }
+  .qtype-card .name { font-size: 13.5px; color: #e2efff; font-weight: 700; line-height: 1.25; }
+
+  /* ---------- 房間列 ---------- */
+  .room-row { display: flex; gap: 10px; margin-bottom: 10px; }
+  .room-row input, .room-row select {
+    flex: 1; min-width: 0; font-size: 15px; padding: 11px 14px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(120,200,255,0.4);
+    border-radius: 12px; color: #fff; outline: none; font-family: 'Noto Sans TC', sans-serif;
+  }
+  .room-row select option { background: #0a0a2a; color: #fff; }
+  #roomCodeInput { text-transform: uppercase; letter-spacing: 6px; text-align: center; font-family: 'Orbitron', sans-serif; font-weight: 700; }
+  .room-btn {
+    flex: none; cursor: pointer; font-family: 'Noto Sans TC', sans-serif; font-weight: 700; font-size: 15px;
+    padding: 11px 22px; color: #050818;
+    background: linear-gradient(135deg, #4cf 0%, #f4c 100%);
+    border: none; border-radius: 12px; transition: transform .12s, filter .15s;
+  }
+  .room-btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+  .room-btn.alt { background: rgba(255,255,255,0.08); color: #cef; border: 1px solid rgba(120,200,255,0.4); }
+  .room-btn.danger { background: linear-gradient(135deg, #ef4444, #dc2626); color: #fff; }
+  .room-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .host-check {
+    display: flex; align-items: center; gap: 8px; color: #cef; font-size: 13.5px;
+    text-align: left; margin-bottom: 12px; cursor: pointer;
+  }
+  .host-check input { width: 18px; height: 18px; accent-color: #4cf; flex: none; }
+  #roomMsg { min-height: 20px; color: #ffd84a; font-size: 13.5px; margin-bottom: 6px; font-weight: 700; }
+  .controls {
+    margin-top: 12px; padding-top: 12px;
+    border-top: 1px solid rgba(120, 200, 255, 0.15);
+    color: #aac; font-size: 13px; line-height: 1.8;
+    text-align: left;
+  }
+  .controls .key {
+    display: inline-block; padding: 1px 8px; margin: 0 2px;
+    background: rgba(120, 200, 255, 0.12); border: 1px solid rgba(120, 200, 255, 0.3);
+    border-radius: 6px; font-family: 'Orbitron', sans-serif; font-size: 11px; color: #cef;
+  }
+
+  /* ---------- 覆蓋視窗（大廳 / 結算 / 放大QR）---------- */
+  .overlay {
+    display: none; position: fixed; inset: 0; z-index: 25;
+    align-items: center; justify-content: center;
+    background: rgba(5,8,24,0.88); backdrop-filter: blur(8px); padding: 16px;
+  }
+  .overlay-card {
+    position: relative;
+    background: rgba(15,15,40,0.94); border: 1px solid rgba(120,200,255,0.4);
+    border-radius: 22px; padding: 26px 30px; width: min(620px, 100%);
+    max-height: calc(100vh - 32px); overflow-y: auto; text-align: center; color: #dfe7f3;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  }
+  .overlay-card h2 { font-size: 24px; color: #ffd84a; margin-bottom: 6px; }
+  .big-code { font-family: 'Orbitron', sans-serif; font-size: 40px; font-weight: 900; letter-spacing: 10px; color: #4cf; margin: 4px 0 6px; }
+  .lobby-qr {
+    display: block; width: 156px; height: 156px; margin: 8px auto 6px;
+    background: #fff; border-radius: 10px; image-rendering: pixelated; cursor: pointer;
+    border: 3px solid #4cf;
+  }
+  .lobby-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0 16px; text-align: left; }
+  .lobby-slot { border: 1px solid rgba(120,200,255,0.3); border-radius: 10px; padding: 9px 12px; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lobby-slot.empty { color: #667; border-style: dashed; }
+  .lobby-note { color: #9bb5d7; font-size: 13.5px; line-height: 1.6; margin: 5px 0; }
+  .lobby-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+
+  .score-table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; font-size: 14.5px; }
+  .score-table th { color: #88aacc; font-weight: 700; font-size: 13px; padding: 6px 4px; border-bottom: 1px solid rgba(120,200,255,0.3); }
+  .score-table td { padding: 8px 4px; border-bottom: 1px solid rgba(255,255,255,0.06); }
+  .score-table tr.me td { color: #ffea66; font-weight: 700; }
+  .score-table td.rank { font-family: 'Orbitron', sans-serif; font-weight: 900; }
+
+  /* ---------- 遊戲中 HUD / 房主右上 QR 與控制 ---------- */
+  #hud { display: none; }
+  .hint-bar {
+    position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+    background: rgba(10, 10, 30, 0.55); backdrop-filter: blur(8px);
+    border: 1px solid rgba(120, 200, 255, 0.25);
+    border-radius: 999px; padding: 8px 20px;
+    color: #aac; font-size: 13px; z-index: 5; pointer-events: none;
+  }
+  .hint-bar .key { display: inline-block; padding: 1px 8px; margin: 0 2px; background: rgba(120, 200, 255, 0.15); border-radius: 4px; font-family: 'Orbitron', sans-serif; color: #cef; }
+  .hint-bar.touch-mode { display: none; }
+
+  #roundTimer {
+    display: none; position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 8;
+    font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 22px; color: #fff;
+    background: rgba(8,10,28,0.78); border: 1px solid rgba(120,200,255,0.45);
+    border-radius: 999px; padding: 6px 22px; pointer-events: none;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.45);
+  }
+  #roundTimer.urgent { color: #ff6b8a; border-color: #ff6b8a; }
+
+  #joinPanel {
+    display: none; position: fixed; top: 10px; right: 10px; z-index: 9;
+    padding: 6px 8px; text-align: left;
+    background: rgba(8,10,28,0.88); border: 1.5px solid rgba(255,216,74,0.75);
+    border-radius: 12px; color: #fff1b9;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+    align-items: center; gap: 8px;
+  }
+  #joinPanel img {
+    display: block; width: 44px; height: 44px; flex-shrink: 0;
+    background: #fff; border-radius: 6px; image-rendering: pixelated; cursor: pointer;
+    border: 1.5px solid #4cf; transition: transform .15s;
+  }
+  #joinPanel img:hover { transform: scale(1.08); }
+  #joinPanel .join-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  #joinPanel .join-code { font-family: 'Orbitron', sans-serif; font-size: 15px; font-weight: 900; letter-spacing: 2px; color: #4cf; line-height: 1.1; cursor: pointer; }
+  #joinPanel .join-sub { font-size: 10px; color: #9bb5d7; line-height: 1.1; cursor: pointer; }
+  #hostEndBtn {
+    margin-top: 2px; padding: 3px 8px; font-size: 11px; border-radius: 7px; white-space: nowrap;
+  }
+
+  #spectatorBanner {
+    display: none; position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 6;
+    background: rgba(8,10,28,0.78); border: 1px solid rgba(255,216,74,0.65); color: #fff1b9;
+    border-radius: 999px; padding: 7px 20px; font-size: 13.5px; pointer-events: none; white-space: nowrap;
+  }
+
+  /* ---------- 重生畫面 ---------- */
+  #gameover {
+    display: none; position: fixed; inset: 0; z-index: 20;
+    align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at center, rgba(180, 30, 60, 0.4), rgba(5, 5, 20, 0.92));
+    backdrop-filter: blur(8px);
+  }
+  .gameover-card {
+    background: rgba(15, 10, 30, 0.88); border: 1px solid rgba(255, 100, 150, 0.45);
+    border-radius: 24px; padding: 40px 56px; text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+  }
+  .gameover-card h2 {
+    font-weight: 900; font-size: 40px;
+    background: linear-gradient(135deg, #f4c, #fc4);
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  .gameover-card .label { color: #aac; font-size: 15px; }
+
+  /* ---------- 數學四選一彈窗（含內建 SVG 幾何圖形） ---------- */
+  #mathModal {
+    display: none; position: fixed; inset: 0; z-index: 30;
+    align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at center, rgba(20, 30, 80, 0.6), rgba(5, 8, 24, 0.88));
+    backdrop-filter: blur(8px); padding: 16px;
+  }
+  .math-card {
+    background: linear-gradient(180deg, #15183a 0%, #0a0d24 100%);
+    border: 2px solid #4cf; border-radius: 26px;
+    padding: 24px 28px 22px; text-align: center;
+    box-shadow: 0 25px 70px rgba(0, 0, 0, 0.65), 0 0 80px rgba(80, 200, 255, 0.35);
+    width: min(520px, 96vw); max-height: calc(100vh - 32px); overflow-y: auto;
+  }
+  .math-badge {
+    display: inline-block; padding: 5px 14px; border-radius: 999px;
+    background: rgba(255, 216, 74, 0.16); border: 1px solid rgba(255, 216, 74, 0.45);
+    color: #ffd84a; font-size: 13px; font-weight: 700; margin-bottom: 12px;
+  }
+  .quiz-diagram {
+    background: #0b1326; border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 16px; padding: 10px; margin: 0 auto 12px;
+    max-width: 310px; display: none; align-items: center; justify-content: center;
+  }
+  .math-question {
+    font-size: clamp(20px, 3.8vw, 27px); font-weight: 900;
+    color: #fff; line-height: 1.45; margin-bottom: 18px;
+    text-shadow: 0 0 20px rgba(80, 200, 255, 0.35);
+  }
+  .quiz-options {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 11px;
+  }
+  .quiz-opt-btn {
+    padding: 15px 12px; font-size: clamp(16px, 2.8vw, 20px); font-weight: 700;
+    font-family: 'Noto Sans TC', sans-serif;
+    border-radius: 15px; border: 2px solid rgba(120, 200, 255, 0.32);
+    background: rgba(255, 255, 255, 0.06); color: #fff;
+    cursor: pointer; line-height: 1.3; transition: all 0.14s ease;
+    touch-action: manipulation;
+  }
+  .quiz-opt-btn:hover:not(:disabled) { background: rgba(56, 189, 248, 0.25); border-color: #4cf; transform: translateY(-2px); }
+  .quiz-opt-btn:active:not(:disabled) { transform: scale(0.96); }
+  .quiz-opt-btn.correct { background: rgba(34, 197, 94, 0.35); border-color: #4ade80; color: #bbf7d0; }
+  .quiz-opt-btn.wrong { background: rgba(239, 68, 68, 0.28); border-color: #f87171; color: #fecaca; opacity: 0.6; }
+  .math-feedback {
+    margin-top: 14px; min-height: 24px;
+    font-weight: 700; font-size: 16px; letter-spacing: 1px;
+  }
+  .math-feedback.correct { color: #6f9; }
+  .math-feedback.wrong   { color: #f88; }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    20%, 60% { transform: translateX(-12px); }
+    40%, 80% { transform: translateX(12px); }
+  }
+  .math-card.shake { animation: shake 0.42s ease; }
+
+  /* ---------- 放大 QR Modal ---------- */
+  #qrZoomModal img {
+    width: min(320px, 76vw); height: min(320px, 76vw);
+    background: #fff; padding: 10px; border-radius: 16px;
+    image-rendering: pixelated; display: block; margin: 14px auto;
+  }
+</style>
+</head>
+<body>
+
+<canvas id="game"></canvas>
+
+<!-- 開始選單（第一頁設置） -->
+<div id="menu">
+  <div class="menu-card">
+    <h1>🐍 翰林數學四上貪食蛇</h1>
+    <div class="subtitle">HANLIN GRADE 4A · MULTIPLAYER MATH SNAKE</div>
+    <input id="nameInput" placeholder="輸入你的名字（房主不玩可留空）" maxlength="12" value="">
+
+    <div class="qtype-label">
+      <span>🧮 選擇數學單元（可複選，每吃 25 個出一題四選一）</span>
+      <span class="unit-quick-btns">
+        <button type="button" class="unit-quick-btn" id="btnSelectAllUnits">全選</button>
+        <button type="button" class="unit-quick-btn" id="btnSelectUnit1">只選第1單元</button>
+      </span>
+    </div>
+    <div class="qtype-grid" id="unitGrid"></div>
+
+    <label class="host-check">
+      <input type="checkbox" id="hostPlays">
+      建立房間時，房主也一起玩（不勾選＝房主只開房看全場展開地圖）
+    </label>
+
+    <div class="room-row">
+      <select id="durationSel">
+        <option value="60">遊戲時間：1 分鐘</option>
+        <option value="120">遊戲時間：2 分鐘</option>
+        <option value="180" selected>遊戲時間：3 分鐘</option>
+        <option value="300">遊戲時間：5 分鐘</option>
+        <option value="480">遊戲時間：8 分鐘</option>
+        <option value="600">遊戲時間：10 分鐘</option>
+      </select>
+      <button class="room-btn" id="createRoomBtn">🚀 建立房間</button>
+    </div>
+
+    <div class="room-row">
+      <input id="roomCodeInput" maxlength="4" placeholder="4 碼房號" autocomplete="off">
+      <button class="room-btn alt" id="joinRoomBtn">🎮 加入房間</button>
+    </div>
+    <div id="roomMsg"></div>
+
+    <div class="controls">
+      🌐 <strong style="color:#cef">多人連線對戰：</strong>房主開房後右上角顯示 <span class="key">QR Code</span>，學生平板掃描即可加入（開打後仍可中途加入）<br>
+      🖱️ <strong style="color:#cef">電腦：</strong>移動<span class="key">滑鼠</span>控制方向，按住<span class="key">左鍵</span>或<span class="key">空白</span>衝刺<br>
+      📱 <strong style="color:#cef">平板：</strong>左下角<span class="key">搖桿</span>控制方向，右下角<span class="key">⚡按鈕</span>衝刺<br>
+      🧮 <strong style="color:#ffd84a">每吃 25 個食物</strong>出現四選一數學題（含內建幾何／統計圖形），答對 +25 長度 + 4 秒護盾
+    </div>
+  </div>
+</div>
+
+<!-- HUD（衝刺等提示） -->
+<div id="hud">
+  <div class="hint-bar">⚡ 按住 <span class="key">左鍵</span> / <span class="key">空白</span> 衝刺 ｜ 每吃 25 個食物出題</div>
+</div>
+
+<!-- 撞到後的重生提示 -->
+<div id="gameover">
+  <div class="gameover-card">
+    <h2>撞到了！</h2>
+    <div class="label">3 秒後自動重生，時間到才會結算</div>
+  </div>
+</div>
+
+<!-- 房間大廳 -->
+<div id="lobby" class="overlay">
+  <div class="overlay-card">
+    <h2>⏳ 等待開始・房間大廳</h2>
+    <div class="big-code" id="lobbyCode">----</div>
+    <img id="lobbyQr" class="lobby-qr" alt="掃描加入房間" title="點擊放大 QR Code">
+    <div class="lobby-note">📱 用平板掃描 QR Code 即可加入（點擊圖片可放大），開始後也允許中途加入</div>
+    <div class="lobby-note" id="lobbyInfo"></div>
+    <div class="lobby-list" id="lobbyList"></div>
+    <div class="lobby-actions">
+      <button class="room-btn" id="startRoundBtn">🚀 開始遊戲（展開全場地圖）</button>
+      <button class="room-btn alt" id="leaveLobbyBtn">離開房間</button>
+    </div>
+  </div>
+</div>
+
+<!-- 本局結算 -->
+<div id="results" class="overlay">
+  <div class="overlay-card">
+    <h2>🏆 本局結算排名</h2>
+    <div class="lobby-note">時間到！依「最長長度」排名</div>
+    <table class="score-table">
+      <thead><tr><th>名次</th><th>玩家</th><th>最長長度</th><th>擊敗</th><th>被撞</th><th>答對</th></tr></thead>
+      <tbody id="resultsBody"></tbody>
+    </table>
+    <div class="lobby-actions">
+      <button class="room-btn" id="nextRoundBtn">🔄 再玩一局</button>
+      <button class="room-btn alt" id="leaveResultsBtn">回第一頁</button>
+    </div>
+    <div class="lobby-note" id="resultsWait"></div>
+  </div>
+</div>
+
+<!-- 放大 QR Code 視窗 -->
+<div id="qrZoomModal" class="overlay">
+  <div class="overlay-card" style="width:min(440px,100%);">
+    <h2>📱 掃描 QR Code 加入遊戲</h2>
+    <div class="big-code" id="zoomCode">----</div>
+    <img id="zoomQr" alt="放大 QR Code">
+    <div class="lobby-note" id="zoomUrl" style="word-break:break-all;font-size:12px;"></div>
+    <div class="lobby-actions">
+      <button class="room-btn alt" id="closeZoomBtn">關閉</button>
+    </div>
+  </div>
+</div>
+
+<div id="roundTimer">03:00</div>
+<div id="spectatorBanner">🗺️ 房主全場地圖觀戰中・即時顯示所有玩家位置</div>
+<div id="joinPanel">
+  <img id="joinQr" alt="加入房間 QR code" title="點擊放大 QR Code">
+  <div class="join-meta">
+    <div class="join-code" id="joinCode" title="點擊放大 QR Code">----</div>
+    <div class="join-sub" id="joinZoomHint">🔍 點擊放大 QR</div>
+    <button class="room-btn danger" id="hostEndBtn">⏹ 結束結算</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+
+<!-- 數學四選一題目彈窗 -->
+<div id="mathModal">
+  <div class="math-card" id="mathCard">
+    <div class="math-badge" id="mathBadge">🧮 數學題時間</div>
+    <div class="quiz-diagram" id="mathDiagram"></div>
+    <div class="math-question" id="mathQuestion">題目載入中...</div>
+    <div class="quiz-options" id="mathOptions"></div>
+    <div class="math-feedback" id="mathFeedback"></div>
+  </div>
+</div>
+
+<script type="module">
+'use strict';
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {
+  getFirestore, collection, doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc, onSnapshot, serverTimestamp, query, where
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const firebaseConfig = {
+  projectId: "mygame-1af09",
+  appId: "1:388340775447:web:0769fb994834e68939ba52",
+  storageBucket: "mygame-1af09.firebasestorage.app",
+  apiKey: "AIzaSyBFzKZyy3sUSfh0GkMcYOtC1e7NyqEfyOM",
+  authDomain: "mygame-1af09.firebaseapp.com",
+  messagingSenderId: "388340775447"
+};
+const fbApp = initializeApp(firebaseConfig);
+const db = getFirestore(fbApp);
+
+// ============== 畫布設定 ==============
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let W, H;
+function resize() {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+// ============== 世界常數（與原上傳遊戲一致）==============
+const WORLD_SIZE = 4500;
+const FOOD_COUNT = 250;
+const MIN_LENGTH = 60;
+const BASE_SPEED = 2.6;
+const BOOST_SPEED = 5.0;
+const REMOTE_SEG_SPACING = 3;
+const NETWORK_SYNC_MS = 250;
+const STALE_MS = 8000;
+const QUIZ_EVERY = 25; // 每吃到 25 個出現一題數學題
+
+// ============== 翰林四上 10 單元定義 ==============
+const UNITS = [
+  { id: 'u1',  num: 'U1',  name: '第 1 單元：一億以內的數' },
+  { id: 'u2',  num: 'U2',  name: '第 2 單元：乘法' },
+  { id: 'u3',  num: 'U3',  name: '第 3 單元：角度' },
+  { id: 'u4',  num: 'U4',  name: '第 4 單元：假分數與帶分數' },
+  { id: 'u5',  num: 'U5',  name: '第 5 單元：公里' },
+  { id: 'u6',  num: 'U6',  name: '第 6 單元：除法' },
+  { id: 'u7',  num: 'U7',  name: '第 7 單元：三角形與全等' },
+  { id: 'u8',  num: 'U8',  name: '第 8 單元：兩步驟問題與併式' },
+  { id: 'u9',  num: 'U9',  name: '第 9 單元：二位小數' },
+  { id: 'u10', num: 'U10', name: '第 10 單元：統計圖表' }
+];
+const selectedUnits = new Set(['u1']);
+
+function renderUnitGrid() {
+  const grid = document.getElementById('unitGrid');
+  grid.innerHTML = '';
+  for (const u of UNITS) {
+    const card = document.createElement('div');
+    card.className = 'qtype-card' + (selectedUnits.has(u.id) ? ' selected' : '');
+    card.dataset.unit = u.id;
+    card.innerHTML = `<span class="u-num">${u.num}</span><span class="name">${u.name}</span>`;
+    card.addEventListener('click', () => {
+      if (selectedUnits.has(u.id)) {
+        if (selectedUnits.size > 1) {
+          selectedUnits.delete(u.id);
+          card.classList.remove('selected');
+        } else {
+          card.animate([{ transform: 'scale(1)' }, { transform: 'scale(0.95)' }, { transform: 'scale(1)' }], { duration: 200 });
+        }
+      } else {
+        selectedUnits.add(u.id);
+        card.classList.add('selected');
+      }
+    });
+    grid.appendChild(card);
+  }
+}
+renderUnitGrid();
+document.getElementById('btnSelectAllUnits').addEventListener('click', () => {
+  UNITS.forEach(u => selectedUnits.add(u.id));
+  renderUnitGrid();
+});
+document.getElementById('btnSelectUnit1').addEventListener('click', () => {
+  selectedUnits.clear();
+  selectedUnits.add('u1');
+  renderUnitGrid();
+});
+
+// ============== 內建 SVG 幾何／數線／統計圖表繪製 ==============
+function wrapSvg(inner, w = 280, h = 155) {
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" style="max-height:150px;display:block;" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+}
+
+function svgAngle(deg, label = `${deg}°`, showArc = true) {
+  const cx = 135, cy = 122, len = 88;
+  const rad = (deg * Math.PI) / 180;
+  const x2 = cx + len * Math.cos(-rad);
+  const y2 = cy + len * Math.sin(-rad);
+  const arcR = 32;
+  const ax2 = cx + arcR * Math.cos(-rad);
+  const ay2 = cy + arcR * Math.sin(-rad);
+  const large = deg > 180 ? 1 : 0;
+  const isRight = deg === 90;
+  const mark = isRight
+    ? `<rect x="${cx}" y="${cy - 16}" width="16" height="16" fill="none" stroke="#fde047" stroke-width="2.2"/>`
+    : (showArc ? `<path d="M ${cx + arcR} ${cy} A ${arcR} ${arcR} 0 ${large} 0 ${ax2.toFixed(1)} ${ay2.toFixed(1)}" fill="none" stroke="#fde047" stroke-width="2.5"/>` : '');
+  const midRad = -rad / 2;
+  const lx = cx + 48 * Math.cos(midRad);
+  const ly = cy + 48 * Math.sin(midRad);
+  return wrapSvg(`
+    <line x1="${cx}" y1="${cy}" x2="${cx + len}" y2="${cy}" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#4ade80" stroke-width="3.5" stroke-linecap="round"/>
+    ${mark}
+    <circle cx="${cx}" cy="${cy}" r="4.5" fill="#fde047"/>
+    <text x="${lx.toFixed(1)}" y="${(ly + 5).toFixed(1)}" fill="#fde047" font-size="15" font-weight="900" text-anchor="middle">${label}</text>
+  `);
+}
+
+function svgCombinedAngle(a, b, mode) {
+  // mode: 'add' (a + b = ?) or 'flat' (a + ? = 180)
+  const cx = 140, cy = 124, len = 92;
+  if (mode === 'flat') {
+    const rad = (a * Math.PI) / 180;
+    const x2 = cx + len * Math.cos(-rad);
+    const y2 = cy + len * Math.sin(-rad);
+    return wrapSvg(`
+      <line x1="${cx - len}" y1="${cy}" x2="${cx + len}" y2="${cy}" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
+      <line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#fb7185" stroke-width="3.5" stroke-linecap="round"/>
+      <path d="M ${cx + 32} ${cy} A 32 32 0 0 0 ${(cx + 32 * Math.cos(-rad)).toFixed(1)} ${(cy + 32 * Math.sin(-rad)).toFixed(1)}" fill="none" stroke="#fde047" stroke-width="2.5"/>
+      <path d="M ${(cx + 36 * Math.cos(-rad)).toFixed(1)} ${(cy + 36 * Math.sin(-rad)).toFixed(1)} A 36 36 0 0 0 ${cx - 36} ${cy}" fill="none" stroke="#4ade80" stroke-width="2.5" stroke-dasharray="4 3"/>
+      <circle cx="${cx}" cy="${cy}" r="4.5" fill="#fff"/>
+      <text x="${cx + 46}" y="${cy - 14}" fill="#fde047" font-size="14" font-weight="900">${a}°</text>
+      <text x="${cx - 50}" y="${cy - 22}" fill="#4ade80" font-size="15" font-weight="900">?°</text>
+    `);
+  }
+  const rad1 = (a * Math.PI) / 180;
+  const rad2 = ((a + b) * Math.PI) / 180;
+  return wrapSvg(`
+    <line x1="${cx}" y1="${cy}" x2="${cx + len}" y2="${cy}" stroke="#38bdf8" stroke-width="3.5" stroke-linecap="round"/>
+    <line x1="${cx}" y1="${cy}" x2="${(cx + len * Math.cos(-rad1)).toFixed(1)}" y2="${(cy + len * Math.sin(-rad1)).toFixed(1)}" stroke="#fde047" stroke-width="2.5" stroke-dasharray="5 3"/>
+    <line x1="${cx}" y1="${cy}" x2="${(cx + len * Math.cos(-rad2)).toFixed(1)}" y2="${(cy + len * Math.sin(-rad2)).toFixed(1)}" stroke="#4ade80" stroke-width="3.5" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="4.5" fill="#fff"/>
+    <text x="${(cx + 56 * Math.cos(-rad1/2)).toFixed(1)}" y="${(cy + 56 * Math.sin(-rad1/2)).toFixed(1)}" fill="#fde047" font-size="13" font-weight="800" text-anchor="middle">${a}°</text>
+    <text x="${(cx + 58 * Math.cos(-(rad1+rad2)/2)).toFixed(1)}" y="${(cy + 58 * Math.sin(-(rad1+rad2)/2)).toFixed(1)}" fill="#4ade80" font-size="13" font-weight="800" text-anchor="middle">${b}°</text>
+  `);
+}
+
+function svgFractionNumberLine(den, targetNum) {
+  const x0 = 28, x1 = 252, y = 84;
+  const maxWhole = Math.max(2, Math.ceil((targetNum + 1) / den));
+  const totalTicks = maxWhole * den;
+  const step = (x1 - x0) / totalTicks;
+  let ticks = '';
+  for (let i = 0; i <= totalTicks; i++) {
+    const x = x0 + i * step;
+    const isWhole = i % den === 0;
+    ticks += `<line x1="${x.toFixed(1)}" y1="${y - (isWhole ? 14 : 8)}" x2="${x.toFixed(1)}" y2="${y + (isWhole ? 14 : 8)}" stroke="${isWhole ? '#38bdf8' : '#64748b'}" stroke-width="${isWhole ? 2.5 : 1.5}"/>`;
+    if (isWhole) {
+      ticks += `<text x="${x.toFixed(1)}" y="${y + 32}" fill="#e2e8f0" font-size="14" font-weight="800" text-anchor="middle">${i / den}</text>`;
+    }
+  }
+  const tx = x0 + targetNum * step;
+  return wrapSvg(`
+    <line x1="${x0}" y1="${y}" x2="${x1 + 10}" y2="${y}" stroke="#94a3b8" stroke-width="2.5"/>
+    <polygon points="${x1 + 14},${y} ${x1 + 6},${y - 5} ${x1 + 6},${y + 5}" fill="#94a3b8"/>
+    ${ticks}
+    <circle cx="${tx.toFixed(1)}" cy="${y}" r="6" fill="#fb7185"/>
+    <path d="M ${tx.toFixed(1)} ${y - 36} L ${tx.toFixed(1)} ${y - 12}" stroke="#fde047" stroke-width="2.5"/>
+    <text x="${tx.toFixed(1)}" y="${y - 42}" fill="#fde047" font-size="15" font-weight="900" text-anchor="middle">？</text>
+  `);
+}
+
+function svgTriangleType(kind) {
+  if (kind === 'equilateral') {
+    return wrapSvg(`
+      <polygon points="140,22 76,128 204,128" fill="#4ade8028" stroke="#4ade80" stroke-width="3" stroke-linejoin="round"/>
+      <text x="95" y="76" fill="#fde047" font-size="13" font-weight="800">5cm</text>
+      <text x="165" y="76" fill="#fde047" font-size="13" font-weight="800">5cm</text>
+      <text x="140" y="145" fill="#fde047" font-size="13" font-weight="800" text-anchor="middle">5cm</text>
+    `);
+  }
+  if (kind === 'isosceles') {
+    return wrapSvg(`
+      <polygon points="140,20 88,128 192,128" fill="#38bdf828" stroke="#38bdf8" stroke-width="3" stroke-linejoin="round"/>
+      <text x="94" y="76" fill="#fde047" font-size="13" font-weight="800">6cm</text>
+      <text x="168" y="76" fill="#fde047" font-size="13" font-weight="800">6cm</text>
+      <text x="140" y="145" fill="#94a3b8" font-size="13" font-weight="800" text-anchor="middle">4cm</text>
+    `);
+  }
+  if (kind === 'right') {
+    return wrapSvg(`
+      <polygon points="82,26 82,126 206,126" fill="#f59e0b28" stroke="#f59e0b" stroke-width="3" stroke-linejoin="round"/>
+      <rect x="82" y="110" width="16" height="16" fill="none" stroke="#fde047" stroke-width="2.2"/>
+      <text x="108" y="121" fill="#fde047" font-size="13" font-weight="800">90°</text>
+    `);
+  }
+  if (kind === 'obtuse') {
+    return wrapSvg(`
+      <polygon points="56,34 114,126 226,126" fill="#f472b628" stroke="#f472b6" stroke-width="3" stroke-linejoin="round"/>
+      <text x="118" y="114" fill="#fde047" font-size="13" font-weight="800">120°</text>
+    `);
+  }
+  if (kind === 'congruent') {
+    return wrapSvg(`
+      <polygon points="36,120 116,120 70,34" fill="#38bdf828" stroke="#38bdf8" stroke-width="2.5"/>
+      <text x="68" y="26" fill="#fde047" font-size="13" font-weight="800">A</text>
+      <text x="24" y="132" fill="#fde047" font-size="13" font-weight="800">B</text>
+      <text x="120" y="132" fill="#fde047" font-size="13" font-weight="800">C</text>
+      <text x="76" y="138" fill="#7dd3fc" font-size="12" font-weight="800" text-anchor="middle">6cm</text>
+      <polygon points="164,120 244,120 198,34" fill="#4ade8028" stroke="#4ade80" stroke-width="2.5"/>
+      <text x="196" y="26" fill="#fde047" font-size="13" font-weight="800">D</text>
+      <text x="152" y="132" fill="#fde047" font-size="13" font-weight="800">E</text>
+      <text x="248" y="132" fill="#fde047" font-size="13" font-weight="800">F</text>
+      <text x="204" y="138" fill="#fb7185" font-size="12" font-weight="800" text-anchor="middle">? cm</text>
+    `);
+  }
+  return wrapSvg(`
+    <polygon points="140,26 70,126 210,126" fill="#38bdf828" stroke="#38bdf8" stroke-width="3"/>
+    <text x="140" y="64" fill="#fde047" font-size="12" font-weight="800" text-anchor="middle">60°</text>
+    <text x="94" y="118" fill="#fde047" font-size="12" font-weight="800">55°</text>
+    <text x="172" y="118" fill="#fde047" font-size="12" font-weight="800">65°</text>
+  `);
+}
+
+function svgBarChart(labels, values, unitText = '人') {
+  const maxVal = Math.max(...values, 10);
+  const topVal = Math.ceil(maxVal / 5) * 5;
+  const x0 = 42, y0 = 124, w = 216, h = 98;
+  const barW = 32;
+  const gap = (w - barW * labels.length) / (labels.length + 1);
+  const colors = ['#38bdf8', '#4ade80', '#fbbf24', '#f472b6'];
+  let bars = '';
+  for (let i = 0; i < labels.length; i++) {
+    const bh = (values[i] / topVal) * h;
+    const x = x0 + gap * (i + 1) + barW * i;
+    const y = y0 - bh;
+    bars += `
+      <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW}" height="${bh.toFixed(1)}" rx="4" fill="${colors[i % 4]}"/>
+      <text x="${(x + barW/2).toFixed(1)}" y="${(y - 5).toFixed(1)}" fill="#fff" font-size="12" font-weight="800" text-anchor="middle">${values[i]}</text>
+      <text x="${(x + barW/2).toFixed(1)}" y="${y0 + 16}" fill="#cbd5e1" font-size="12" font-weight="700" text-anchor="middle">${labels[i]}</text>
+    `;
+  }
+  return wrapSvg(`
+    <line x1="${x0}" y1="${y0 - h}" x2="${x0}" y2="${y0}" stroke="#94a3b8" stroke-width="2"/>
+    <line x1="${x0}" y1="${y0}" x2="${x0 + w}" y2="${y0}" stroke="#94a3b8" stroke-width="2"/>
+    <text x="${x0 - 6}" y="${y0 - h + 6}" fill="#94a3b8" font-size="11" text-anchor="end">${topVal}</text>
+    <text x="${x0 - 6}" y="${y0 + 4}" fill="#94a3b8" font-size="11" text-anchor="end">0</text>
+    <text x="${x0 - 4}" y="16" fill="#7dd3fc" font-size="11" text-anchor="middle">(${unitText})</text>
+    ${bars}
+  `);
+}
+
+function svgLineChart(labels, values, unitText = '°C') {
+  const minVal = Math.min(...values) - 4;
+  const maxVal = Math.max(...values) + 4;
+  const x0 = 42, y0 = 122, w = 212, h = 92;
+  const step = w / (labels.length - 1);
+  const pts = values.map((v, i) => {
+    const x = x0 + i * step;
+    const y = y0 - ((v - minVal) / (maxVal - minVal)) * h;
+    return { x, y, v, l: labels[i] };
+  });
+  const poly = pts.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const dots = pts.map(p => `
+    <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="#fde047" stroke="#0b1326" stroke-width="1.5"/>
+    <text x="${p.x.toFixed(1)}" y="${(p.y - 9).toFixed(1)}" fill="#fde047" font-size="11.5" font-weight="800" text-anchor="middle">${p.v}</text>
+    <text x="${p.x.toFixed(1)}" y="${y0 + 16}" fill="#cbd5e1" font-size="11.5" font-weight="700" text-anchor="middle">${p.l}</text>
+  `).join('');
+  return wrapSvg(`
+    <line x1="${x0}" y1="${y0 - h}" x2="${x0}" y2="${y0}" stroke="#94a3b8" stroke-width="2"/>
+    <line x1="${x0}" y1="${y0}" x2="${x0 + w + 8}" y2="${y0}" stroke="#94a3b8" stroke-width="2"/>
+    <text x="${x0}" y="16" fill="#7dd3fc" font-size="11" text-anchor="middle">(${unitText})</text>
+    <polyline points="${poly}" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linejoin="round"/>
+    ${dots}
+  `);
+}
+
+// ============== 翰林四上 10 單元四選一題庫生成器 ==============
+function randInt(lo, hi) { return lo + Math.floor(Math.random() * (hi - lo + 1)); }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function shuffle(arr) {
+  const c = [...arr];
+  for (let i = c.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [c[i], c[j]] = [c[j], c[i]];
+  }
+  return c;
+}
+function makeNumOpts(ans, cands, fmt = n => String(n)) {
+  const s = new Set([ans]);
+  for (const x of shuffle(cands)) {
+    if (s.size >= 4) break;
+    if (Number.isFinite(x) && x >= 0 && x !== ans) s.add(x);
+  }
+  while (s.size < 4) {
+    const f = Math.max(0, ans + randInt(-8, 12));
+    if (f !== ans) s.add(f);
+  }
+  return shuffle(Array.from(s)).map(fmt);
+}
+function makeUniqueOpts(ans, cands) {
+  const s = new Set([ans]);
+  for (const x of shuffle(cands)) {
+    if (s.size >= 4) break;
+    if (x && x !== ans) s.add(x);
+  }
+  return shuffle(Array.from(s).slice(0, 4));
+}
+function qObj(unitId, prompt, answer, options, svg = '') {
+  const u = UNITS.find(item => item.id === unitId);
+  return { unitId, unitLabel: u ? u.name : '翰林四上數學', prompt, answer, options: shuffle(options), svg };
+}
+
+function genU1() { // 一億以內的數
+  const k = randInt(1, 3);
+  if (k === 1) {
+    const wan = randInt(2, 85), qian = randInt(1, 9);
+    const ans = wan * 10000 + qian * 1000;
+    return qObj('u1', `${wan} 個萬和 ${qian} 個千，合起來是多少？`, ans.toLocaleString(),
+      makeNumOpts(ans, [wan * 1000 + qian * 100, ans + 10000, ans + 1000, Math.max(1000, ans - 10000)], n => n.toLocaleString()));
+  }
+  if (k === 2) {
+    const a = randInt(12, 48), b = randInt(11, 39);
+    const ans = a + b;
+    return qObj('u1', `${a} 萬 + ${b} 萬 = ?`, `${ans} 萬`,
+      makeNumOpts(ans, [ans + 10, Math.max(1, ans - 10), ans + 1, ans - 1], n => `${n} 萬`));
+  }
+  const m = randInt(2, 9), h = randInt(1, 8), t = randInt(1, 9);
+  const num = `${m}${h}${t}0000`;
+  return qObj('u1', `數字 ${Number(num).toLocaleString()} 中，「百萬位」的數字是多少？`, String(m),
+    makeNumOpts(m, [h, t, 0, (m % 9) + 1]));
+}
+
+function genU2() { // 乘法
+  const k = randInt(1, 3);
+  if (k === 1) {
+    const a = randInt(12, 48), b = randInt(11, 29);
+    const ans = a * b;
+    return qObj('u2', `${a} × ${b} = ?`, String(ans),
+      makeNumOpts(ans, [ans + 10, ans - 10, ans + a, Math.max(10, ans - b)]));
+  }
+  if (k === 2) {
+    const a = randInt(2, 9) * 100, b = randInt(2, 8) * 10;
+    const ans = a * b;
+    return qObj('u2', `算算看：${a} × ${b} = ?`, String(ans),
+      makeNumOpts(ans, [ans / 10, ans * 10, ans + 1000, Math.max(100, ans - 1000)]));
+  }
+  const a = randInt(110, 320), b = randInt(3, 9);
+  const ans = a * b;
+  return qObj('u2', `${a} × ${b} = ?`, String(ans),
+    makeNumOpts(ans, [ans + 100, Math.max(100, ans - 100), ans + b, ans + 10]));
+}
+
+function genU3() { // 角度（含內建 SVG）
+  const k = randInt(1, 4);
+  if (k === 1) {
+    const deg = pick([35, 45, 60, 90, 120, 135, 150]);
+    const ans = deg < 90 ? '銳角' : deg === 90 ? '直角' : '鈍角';
+    return qObj('u3', `如圖，這個 ${deg}° 的角是什麼角？`, ans, ['銳角', '直角', '鈍角', '平角'], svgAngle(deg));
+  }
+  if (k === 2) {
+    const a = pick([30, 40, 50, 60, 70, 110, 120, 130]);
+    const ans = 180 - a;
+    return qObj('u3', `如圖，兩角合起來是一個平角 (180°)，請問 ？ 是幾度？`, `${ans}°`,
+      makeNumOpts(ans, [ans + 10, Math.max(10, ans - 10), 90, 360 - a], n => `${n}°`),
+      svgCombinedAngle(a, ans, 'flat'));
+  }
+  if (k === 3) {
+    const a = pick([25, 35, 40, 45, 50]), b = pick([30, 40, 45, 55, 60]);
+    const ans = a + b;
+    return qObj('u3', `如圖，把 ${a}° 和 ${b}° 兩個角拼在一起，合起來是幾度？`, `${ans}°`,
+      makeNumOpts(ans, [Math.abs(a - b), ans + 10, Math.max(10, ans - 10), 180 - ans], n => `${n}°`),
+      svgCombinedAngle(a, b, 'add'));
+  }
+  const rot = pick([
+    { prompt: '指針從 12 順時針轉到 3，旋轉了幾度？', ans: '90°', deg: 90 },
+    { prompt: '指針從 12 順時針轉到 6，旋轉了幾度？（平角）', ans: '180°', deg: 180 },
+    { prompt: '指針從 12 順時針轉一圈回到 12，旋轉了幾度？（周角）', ans: '360°', deg: 90 }
+  ]);
+  return qObj('u3', rot.prompt, rot.ans, ['90°', '180°', '270°', '360°'], svgAngle(rot.deg, rot.ans));
+}
+
+function genU4() { // 假分數與帶分數（含分數數線 SVG）
+  const k = randInt(1, 4);
+  if (k === 1) {
+    const d = pick([3, 4, 5, 6]);
+    const w = randInt(1, 3), r = randInt(1, d - 1);
+    const imp = w * d + r;
+    const ans = `${imp}/${d}`;
+    return qObj('u4', `把帶分數 ${w} 又 ${r}/${d} 換成假分數是多少？`, ans,
+      makeUniqueOpts(ans, [`${w + r}/${d}`, `${imp + 1}/${d}`, `${Math.max(1, imp - 1)}/${d}`, `${w * r + d}/${d}`]));
+  }
+  if (k === 2) {
+    const d = pick([3, 4, 5, 6]);
+    const w = randInt(1, 3), r = randInt(1, d - 1);
+    const imp = w * d + r;
+    const ans = `${w} 又 ${r}/${d}`;
+    return qObj('u4', `把假分數 ${imp}/${d} 換成帶分數是多少？`, ans,
+      makeUniqueOpts(ans, [`${w + 1} 又 ${r}/${d}`, `${w} 又 ${Math.min(d - 1, r + 1)}/${d}`, `${r} 又 ${w}/${d}`, `${Math.max(1, w - 1)} 又 ${r}/${d}`]));
+  }
+  if (k === 3) {
+    const d = pick([3, 4, 5]);
+    const target = randInt(d + 1, d * 2 - 1);
+    const w = Math.floor(target / d), r = target % d;
+    const ans = `${w} 又 ${r}/${d}`;
+    return qObj('u4', `如圖，分數數線上「？」的位置代表哪一個分數？`, ans,
+      makeUniqueOpts(ans, [`${w} 又 ${Math.max(1, r - 1)}/${d}`, `${w} 又 ${Math.min(d - 1, r + 1)}/${d}`, `${r}/${d}`, `${w + 1} 又 ${r}/${d}`]),
+      svgFractionNumberLine(d, target));
+  }
+  return qObj('u4', '下面哪一個分數是「假分數」？', '7/5', ['7/5', '3/5', '1 又 2/5', '4/9']);
+}
+
+function genU5() { // 公里
+  const k = randInt(1, 3);
+  if (k === 1) {
+    const km = randInt(2, 9), m = pick([0, 200, 350, 500, 750]);
+    const ans = km * 1000 + m;
+    const p = m === 0 ? `${km} 公里等於幾公尺？` : `${km} 公里 ${m} 公尺等於幾公尺？`;
+    return qObj('u5', p, `${ans} 公尺`,
+      makeNumOpts(ans, [km * 100 + m, ans + 1000, Math.max(100, ans - 1000), ans + 100], n => `${n} 公尺`));
+  }
+  if (k === 2) {
+    const km = randInt(2, 8), m = pick([200, 400, 600, 800]);
+    const total = km * 1000 + m;
+    const ans = `${km} 公里 ${m} 公尺`;
+    return qObj('u5', `${total} 公尺等於幾公里幾公尺？`, ans,
+      makeUniqueOpts(ans, [`${km + 1} 公里 ${m} 公尺`, `${km} 公里 ${m / 10} 公尺`, `${km * 10} 公里 ${m} 公尺`, `${Math.max(1, km - 1)} 公里 ${m} 公尺`]));
+  }
+  const a = randInt(2, 6), b = randInt(1, 5);
+  const ans = a + b;
+  return qObj('u5', `步道長 ${a} 公里 400 公尺，再走 ${b} 公里 600 公尺，一共走了幾公里？`, `${ans + 1} 公里`,
+    makeNumOpts(ans + 1, [ans, ans + 2, Math.max(1, ans - 1), ans + 10], n => `${n} 公里`));
+}
+
+function genU6() { // 除法
+  const k = randInt(1, 3);
+  if (k === 1) {
+    const b = randInt(12, 25), q = randInt(4, 15);
+    const a = b * q;
+    return qObj('u6', `${a} ÷ ${b} = ?`, String(q),
+      makeNumOpts(q, [q + 1, Math.max(1, q - 1), q + 2, q + 10]));
+  }
+  if (k === 2) {
+    const b = randInt(2, 9) * 100, q = randInt(3, 12);
+    const a = b * q;
+    return qObj('u6', `多個 0 的除法：${a} ÷ ${b} = ?`, String(q),
+      makeNumOpts(q, [q * 10, q * 100, q + 1, Math.max(1, q - 1)]));
+  }
+  const b = randInt(12, 20), q = randInt(4, 9), r = randInt(2, b - 2);
+  const a = b * q + r;
+  return qObj('u6', `${a} ÷ ${b} 的「餘數」是多少？`, String(r),
+    makeNumOpts(r, [0, q, r + 1, Math.max(1, r - 1)]));
+}
+
+function genU7() { // 三角形與全等（含內建 SVG）
+  const items = [
+    { prompt: '如圖，三條邊都一樣長的三角形叫做什麼？', ans: '正三角形', opts: ['正三角形', '直角三角形', '鈍角三角形', '梯形'], kind: 'equilateral' },
+    { prompt: '如圖，有兩條邊一樣長的三角形叫做什麼？', ans: '等腰三角形', opts: ['等腰三角形', '直角三角形', '鈍角三角形', '正三角形'], kind: 'isosceles' },
+    { prompt: '如圖，有一個角是 90° 的三角形叫做什麼？', ans: '直角三角形', opts: ['直角三角形', '銳角三角形', '鈍角三角形', '正三角形'], kind: 'right' },
+    { prompt: '如圖，有一個角大於 90° 的三角形叫做什麼？', ans: '鈍角三角形', opts: ['鈍角三角形', '銳角三角形', '直角三角形', '等腰直角三角形'], kind: 'obtuse' },
+    { prompt: '如圖，三個角都小於 90° 的三角形叫做什麼？', ans: '銳角三角形', opts: ['銳角三角形', '直角三角形', '鈍角三角形', '平角三角形'], kind: 'acute' },
+    { prompt: '如圖，△ABC 和 △DEF 是全等三角形，若 BC 邊長 6cm，對應邊 EF 長幾公分？', ans: '6 公分', opts: ['6 公分', '3 公分', '12 公分', '無法判斷'], kind: 'congruent' },
+    { prompt: '兩個「全等圖形」疊合在一起時，對應邊和對應角有什麼關係？', ans: '對應邊等長、對應角相等', opts: ['對應邊等長、對應角相等', '只有面積相等', '只有邊長相等', '角度差一倍'], kind: 'congruent' }
+  ];
+  const it = pick(items);
+  return qObj('u7', it.prompt, it.ans, it.opts, svgTriangleType(it.kind));
+}
+
+function genU8() { // 兩步驟問題與併式
+  const k = randInt(1, 3);
+  if (k === 1) {
+    const a = randInt(20, 60), b = randInt(4, 9), c = randInt(3, 8);
+    const ans = a + b * c;
+    return qObj('u8', `算算看：${a} + ${b} × ${c} = ?`, String(ans),
+      makeNumOpts(ans, [(a + b) * c, ans + 10, Math.max(1, ans - 10), a + b + c]));
+  }
+  if (k === 2) {
+    const b = randInt(12, 35), c = randInt(8, 25), d = pick([2, 4, 5]);
+    const sum = Math.round((b + c) / d) * d;
+    const b2 = sum - c;
+    const ans = sum / d;
+    return qObj('u8', `有括號先算：(${b2} + ${c}) ÷ ${d} = ?`, String(ans),
+      makeNumOpts(ans, [ans + 2, Math.max(1, ans - 2), b2 + c, ans * d]));
+  }
+  const p = randInt(15, 35), cnt = randInt(3, 6), paid = 250;
+  const ans = paid - p * cnt;
+  return qObj('u8', `每瓶飲料 ${p} 元，買 ${cnt} 瓶，付 ${paid} 元要找回幾元？`, `${ans} 元`,
+    makeNumOpts(ans, [ans + 10, Math.max(1, ans - 10), p * cnt, paid - p], n => `${n} 元`));
+}
+
+function genU9() { // 二位小數
+  const k = randInt(1, 4);
+  if (k === 1) {
+    const o = randInt(1, 9), t = randInt(1, 9), h = randInt(1, 9);
+    const num = `${o}.${t}${h}`;
+    return qObj('u9', `二位小數 ${num} 中，「百分位」的數字是多少？`, String(h),
+      makeNumOpts(h, [o, t, 0, (h % 9) + 1]));
+  }
+  if (k === 2) {
+    const cm = randInt(15, 95);
+    const ans = (cm / 100).toFixed(2);
+    return qObj('u9', `${cm} 公分等於幾公尺？（用小數表示）`, `${ans} 公尺`,
+      makeUniqueOpts(`${ans} 公尺`, [`${(cm / 10).toFixed(1)} 公尺`, `${cm} 公尺`, `0.0${cm} 公尺`, `${((cm + 10) / 100).toFixed(2)} 公尺`]));
+  }
+  if (k === 3) {
+    const a = randInt(115, 485) / 100, b = randInt(105, 355) / 100;
+    const ans = (Math.round((a + b) * 100) / 100).toFixed(2);
+    return qObj('u9', `${a.toFixed(2)} + ${b.toFixed(2)} = ?`, ans,
+      makeUniqueOpts(ans, [
+        (Number(ans) + 0.1).toFixed(2),
+        Math.max(0.01, Number(ans) - 0.1).toFixed(2),
+        (Number(ans) + 1).toFixed(2),
+        (Number(ans) + 0.05).toFixed(2)
+      ]));
+  }
+  const a = randInt(415, 895) / 100, b = randInt(105, 355) / 100;
+  const ans = (Math.round((a - b) * 100) / 100).toFixed(2);
+  return qObj('u9', `${a.toFixed(2)} − ${b.toFixed(2)} = ?`, ans,
+    makeUniqueOpts(ans, [
+      (Number(ans) + 0.1).toFixed(2),
+      Math.max(0.01, Number(ans) - 0.1).toFixed(2),
+      (Number(ans) + 1).toFixed(2),
+      (Number(ans) + 0.02).toFixed(2)
+    ]));
+}
+
+function genU10() { // 統計圖表（長條圖／折線圖內建 SVG）
+  if (Math.random() < 0.55) {
+    const labels = ['籃球', '羽球', '桌球', '跳繩'];
+    const vals = [randInt(6, 18), randInt(6, 18), randInt(6, 18), randInt(6, 18)];
+    // 確保最高項唯一
+    const maxIdx = randInt(0, 3);
+    vals[maxIdx] = Math.max(...vals) + 4;
+    if (Math.random() < 0.5) {
+      return qObj('u10', '如長條圖，哪一項運動的人數「最多」？', labels[maxIdx], labels, svgBarChart(labels, vals, '人'));
+    }
+    const minVal = Math.min(...vals);
+    const diff = vals[maxIdx] - minVal;
+    return qObj('u10', '如長條圖，人數「最多」和「最少」的項目相差幾人？', `${diff} 人`,
+      makeNumOpts(diff, [diff + 2, Math.max(1, diff - 2), vals[maxIdx], minVal], n => `${n} 人`),
+      svgBarChart(labels, vals, '人'));
+  }
+  const days = ['週一', '週二', '週三', '週四', '週五'];
+  const base = randInt(20, 26);
+  const temps = [base, base + 2, base + 5, base + 3, base + 1];
+  if (Math.random() < 0.5) {
+    return qObj('u10', '如折線圖，星期幾的氣溫「最高」？', '週三', ['週一', '週二', '週三', '週四'], svgLineChart(days, temps, '°C'));
+  }
+  const diff = temps[2] - temps[0];
+  return qObj('u10', '如折線圖，最高氣溫和最低氣溫相差幾度？', `${diff}°C`,
+    makeNumOpts(diff, [diff + 1, Math.max(1, diff - 1), diff + 2, temps[2]], n => `${n}°C`),
+    svgLineChart(days, temps, '°C'));
+}
+
+function generateQuestion() {
+  const pool = (roomData?.units && roomData.units.length > 0) ? roomData.units : Array.from(selectedUnits);
+  const uid = pick(pool.length ? pool : ['u1']);
+  switch (uid) {
+    case 'u1': return genU1();
+    case 'u2': return genU2();
+    case 'u3': return genU3();
+    case 'u4': return genU4();
+    case 'u5': return genU5();
+    case 'u6': return genU6();
+    case 'u7': return genU7();
+    case 'u8': return genU8();
+    case 'u9': return genU9();
+    case 'u10': return genU10();
+    default: return genU1();
+  }
+}
+
+// ============== 輸入（與原上傳遊戲一致）==============
+const mouse = { x: 0, y: 0, down: false };
+canvas.addEventListener('mousemove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+canvas.addEventListener('mousedown', e => { if (e.button === 0) mouse.down = true; });
+canvas.addEventListener('mouseup',   e => { if (e.button === 0) mouse.down = false; });
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+let spaceDown = false;
+window.addEventListener('keydown', e => { if (e.code === 'Space') { spaceDown = true; e.preventDefault(); } });
+window.addEventListener('keyup',   e => { if (e.code === 'Space') spaceDown = false; });
+
+// ============== 觸控（平板）控制 ==============
+let touchMode = false;
+const JOY_BASE_R  = 75;
+const JOY_STICK_R = 38;
+const BOOST_BTN_R = 60;
+const TOUCH_PAD   = 32;
+const touchState = { joyId: null, joyDX: 0, joyDY: 0, boostId: null };
+
+function joyCenter() { return { cx: TOUCH_PAD + JOY_BASE_R, cy: H - TOUCH_PAD - JOY_BASE_R }; }
+function boostCenter() { return { cx: W - TOUCH_PAD - BOOST_BTN_R, cy: H - TOUCH_PAD - BOOST_BTN_R }; }
+function inJoyZone(x, y) { const c = joyCenter(); return dist2(x, y, c.cx, c.cy) < (JOY_BASE_R * 1.6) ** 2; }
+function inBoostZone(x, y) { const c = boostCenter(); return dist2(x, y, c.cx, c.cy) < (BOOST_BTN_R * 1.4) ** 2; }
+function setJoyFromPoint(x, y) {
+  const c = joyCenter();
+  let dx = x - c.cx, dy = y - c.cy;
+  const d = Math.hypot(dx, dy);
+  if (d > JOY_BASE_R) { dx = dx / d * JOY_BASE_R; dy = dy / d * JOY_BASE_R; }
+  touchState.joyDX = dx / JOY_BASE_R;
+  touchState.joyDY = dy / JOY_BASE_R;
+}
+canvas.addEventListener('touchstart', e => {
+  if (!player) return;
+  e.preventDefault();
+  touchMode = true;
+  document.querySelector('.hint-bar')?.classList.add('touch-mode');
+  for (const t of e.changedTouches) {
+    const x = t.clientX, y = t.clientY;
+    if (touchState.joyId === null && inJoyZone(x, y)) {
+      touchState.joyId = t.identifier; setJoyFromPoint(x, y);
+    } else if (touchState.boostId === null && inBoostZone(x, y)) {
+      touchState.boostId = t.identifier;
+    }
+  }
+}, { passive: false });
+canvas.addEventListener('touchmove', e => {
+  if (!player) return;
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (t.identifier === touchState.joyId) setJoyFromPoint(t.clientX, t.clientY);
+  }
+}, { passive: false });
+function endTouch(e) {
+  if (!player) return;
+  e.preventDefault();
+  for (const t of e.changedTouches) {
+    if (t.identifier === touchState.joyId) { touchState.joyId = null; touchState.joyDX = 0; touchState.joyDY = 0; }
+    else if (t.identifier === touchState.boostId) { touchState.boostId = null; }
+  }
+}
+canvas.addEventListener('touchend', endTouch, { passive: false });
+canvas.addEventListener('touchcancel', endTouch, { passive: false });
+
+// ============== 數學題彈窗（四選一）==============
+let foodsEatenSinceQuiz = 0;
+let paused = false;
+let currentQuestion = null;
+
+function showQuestion() {
+  paused = true;
+  if (player) player.shieldUntil = performance.now() + 30000; // 答題期間保護
+  currentQuestion = generateQuestion();
+  const badge = document.getElementById('mathBadge');
+  const diag = document.getElementById('mathDiagram');
+  const qEl = document.getElementById('mathQuestion');
+  const optsEl = document.getElementById('mathOptions');
+  const fb = document.getElementById('mathFeedback');
+
+  badge.textContent = `🛡️ 答題保護中・${currentQuestion.unitLabel}`;
+  if (currentQuestion.svg) {
+    diag.innerHTML = currentQuestion.svg;
+    diag.style.display = 'flex';
+  } else {
+    diag.innerHTML = '';
+    diag.style.display = 'none';
+  }
+  qEl.textContent = currentQuestion.prompt;
+  fb.textContent = '';
+  fb.className = 'math-feedback';
+
+  const letters = ['A', 'B', 'C', 'D'];
+  optsEl.innerHTML = '';
+  currentQuestion.options.forEach((opt, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'quiz-opt-btn';
+    btn.textContent = `${letters[idx]}. ${opt}`;
+    btn.addEventListener('click', () => handleChoice(opt, btn));
+    optsEl.appendChild(btn);
+  });
+
+  document.getElementById('mathModal').style.display = 'flex';
+}
+
+function handleChoice(choice, btn) {
+  if (!currentQuestion) return;
+  const fb = document.getElementById('mathFeedback');
+  const card = document.getElementById('mathCard');
+  if (choice === currentQuestion.answer) {
+    btn.classList.add('correct');
+    document.querySelectorAll('#mathOptions button').forEach(b => b.disabled = true);
+    fb.textContent = '✓ 答對了！+25 長度 + 4 秒護盾';
+    fb.className = 'math-feedback correct';
+    myCorrect++;
+    if (player && player.alive) {
+      player.length += 25;
+      myBest = Math.max(myBest, Math.floor(player.length));
+      player.shieldUntil = performance.now() + 4000;
+      if (myDocRef) updateDoc(myDocRef, { correct: myCorrect, best: myBest, length: Math.floor(player.length) }).catch(() => {});
+    }
+    currentQuestion = null;
+    setTimeout(() => {
+      document.getElementById('mathModal').style.display = 'none';
+      paused = false;
+    }, 900);
+  } else {
+    btn.classList.add('wrong');
+    btn.disabled = true;
+    fb.textContent = '✗ 答錯了，再試試其他選項！';
+    fb.className = 'math-feedback wrong';
+    card.classList.remove('shake');
+    void card.offsetWidth;
+    card.classList.add('shake');
+  }
+}
+
+// ============== 工具 ==============
+function rand(min, max) { return min + Math.random() * (max - min); }
+function dist2(ax, ay, bx, by) { const dx = ax - bx, dy = ay - by; return dx*dx + dy*dy; }
+
+function resampleTrail(history, count, spacing) {
+  const dense = [];
+  if (history.length === 0) return dense;
+  dense.push({ x: history[history.length - 1].x, y: history[history.length - 1].y });
+  for (let i = history.length - 1; i > 0 && dense.length < count; i--) {
+    const a = history[i], b = history[i - 1];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const d = Math.hypot(dx, dy);
+    const steps = Math.max(1, Math.round(d / spacing));
+    for (let s = 1; s <= steps && dense.length < count; s++) {
+      const t = s / steps;
+      dense.push({ x: a.x + dx * t, y: a.y + dy * t });
+    }
+  }
+  while (dense.length < count && dense.length > 0) {
+    dense.push({ ...dense[dense.length - 1] });
+  }
+  return dense;
+}
+
+// ============== 座標轉換（支援玩家視野 & 房主全場展開地圖）==============
+function getViewTransform() {
+  if (!player && roundActive) {
+    // 房主全場展開地圖：右側只預留精簡欄位給縮小版 QR 與排行榜
+    const rightReserve = W > 760 ? 198 : 0;
+    const topReserve = 56;
+    const bottomReserve = 46;
+    const availW = Math.max(240, W - rightReserve - 32);
+    const availH = Math.max(240, H - topReserve - bottomReserve);
+    const scale = Math.min(availW / WORLD_SIZE, availH / WORLD_SIZE);
+    const ox = 16 + (availW - WORLD_SIZE * scale) / 2;
+    const oy = topReserve + (availH - WORLD_SIZE * scale) / 2;
+    return { isFullMap: true, scale, ox, oy };
+  }
+  return { isFullMap: false, scale: 1, ox: W / 2 - cam.x, oy: H / 2 - cam.y };
+}
+
+// ============== 食物類別 ==============
+class Food {
+  constructor(x, y, size, hue, value) {
+    this.x = x; this.y = y;
+    this.size = size !== undefined ? size : rand(3.5, 5.5);
+    this.hue = hue !== undefined ? hue : Math.random() * 360;
+    this.value = value || 1;
+    this.pulse = Math.random() * Math.PI * 2;
+  }
+  render(time, vt) {
+    const sx = vt.ox + this.x * vt.scale;
+    const sy = vt.oy + this.y * vt.scale;
+    if (sx < -20 || sx > W + 20 || sy < -20 || sy > H + 20) return;
+    if (vt.isFullMap) {
+      ctx.fillStyle = `hsla(${this.hue}, 100%, 70%, 0.72)`;
+      ctx.beginPath(); ctx.arc(sx, sy, Math.max(1.6, this.size * vt.scale * 2.2), 0, Math.PI * 2); ctx.fill();
+      return;
+    }
+    const ps = this.size + Math.sin(time * 0.005 + this.pulse) * 0.6;
+    const grad = ctx.createRadialGradient(sx, sy, 0, sx, sy, ps * 4);
+    grad.addColorStop(0,   `hsla(${this.hue}, 100%, 65%, 0.85)`);
+    grad.addColorStop(0.4, `hsla(${this.hue}, 100%, 60%, 0.25)`);
+    grad.addColorStop(1,   `hsla(${this.hue}, 100%, 60%, 0)`);
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.arc(sx, sy, ps * 4, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = `hsl(${this.hue}, 100%, 75%)`;
+    ctx.beginPath(); ctx.arc(sx, sy, ps, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.6)';
+    ctx.beginPath(); ctx.arc(sx - ps * 0.3, sy - ps * 0.3, ps * 0.35, 0, Math.PI*2); ctx.fill();
+  }
+}
+
+// ============== 蛇類別 ==============
+class Snake {
+  constructor(opts) {
+    this.x = opts.x; this.y = opts.y;
+    this.angle = opts.angle !== undefined ? opts.angle : Math.random() * Math.PI * 2;
+    this.targetAngle = this.angle;
+    this.isPlayer = !!opts.isPlayer;
+    this.isRemote = !!opts.isRemote;
+    this.docId = opts.docId || null;
+    this.name = opts.name || '玩家';
+    this.hue = opts.hue !== undefined ? opts.hue : Math.random() * 360;
+    this.alive = true;
+    this.length = opts.length || MIN_LENGTH;
+    this.boosting = false;
+    this.boostCounter = 0;
+    this.kills = 0;
+    this.lastUpdatedMs = Date.now();
+    this.headHistory = [];
+
+    this.segments = [];
+    for (let i = 0; i < this.length; i++) {
+      this.segments.push({
+        x: this.x - Math.cos(this.angle) * i * 4,
+        y: this.y - Math.sin(this.angle) * i * 4
+      });
+    }
+  }
+  get radius() { return 6 + Math.min(16, this.length / 60); }
+
+  update() {
+    if (!this.alive || this.isRemote) return;
+    if (touchMode) {
+      const dx = touchState.joyDX, dy = touchState.joyDY;
+      if (dx * dx + dy * dy > 0.04) this.targetAngle = Math.atan2(dy, dx);
+      this.boosting = (touchState.boostId !== null) && this.length > MIN_LENGTH;
+    } else {
+      this.targetAngle = Math.atan2(mouse.y - H/2, mouse.x - W/2);
+      this.boosting = (mouse.down || spaceDown) && this.length > MIN_LENGTH;
+    }
+
+    let diff = this.targetAngle - this.angle;
+    while (diff >  Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    const turnRate = 0.085;
+    this.angle += Math.max(-turnRate, Math.min(turnRate, diff));
+
+    const useBoost = this.boosting && this.length > MIN_LENGTH;
+    const speed = useBoost ? BOOST_SPEED : BASE_SPEED;
+    if (useBoost) {
+      this.boostCounter++;
+      if (this.boostCounter >= 7) {
+        this.boostCounter = 0;
+        this.length = Math.max(MIN_LENGTH, this.length - 1);
+        const tail = this.segments[this.segments.length - 1];
+        if (tail) foods.push(new Food(tail.x + rand(-8, 8), tail.y + rand(-8, 8), rand(4, 5.5), this.hue, 1));
+      }
+    }
+
+    const head = this.segments[0];
+    const nx = head.x + Math.cos(this.angle) * speed;
+    const ny = head.y + Math.sin(this.angle) * speed;
+    if (nx < 0 || nx > WORLD_SIZE || ny < 0 || ny > WORLD_SIZE) {
+      this.die(null); return;
+    }
+    this.segments.unshift({ x: nx, y: ny });
+    while (this.segments.length > Math.floor(this.length)) this.segments.pop();
+
+    const r = this.radius;
+    for (let i = foods.length - 1; i >= 0; i--) {
+      const f = foods[i];
+      if (dist2(nx, ny, f.x, f.y) < (r + f.size + 4) ** 2) {
+        this.length += f.value;
+        foods.splice(i, 1);
+        if (this.isPlayer) foodsEatenSinceQuiz++;
+      }
+    }
+  }
+
+  applyRemoteState(data, stale) {
+    this.name = data.name || '玩家';
+    this.hue = data.hue ?? this.hue;
+    this.length = data.length || MIN_LENGTH;
+    this.kills = data.kills || 0;
+    this.boosting = !!data.boosting;
+    this.lastUpdatedMs = data.updated_at?.toMillis?.() ?? Date.now();
+    this.alive = stale ? false : (data.alive !== false);
+    if (!this.alive || !data.head) return;
+    this.angle = data.angle ?? this.angle;
+    this.targetAngle = this.angle;
+    if (this.headHistory.length > 0) {
+      const prev = this.headHistory[this.headHistory.length - 1];
+      if (Math.hypot(data.head.x - prev.x, data.head.y - prev.y) > 400) this.headHistory = [];
+    }
+    this.headHistory.push({ x: data.head.x, y: data.head.y });
+    if (this.headHistory.length > 200) this.headHistory.shift();
+    const count = Math.max(3, Math.floor(this.length));
+    this.segments = resampleTrail(this.headHistory, count, REMOTE_SEG_SPACING);
+  }
+
+  checkHeadCollision() {
+    if (!this.alive || this.isRemote) return;
+    if (this.shieldUntil && performance.now() < this.shieldUntil) return;
+    const head = this.segments[0];
+    const r = this.radius;
+    for (const other of allSnakes()) {
+      if (other === this || !other.alive) continue;
+      const otherR = other.radius;
+      const sumR2 = (r * 0.7 + otherR) ** 2;
+      for (let i = 1; i < other.segments.length; i++) {
+        const seg = other.segments[i];
+        if (dist2(head.x, head.y, seg.x, seg.y) < sumR2) {
+          this.die(other); return;
+        }
+      }
+    }
+  }
+
+  die(killer) {
+    if (!this.alive) return;
+    this.alive = false;
+    if (killer) killer.kills++;
+    const totalFood = Math.min(80, Math.floor(this.length * 0.6));
+    for (let i = 0; i < totalFood; i++) {
+      const idx = Math.floor((i / totalFood) * this.segments.length);
+      const seg = this.segments[idx];
+      foods.push(new Food(seg.x + rand(-18, 18), seg.y + rand(-18, 18), rand(5, 7.5), this.hue, Math.random() < 0.15 ? 3 : 2));
+    }
+    for (let i = 0; i < 40; i++) {
+      particles.push(new Particle(this.segments[0].x, this.segments[0].y, rand(-4, 4), rand(-4, 4), this.hue, rand(40, 70)));
+    }
+    if (this.isPlayer && myDocRef) {
+      stopNetworkSync();
+      updateDoc(myDocRef, {
+        alive: false, killedBy: (killer && killer.isRemote) ? killer.docId : null,
+        length: Math.floor(this.length), kills: this.kills, best: myBest, updated_at: serverTimestamp()
+      }).catch(() => {});
+    }
+  }
+
+  render(time, vt) {
+    if (!this.alive || !this.segments.length) return;
+    const baseR = this.radius;
+    const r = vt.isFullMap ? Math.max(4.5, baseR * vt.scale * 2.4) : baseR;
+    const isShielded = this.shieldUntil && time < this.shieldUntil;
+
+    if (isShielded && !vt.isFullMap) {
+      const remain = Math.min(1, (this.shieldUntil - time) / 4000);
+      const pulse = 0.7 + Math.sin(time * 0.012) * 0.3;
+      for (let i = 0; i < this.segments.length; i += 4) {
+        const seg = this.segments[i];
+        const sx = vt.ox + seg.x * vt.scale;
+        const sy = vt.oy + seg.y * vt.scale;
+        if (sx < -40 || sx > W + 40 || sy < -40 || sy > H + 40) continue;
+        const sg = ctx.createRadialGradient(sx, sy, r, sx, sy, r * 2.5);
+        sg.addColorStop(0, `rgba(255, 220, 80, ${0.55 * pulse * remain})`);
+        sg.addColorStop(1, 'rgba(255, 220, 80, 0)');
+        ctx.fillStyle = sg;
+        ctx.beginPath(); ctx.arc(sx, sy, r * 2.5, 0, Math.PI*2); ctx.fill();
+      }
+    }
+
+    const step = vt.isFullMap ? 2 : 1;
+    for (let i = this.segments.length - 1; i >= 0; i -= step) {
+      const seg = this.segments[i];
+      const sx = vt.ox + seg.x * vt.scale;
+      const sy = vt.oy + seg.y * vt.scale;
+      if (sx < -r * 2 || sx > W + r * 2 || sy < -r * 2 || sy > H + r * 2) continue;
+
+      const stripe = Math.floor(i / 5) % 2;
+      const lightness = stripe ? 58 : 42;
+      const sat = this.boosting ? 100 : 85;
+
+      if (!vt.isFullMap && this.boosting && i % 3 === 0) {
+        const glowGrad = ctx.createRadialGradient(sx, sy, r, sx, sy, r * 2.5);
+        glowGrad.addColorStop(0, `hsla(${this.hue}, 100%, 70%, 0.4)`);
+        glowGrad.addColorStop(1, `hsla(${this.hue}, 100%, 70%, 0)`);
+        ctx.fillStyle = glowGrad;
+        ctx.beginPath(); ctx.arc(sx, sy, r * 2.5, 0, Math.PI*2); ctx.fill();
+      }
+
+      ctx.fillStyle = `hsl(${this.hue}, ${sat}%, ${lightness}%)`;
+      ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI*2); ctx.fill();
+
+      ctx.fillStyle = `hsla(${this.hue}, 100%, 80%, 0.35)`;
+      ctx.beginPath(); ctx.arc(sx - r*0.3, sy - r*0.3, r * 0.45, 0, Math.PI*2); ctx.fill();
+    }
+
+    const head = this.segments[0];
+    const hx = vt.ox + head.x * vt.scale;
+    const hy = vt.oy + head.y * vt.scale;
+
+    if (vt.isFullMap) {
+      // 全場地圖中特別標亮蛇頭位置
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(hx, hy, r + 2, 0, Math.PI * 2); ctx.stroke();
+    } else {
+      const eyeOff = r * 0.55;
+      const eyeR = r * 0.42;
+      const e1x = hx + Math.cos(this.angle - 0.65) * eyeOff;
+      const e1y = hy + Math.sin(this.angle - 0.65) * eyeOff;
+      const e2x = hx + Math.cos(this.angle + 0.65) * eyeOff;
+      const e2y = hy + Math.sin(this.angle + 0.65) * eyeOff;
+      ctx.fillStyle = '#fff';
+      ctx.beginPath(); ctx.arc(e1x, e1y, eyeR, 0, Math.PI*2); ctx.arc(e2x, e2y, eyeR, 0, Math.PI*2); ctx.fill();
+      const pOffX = Math.cos(this.targetAngle) * eyeR * 0.5;
+      const pOffY = Math.sin(this.targetAngle) * eyeR * 0.5;
+      ctx.fillStyle = '#000';
+      ctx.beginPath();
+      ctx.arc(e1x + pOffX, e1y + pOffY, eyeR * 0.55, 0, Math.PI*2);
+      ctx.arc(e2x + pOffX, e2y + pOffY, eyeR * 0.55, 0, Math.PI*2);
+      ctx.fill();
+    }
+
+    const label = vt.isFullMap ? `${this.name} (${Math.floor(this.length)})` : this.name;
+    ctx.font = `700 ${vt.isFullMap ? 13 : Math.max(13, r * 0.95)}px 'Noto Sans TC', sans-serif`;
+    ctx.textAlign = 'center';
+    if (vt.isFullMap) {
+      const tw = ctx.measureText(label).width;
+      ctx.fillStyle = 'rgba(5, 10, 28, 0.82)';
+      roundRect(hx - tw / 2 - 6, hy - r - 24, tw + 12, 19, 6, true, false);
+    }
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.6)';
+    ctx.fillText(label, hx + 1, hy - r - 9);
+    ctx.fillStyle = this.isPlayer || vt.isFullMap ? '#ffea66' : '#fff';
+    ctx.fillText(label, hx, hy - r - 10);
+  }
+}
+
+class Particle {
+  constructor(x, y, vx, vy, hue, life) {
+    this.x = x; this.y = y; this.vx = vx; this.vy = vy;
+    this.hue = hue; this.life = life; this.maxLife = life;
+    this.size = rand(2, 5);
+  }
+  update() { this.x += this.vx; this.y += this.vy; this.vx *= 0.94; this.vy *= 0.94; this.life--; }
+  render(vt) {
+    const sx = vt.ox + this.x * vt.scale;
+    const sy = vt.oy + this.y * vt.scale;
+    const a = this.life / this.maxLife;
+    ctx.fillStyle = `hsla(${this.hue}, 100%, 70%, ${a})`;
+    ctx.beginPath(); ctx.arc(sx, sy, Math.max(1.5, this.size * vt.scale) * a, 0, Math.PI*2); ctx.fill();
+  }
+}
+
+// ============== 全域狀態 ==============
+let foods = [];
+let particles = [];
+let cam = { x: WORLD_SIZE/2, y: WORLD_SIZE/2 };
+let player = null;
+let running = false;
+
+let myDocRef = null;
+let syncInterval = null;
+const remoteSnakes = new Map();
+const creditedKills = new Map();
+
+function allSnakes() {
+  return player ? [player, ...remoteSnakes.values()] : [...remoteSnakes.values()];
+}
+
+function ensureRemoteSnake(id, data) {
+  let s = remoteSnakes.get(id);
+  if (!s) {
+    s = new Snake({
+      x: data.head?.x ?? WORLD_SIZE/2,
+      y: data.head?.y ?? WORLD_SIZE/2,
+      name: data.name, hue: data.hue, isRemote: true, length: data.length || MIN_LENGTH
+    });
+    s.docId = id;
+    remoteSnakes.set(id, s);
+  }
+  return s;
+}
+
+function applyPlayersSnapshot(snapshot) {
+  const now = Date.now();
+  snapshot.docChanges().forEach((change) => {
+    const id = change.doc.id;
+    if (myDocRef && id === myDocRef.id) return;
+    if (change.type === 'removed') {
+      remoteSnakes.delete(id); creditedKills.delete(id); return;
+    }
+    const data = change.doc.data();
+    const s = ensureRemoteSnake(id, data);
+    const updatedMs = data.updated_at?.toMillis?.() ?? now;
+    const stale = now - updatedMs > STALE_MS;
+    s.applyRemoteState(data, stale);
+    if (myDocRef && data.killedBy === myDocRef.id && data.alive === false) {
+      const lastCredited = creditedKills.get(id);
+      if (lastCredited !== updatedMs) {
+        creditedKills.set(id, updatedMs);
+        if (player) { player.kills++; syncToFirestore(); }
+      }
+    }
+  });
+}
+
+setInterval(() => {
+  const now = Date.now();
+  for (const s of remoteSnakes.values()) {
+    if (s.alive && now - s.lastUpdatedMs > STALE_MS) s.alive = false;
+  }
+}, 2000);
+
+function startNetworkSync() { stopNetworkSync(); syncInterval = setInterval(syncToFirestore, NETWORK_SYNC_MS); }
+function stopNetworkSync() { if (syncInterval) clearInterval(syncInterval); syncInterval = null; }
+function syncToFirestore() {
+  if (!myDocRef || !player) return;
+  const head = player.segments[0] || { x: player.x, y: player.y };
+  updateDoc(myDocRef, {
+    name: player.name, hue: player.hue, alive: player.alive,
+    length: Math.floor(player.length), kills: player.kills, boosting: player.boosting,
+    best: myBest, deaths: myDeaths, correct: myCorrect,
+    head: { x: head.x, y: head.y }, angle: player.angle,
+    updated_at: serverTimestamp()
+  }).catch(() => {});
+}
+window.addEventListener('beforeunload', () => {
+  if (myDocRef) deleteDoc(myDocRef).catch(() => {});
+});
+
+function spawnFoods() {
+  while (foods.length < FOOD_COUNT) {
+    foods.push(new Food(rand(30, WORLD_SIZE - 30), rand(30, WORLD_SIZE - 30)));
+  }
+}
+
+// ============== 渲染輔助 ==============
+function renderBackground(vt) {
+  ctx.fillStyle = '#050818';
+  ctx.fillRect(0, 0, W, H);
+  if (vt.isFullMap) {
+    ctx.fillStyle = 'rgba(10, 18, 44, 0.72)';
+    ctx.fillRect(vt.ox, vt.oy, WORLD_SIZE * vt.scale, WORLD_SIZE * vt.scale);
+    const grid = 300;
+    ctx.strokeStyle = 'rgba(80, 130, 220, 0.14)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 0; x <= WORLD_SIZE; x += grid) {
+      const sx = vt.ox + x * vt.scale;
+      ctx.moveTo(sx, vt.oy); ctx.lineTo(sx, vt.oy + WORLD_SIZE * vt.scale);
+    }
+    for (let y = 0; y <= WORLD_SIZE; y += grid) {
+      const sy = vt.oy + y * vt.scale;
+      ctx.moveTo(vt.ox, sy); ctx.lineTo(vt.ox + WORLD_SIZE * vt.scale, sy);
+    }
+    ctx.stroke();
+    return;
+  }
+  const grid = 80;
+  const startX = Math.floor((cam.x - W/2) / grid) * grid;
+  const startY = Math.floor((cam.y - H/2) / grid) * grid;
+  ctx.strokeStyle = 'rgba(80, 130, 220, 0.08)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = startX; x < cam.x + W/2 + grid; x += grid) {
+    const sx = x - cam.x + W/2; ctx.moveTo(sx, 0); ctx.lineTo(sx, H);
+  }
+  for (let y = startY; y < cam.y + H/2 + grid; y += grid) {
+    const sy = y - cam.y + H/2; ctx.moveTo(0, sy); ctx.lineTo(W, sy);
+  }
+  ctx.stroke();
+}
+
+function renderBorder(vt) {
+  ctx.save();
+  ctx.shadowColor = '#ff3b88';
+  ctx.shadowBlur = vt.isFullMap ? 18 : 25;
+  ctx.strokeStyle = '#ff3b88';
+  ctx.lineWidth = vt.isFullMap ? 2.5 : 3;
+  ctx.strokeRect(vt.ox, vt.oy, WORLD_SIZE * vt.scale, WORLD_SIZE * vt.scale);
+  ctx.restore();
+}
+
+function renderHUD(vt) {
+  if (player && player.alive) {
+    ctx.font = '900 13px Orbitron, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#88aacc';
+    ctx.fillText('LENGTH', 24, 34);
+    ctx.font = '900 34px Orbitron, sans-serif';
+    ctx.fillStyle = '#fff';
+    ctx.fillText(Math.floor(player.length), 24, 68);
+
+    ctx.font = '900 13px Orbitron, sans-serif';
+    ctx.fillStyle = '#88aacc';
+    ctx.fillText('KILLS', 24, 96);
+    ctx.font = '900 24px Orbitron, sans-serif';
+    ctx.fillStyle = '#ff7caa';
+    ctx.fillText(player.kills, 24, 124);
+
+    ctx.font = '700 13px "Noto Sans TC", sans-serif';
+    ctx.fillStyle = '#ffd84a';
+    ctx.fillText(`🧮 出題進度：${foodsEatenSinceQuiz} / ${QUIZ_EVERY}`, 24, 152);
+  }
+
+  const top = allSnakes().filter(s => s.alive).sort((a, b) => b.length - a.length).slice(0, 10);
+  const bx = W - 186, by = (isRoomHost && roundActive) ? 86 : 20, bw = 176, bh = 42 + Math.max(1, top.length) * 24;
+  ctx.fillStyle = 'rgba(8, 10, 28, 0.76)';
+  ctx.strokeStyle = 'rgba(120, 200, 255, 0.3)';
+  ctx.lineWidth = 1;
+  roundRect(bx, by, bw, bh, 12, true, true);
+  ctx.fillStyle = '#4cf';
+  ctx.font = '900 12.5px Orbitron, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('🏆 LEADERBOARD', bx + 14, by + 24);
+  if (top.length === 0) {
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '500 12px "Noto Sans TC", sans-serif';
+    ctx.fillText('等待玩家加入…', bx + 14, by + 48);
+  } else {
+    for (let i = 0; i < top.length; i++) {
+      const s = top[i];
+      const isPlayerRow = s === player;
+      const yy = by + 48 + i * 24;
+      ctx.fillStyle = i === 0 ? '#ffd84a' : (i === 1 ? '#cce0ff' : (i === 2 ? '#ffa570' : '#88a'));
+      ctx.font = '900 12px Orbitron, sans-serif';
+      ctx.fillText((i + 1).toString().padStart(2, '0'), bx + 14, yy);
+      ctx.fillStyle = isPlayerRow ? '#ffea66' : '#dfe7f3';
+      ctx.font = `${isPlayerRow ? '700' : '500'} 13px "Noto Sans TC", sans-serif`;
+      ctx.fillText(s.name.length > 7 ? s.name.slice(0, 7) + '…' : s.name, bx + 40, yy);
+      ctx.fillStyle = isPlayerRow ? '#ffea66' : `hsl(${s.hue}, 70%, 70%)`;
+      ctx.font = '900 13px Orbitron, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(Math.floor(s.length), bx + bw - 14, yy);
+      ctx.textAlign = 'left';
+    }
+  }
+
+  // 玩家模式顯示左上小地圖；房主已經是全場展開地圖，不需重複小地圖
+  if (!vt.isFullMap) {
+    const mapSize = 136;
+    const mx = 24, my = 172;
+    ctx.fillStyle = 'rgba(8, 10, 28, 0.7)';
+    ctx.strokeStyle = 'rgba(120, 200, 255, 0.3)';
+    ctx.lineWidth = 1;
+    roundRect(mx, my, mapSize, mapSize, 10, true, true);
+    ctx.strokeStyle = 'rgba(255, 80, 130, 0.4)';
+    ctx.strokeRect(mx + 2, my + 2, mapSize - 4, mapSize - 4);
+    for (const s of allSnakes()) {
+      if (!s.alive || !s.segments[0]) continue;
+      const head = s.segments[0];
+      const px = mx + (head.x / WORLD_SIZE) * mapSize;
+      const py = my + (head.y / WORLD_SIZE) * mapSize;
+      if (s === player) {
+        ctx.fillStyle = '#ffea66';
+        ctx.beginPath(); ctx.arc(px, py, 4, 0, Math.PI*2); ctx.fill();
+        const vw = W / WORLD_SIZE * mapSize, vh = H / WORLD_SIZE * mapSize;
+        ctx.strokeStyle = 'rgba(255, 234, 102, 0.4)';
+        ctx.strokeRect(px - vw/2, py - vh/2, vw, vh);
+      } else {
+        ctx.fillStyle = `hsl(${s.hue}, 70%, 60%)`;
+        ctx.beginPath(); ctx.arc(px, py, 2.5, 0, Math.PI*2); ctx.fill();
+      }
+    }
+    ctx.fillStyle = '#88aacc';
+    ctx.font = '900 10px Orbitron, sans-serif';
+    ctx.fillText('MAP', mx + 8, my + 14);
+  }
+}
+
+function roundRect(x, y, w, h, r, fill, stroke) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+  if (fill) ctx.fill();
+  if (stroke) ctx.stroke();
+}
+
+function renderTouchControls() {
+  if (!touchMode || !player) return;
+  const j = joyCenter();
+  const gOuter = ctx.createRadialGradient(j.cx, j.cy, JOY_BASE_R * 0.6, j.cx, j.cy, JOY_BASE_R * 1.4);
+  gOuter.addColorStop(0, 'rgba(80, 180, 255, 0.18)');
+  gOuter.addColorStop(1, 'rgba(80, 180, 255, 0)');
+  ctx.fillStyle = gOuter;
+  ctx.beginPath(); ctx.arc(j.cx, j.cy, JOY_BASE_R * 1.4, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = 'rgba(8, 14, 32, 0.55)';
+  ctx.strokeStyle = 'rgba(120, 200, 255, 0.5)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(j.cx, j.cy, JOY_BASE_R, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  const sx = j.cx + touchState.joyDX * (JOY_BASE_R - JOY_STICK_R);
+  const sy = j.cy + touchState.joyDY * (JOY_BASE_R - JOY_STICK_R);
+  const sg = ctx.createRadialGradient(sx - JOY_STICK_R*0.3, sy - JOY_STICK_R*0.3, JOY_STICK_R*0.1, sx, sy, JOY_STICK_R);
+  sg.addColorStop(0, 'rgba(180, 240, 255, 0.95)');
+  sg.addColorStop(0.6, 'rgba(80, 180, 240, 0.95)');
+  sg.addColorStop(1, 'rgba(40, 100, 180, 0.95)');
+  ctx.fillStyle = sg;
+  ctx.beginPath(); ctx.arc(sx, sy, JOY_STICK_R, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  const b = boostCenter();
+  const pressed = touchState.boostId !== null;
+  const bg = ctx.createRadialGradient(b.cx - BOOST_BTN_R*0.3, b.cy - BOOST_BTN_R*0.3, 4, b.cx, b.cy, BOOST_BTN_R);
+  if (pressed) {
+    bg.addColorStop(0, 'rgba(255, 245, 150, 0.95)');
+    bg.addColorStop(0.6, 'rgba(255, 180, 60, 0.95)');
+    bg.addColorStop(1, 'rgba(220, 60, 100, 0.95)');
+  } else {
+    bg.addColorStop(0, 'rgba(255, 140, 180, 0.85)');
+    bg.addColorStop(0.7, 'rgba(220, 60, 110, 0.85)');
+    bg.addColorStop(1, 'rgba(140, 30, 70, 0.85)');
+  }
+  ctx.fillStyle = bg;
+  ctx.beginPath(); ctx.arc(b.cx, b.cy, BOOST_BTN_R, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = '#fff';
+  ctx.font = `900 ${pressed ? 44 : 40}px sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('⚡', b.cx, b.cy + 2);
+  ctx.textBaseline = 'alphabetic';
+}
+
+// ============== 主迴圈 ==============
+function loop() {
+  if (!running) return;
+  const time = performance.now();
+
+  if (!paused) {
+    if (player) {
+      player.update();
+      player.checkHeadCollision();
+      if (player.alive) myBest = Math.max(myBest, Math.floor(player.length));
+      if (player.segments[0]) {
+        cam.x += (player.segments[0].x - cam.x) * 0.12;
+        cam.y += (player.segments[0].y - cam.y) * 0.12;
+      }
+    }
+    spawnFoods();
+    for (const p of particles) p.update();
+    particles = particles.filter(p => p.life > 0);
+
+    if (player && player.alive && foodsEatenSinceQuiz >= QUIZ_EVERY) {
+      foodsEatenSinceQuiz = 0;
+      showQuestion();
+    }
+  }
+
+  const vt = getViewTransform();
+  renderBackground(vt);
+  renderBorder(vt);
+  for (const f of foods) f.render(time, vt);
+  const sortedSnakes = allSnakes().filter(s => s.alive).sort((a, b) => a.length - b.length);
+  for (const s of sortedSnakes) s.render(time, vt);
+  for (const p of particles) p.render(vt);
+  renderHUD(vt);
+  renderTouchControls();
+
+  if (player && !player.alive && roundActive && !respawnTimer) {
+    myDeaths++;
+    if (myDocRef) updateDoc(myDocRef, { deaths: myDeaths, best: myBest }).catch(() => {});
+    document.getElementById('gameover').style.display = 'flex';
+    respawnTimer = setTimeout(() => {
+      respawnTimer = null;
+      document.getElementById('gameover').style.display = 'none';
+      if (roundActive) spawnLocalSnake(false);
+    }, 3000);
+  }
+  requestAnimationFrame(loop);
+}
+
+// ============== 房間系統（Firestore 連線、最多 12 人、可中途加入）==============
+const MAX_PLAYERS = 12;
+const ROOMS = 'snake_rooms', PLAYERS = 'snake_players';
+const $id = id => document.getElementById(id);
+let roomCode = '', roomRef = null, isRoomHost = false, roomData = null;
+let roomPlayers = [];
+let offRoom = null, offPlayers = null;
+let roundSeen = -1, roundActive = false, roundEndsAt = 0;
+let myDeaths = 0, myCorrect = 0, myBest = MIN_LENGTH, respawnTimer = null;
+let myName = '玩家', myHue = 0;
+let serverOffset = 0;
+
+async function measureOffset(ref, field) {
+  try {
+    const t0 = Date.now();
+    const ms = (await getDoc(ref)).data()?.[field]?.toMillis?.();
+    if (ms) serverOffset = ms - t0;
+  } catch (err) {}
+}
+
+function joinUrl(code) {
+  const url = new URL(location.href);
+  url.search = ''; url.hash = '';
+  url.searchParams.set('room', code);
+  return url.toString();
+}
+function showJoinQr(code) {
+  let src = '';
+  try {
+    const qr = window.qrcode(0, 'M');
+    qr.addData(joinUrl(code));
+    qr.make();
+    src = qr.createDataURL(6, 2);
+  } catch (err) { console.warn('QR code', err); }
+  for (const id of ['lobbyQr', 'joinQr', 'zoomQr']) {
+    const el = $id(id);
+    if (el) { el.src = src; el.style.display = src ? '' : 'none'; }
+  }
+  $id('joinCode').textContent = code;
+  $id('zoomCode').textContent = code;
+  $id('zoomUrl').textContent = joinUrl(code);
+}
+['lobbyQr', 'joinQr', 'joinCode', 'joinZoomHint'].forEach(id => {
+  $id(id).addEventListener('click', () => {
+    if (roomCode) $id('qrZoomModal').style.display = 'flex';
+  });
+});
+$id('closeZoomBtn').addEventListener('click', () => { $id('qrZoomModal').style.display = 'none'; });
+$id('qrZoomModal').addEventListener('click', e => { if (e.target === $id('qrZoomModal')) $id('qrZoomModal').style.display = 'none'; });
+
+{
+  const fromLink = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
+  if (/^[A-Z]{4}$/.test(fromLink)) {
+    $id('roomCodeInput').value = fromLink;
+    roomMsg(`已掃碼帶入房號 ${fromLink}，輸入名字後按「加入房間」！`);
+  }
+}
+
+function makeRoomCode() {
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+  return Array.from({ length: 4 }, () => letters[Math.floor(Math.random() * letters.length)]).join('');
+}
+function roomMsg(text) { $id('roomMsg').textContent = text || ''; }
+function setRoomButtons(disabled) { $id('createRoomBtn').disabled = $id('joinRoomBtn').disabled = disabled; }
+function showOverlay(which) {
+  $id('lobby').style.display = which === 'lobby' ? 'flex' : 'none';
+  $id('results').style.display = which === 'results' ? 'flex' : 'none';
+}
+function readName(fallback = '玩家') { return ($id('nameInput').value || '').trim().slice(0, 12) || fallback; }
+
+async function createRoom() {
+  const hostPlays = $id('hostPlays').checked;
+  myName = readName(hostPlays ? '房主' : '老師');
+  const durationSec = Number($id('durationSel').value) || 180;
+  const units = UNITS.map(u => u.id).filter(id => selectedUnits.has(id));
+  setRoomButtons(true); roomMsg('正在建立房間…');
+  try {
+    let code = '';
+    for (let i = 0; i < 6 && !code; i++) {
+      const c = makeRoomCode();
+      if (!(await getDoc(doc(db, ROOMS, c))).exists()) code = c;
+    }
+    if (!code) throw new Error('暫時無法取得房間碼，請再試一次');
+    roomCode = code; roomRef = doc(db, ROOMS, code); isRoomHost = true;
+    if (hostPlays) myDocRef = doc(collection(db, PLAYERS));
+    await setDoc(roomRef, {
+      game: 'hanlin4a',
+      hostName: myName, hostPlays, hostPlayerId: hostPlays ? myDocRef.id : null,
+      units: units.length ? units : ['u1'],
+      durationSec, status: 'lobby', round: 0, created_at: serverTimestamp()
+    });
+    await measureOffset(roomRef, 'created_at');
+    if (hostPlays) await joinAsPlayer();
+    enterLobby();
+  } catch (err) {
+    console.error(err); roomMsg('建立房間失敗：' + err.message); setRoomButtons(false);
+    roomCode = ''; roomRef = null; isRoomHost = false; myDocRef = null;
+  }
+}
+
+async function joinRoom() {
+  const code = ($id('roomCodeInput').value || '').trim().toUpperCase();
+  if (!/^[A-Z]{4}$/.test(code)) { roomMsg('請輸入 4 個英文字母的房間碼'); return; }
+  myName = readName('玩家');
+  setRoomButtons(true); roomMsg('正在加入房間…');
+  try {
+    const snap = await getDoc(doc(db, ROOMS, code));
+    if (!snap.exists()) throw new Error('找不到這個房間');
+    const players = await getDocs(query(collection(db, PLAYERS), where('room', '==', code)));
+    if (players.size >= MAX_PLAYERS) throw new Error(`房間已滿（最多 ${MAX_PLAYERS} 人）`);
+    roomCode = code; roomRef = doc(db, ROOMS, code); isRoomHost = false;
+    myDocRef = doc(collection(db, PLAYERS));
+    await joinAsPlayer();
+    enterLobby();
+  } catch (err) {
+    console.error(err); roomMsg('加入失敗：' + err.message); setRoomButtons(false);
+    roomCode = ''; roomRef = null; myDocRef = null;
+  }
+}
+
+async function joinAsPlayer() {
+  myHue = Math.random() * 360;
+  await setDoc(myDocRef, {
+    room: roomCode, name: myName, hue: myHue, alive: false,
+    length: MIN_LENGTH, best: MIN_LENGTH, kills: 0, deaths: 0, correct: 0,
+    boosting: false, head: null, angle: 0, killedBy: null,
+    joined_at: serverTimestamp(), updated_at: serverTimestamp()
+  });
+  await measureOffset(myDocRef, 'joined_at');
+}
+
+function enterLobby() {
+  roomMsg('');
+  $id('menu').style.display = 'none';
+  $id('lobbyCode').textContent = roomCode;
+  showJoinQr(roomCode);
+  showOverlay('lobby');
+  offRoom = onSnapshot(roomRef, onRoomSnapshot, err => console.error('room', err));
+  offPlayers = onSnapshot(query(collection(db, PLAYERS), where('room', '==', roomCode)), snapshot => {
+    roomPlayers = snapshot.docs
+      .map(d => ({ id: d.id, ...d.data({ serverTimestamps: 'estimate' }) }))
+      .sort((a, b) => (a.joined_at?.toMillis?.() ?? 0) - (b.joined_at?.toMillis?.() ?? 0));
+    applyPlayersSnapshot(snapshot);
+    renderLobby();
+    if ($id('results').style.display === 'flex') renderResults();
+  }, err => console.error('players', err));
+}
+
+function onRoomSnapshot(snap) {
+  if (!snap.exists()) { leaveRoom('房主已關閉房間。'); return; }
+  roomData = snap.data({ serverTimestamps: 'estimate' });
+  if (roomData.status === 'playing' && roomData.round !== roundSeen && !roundActive) {
+    roundSeen = roomData.round;
+    beginRound(snap.metadata.hasPendingWrites);
+  } else if (roomData.status === 'finished' && roundActive) {
+    endRound();
+  } else if (roomData.status === 'lobby' && !roundActive) {
+    showOverlay('lobby');
+  }
+  renderLobby();
+}
+
+function formatUnitsSummary(units) {
+  const arr = Array.isArray(units) && units.length ? units : ['u1'];
+  if (arr.length === UNITS.length) return '第 1～10 單元全選';
+  if (arr.length === 1) return UNITS.find(u => u.id === arr[0])?.name || '第 1 單元';
+  return '已選 ' + arr.map(id => id.replace('u', 'U')).join('、');
+}
+
+function renderLobby() {
+  const list = $id('lobbyList');
+  list.innerHTML = '';
+  const slots = Math.max(6, Math.min(MAX_PLAYERS, roomPlayers.length + 2));
+  for (let i = 0; i < slots; i++) {
+    const p = roomPlayers[i];
+    const div = document.createElement('div');
+    if (p) {
+      div.className = 'lobby-slot';
+      div.textContent = `${i + 1}. ${p.name || '玩家'}${p.id === roomData?.hostPlayerId ? '（房主）' : ''}${myDocRef && p.id === myDocRef.id ? '　← 你' : ''}`;
+      div.style.borderColor = `hsl(${p.hue || 0}, 70%, 60%)`;
+    } else {
+      div.className = 'lobby-slot empty';
+      div.textContent = `${i + 1}. 等待掃碼加入…`;
+    }
+    list.append(div);
+  }
+  const mins = Math.round((roomData?.durationSec || 180) / 60);
+  const unitStr = formatUnitsSummary(roomData?.units);
+  const hostNote = roomData?.hostPlays === false ? `・房主「${roomData.hostName || '老師'}」觀戰` : '';
+  $id('lobbyInfo').textContent = `${roomPlayers.length} / ${MAX_PLAYERS} 人・${mins} 分鐘・${unitStr}${hostNote}${isRoomHost ? '' : '・等待房主開始'}`;
+  const btn = $id('startRoundBtn');
+  btn.style.display = isRoomHost ? '' : 'none';
+  btn.disabled = roomData?.status === 'playing';
+}
+
+async function startRound() {
+  if (!isRoomHost || !roomRef) return;
+  $id('startRoundBtn').disabled = $id('nextRoundBtn').disabled = true;
+  try {
+    await updateDoc(roomRef, { status: 'playing', round: (roomData?.round || 0) + 1, startedAt: serverTimestamp() });
+  } catch (err) { console.error(err); alert('開始失敗：' + err.message); }
+  $id('nextRoundBtn').disabled = false;
+}
+
+function beginRound(justStartedHere) {
+  roundActive = true;
+  const duration = (roomData?.durationSec || 180) * 1000;
+  const startedAt = roomData?.startedAt?.toMillis?.();
+  roundEndsAt = (startedAt && !justStartedHere) ? Math.min(startedAt - serverOffset + duration, Date.now() + duration) : Date.now() + duration;
+  showOverlay(null);
+  $id('qrZoomModal').style.display = 'none';
+  $id('roundTimer').style.display = 'block';
+  myDeaths = 0; myCorrect = 0; myBest = MIN_LENGTH;
+  foods = []; particles = []; foodsEatenSinceQuiz = 0; paused = false; currentQuestion = null;
+  creditedKills.clear();
+  $id('mathModal').style.display = 'none';
+  $id('gameover').style.display = 'none';
+  if (myDocRef) {
+    $id('hud').style.display = 'block';
+    $id('spectatorBanner').style.display = 'none';
+    $id('joinPanel').style.display = isRoomHost ? 'flex' : 'none';
+    $id('hostEndBtn').style.display = isRoomHost ? '' : 'none';
+    spawnLocalSnake(true);
+  } else {
+    player = null;
+    $id('hud').style.display = 'none';
+    $id('spectatorBanner').style.display = 'block';
+    $id('joinPanel').style.display = 'flex';
+    $id('hostEndBtn').style.display = isRoomHost ? '' : 'none';
+    cam.x = WORLD_SIZE / 2; cam.y = WORLD_SIZE / 2;
+  }
+  spawnFoods();
+  if (!running) { running = true; requestAnimationFrame(loop); }
+  tickRound();
+}
+
+function spawnLocalSnake(fresh) {
+  const kills = (!fresh && player) ? player.kills : 0;
+  player = new Snake({
+    x: rand(600, WORLD_SIZE - 600),
+    y: rand(600, WORLD_SIZE - 600),
+    name: myName, isPlayer: true, hue: myHue, length: MIN_LENGTH
+  });
+  player.kills = kills;
+  player.shieldUntil = performance.now() + 2500;
+  cam.x = player.x; cam.y = player.y;
+  const head = player.segments[0];
+  updateDoc(myDocRef, {
+    name: myName, hue: myHue, alive: true, length: MIN_LENGTH, kills, boosting: false,
+    head: { x: head.x, y: head.y }, angle: player.angle, killedBy: null,
+    best: myBest, deaths: myDeaths, correct: myCorrect, updated_at: serverTimestamp()
+  }).catch(() => {});
+  startNetworkSync();
+}
+
+function tickRound() {
+  if (!roundActive) return;
+  const left = Math.max(0, roundEndsAt - Date.now());
+  const sec = Math.ceil(left / 1000);
+  const el = $id('roundTimer');
+  el.textContent = `⏱ ${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+  el.classList.toggle('urgent', sec <= 10);
+  if (left <= 0) endRound();
+}
+setInterval(tickRound, 250);
+
+function endRound() {
+  if (!roundActive) return;
+  roundActive = false;
+  running = false;
+  clearTimeout(respawnTimer); respawnTimer = null;
+  stopNetworkSync();
+  paused = false; currentQuestion = null;
+  ['mathModal', 'gameover', 'hud', 'roundTimer', 'spectatorBanner', 'joinPanel', 'qrZoomModal'].forEach(id => $id(id).style.display = 'none');
+  if (player && player.alive) myBest = Math.max(myBest, Math.floor(player.length));
+  if (myDocRef) {
+    updateDoc(myDocRef, {
+      alive: false, killedBy: null, best: myBest, deaths: myDeaths, correct: myCorrect,
+      kills: player ? player.kills : 0, updated_at: serverTimestamp()
+    }).catch(() => {});
+  }
+  if (isRoomHost && roomData?.status === 'playing') updateDoc(roomRef, { status: 'finished' }).catch(() => {});
+  showOverlay('results');
+  renderResults();
+}
+
+function renderResults() {
+  const rows = [...roomPlayers].sort((a, b) => (b.best || 0) - (a.best || 0) || (b.kills || 0) - (a.kills || 0));
+  const body = $id('resultsBody');
+  body.innerHTML = '';
+  rows.forEach((p, i) => {
+    const tr = document.createElement('tr');
+    if (myDocRef && p.id === myDocRef.id) tr.className = 'me';
+    const medal = ['🥇', '🥈', '🥉'][i] || String(i + 1);
+    for (const value of [medal, p.name || '玩家', p.best || 0, p.kills || 0, p.deaths || 0, p.correct || 0]) {
+      const td = document.createElement('td');
+      td.textContent = value;
+      tr.append(td);
+    }
+    tr.firstChild.className = 'rank';
+    body.append(tr);
+  });
+  if (rows.length === 0) body.innerHTML = '<tr><td colspan="6">本場尚無玩家資料</td></tr>';
+  $id('nextRoundBtn').style.display = isRoomHost ? '' : 'none';
+  $id('resultsWait').textContent = isRoomHost ? '' : '等待房主開始下一局…';
+}
+
+function leaveRoom(message) {
+  roundActive = false; running = false;
+  clearTimeout(respawnTimer); respawnTimer = null;
+  stopNetworkSync();
+  if (offRoom) offRoom(); if (offPlayers) offPlayers();
+  offRoom = offPlayers = null;
+  if (myDocRef) deleteDoc(myDocRef).catch(() => {});
+  if (isRoomHost && roomRef) deleteDoc(roomRef).catch(() => {});
+  myDocRef = null; roomRef = null; roomCode = ''; isRoomHost = false; roomData = null;
+  roomPlayers = []; roundSeen = -1; player = null;
+  remoteSnakes.clear(); creditedKills.clear();
+  ['mathModal', 'gameover', 'hud', 'roundTimer', 'spectatorBanner', 'joinPanel', 'qrZoomModal'].forEach(id => $id(id).style.display = 'none');
+  showOverlay(null);
+  $id('menu').style.display = 'flex';
+  setRoomButtons(false);
+  roomMsg(message || '');
+}
+
+$id('createRoomBtn').addEventListener('click', createRoom);
+$id('joinRoomBtn').addEventListener('click', joinRoom);
+$id('roomCodeInput').addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom(); });
+$id('startRoundBtn').addEventListener('click', startRound);
+$id('nextRoundBtn').addEventListener('click', startRound);
+$id('hostEndBtn').addEventListener('click', () => endRound());
+$id('leaveLobbyBtn').addEventListener('click', () => leaveRoom());
+$id('leaveResultsBtn').addEventListener('click', () => leaveRoom());
+
+// 供預覽/除錯確認題庫與幾何繪圖用
+window.__previewQuiz = (unitId) => {
+  if (unitId) { selectedUnits.clear(); selectedUnits.add(unitId); }
+  showQuestion();
+};
+</script>
+</body>
+</html>
