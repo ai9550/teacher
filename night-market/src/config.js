@@ -40,8 +40,7 @@ export const BALANCE = {
   playerSpeedTiles: 4,        // 每秒幾格
   basePayPerItem: 20,
   maxSpeedTip: 30,
-  tipRateByAttempt: [1, 0.5, 0], // 第 1 次答對 100%、第 2 次 50%、之後 0%
-  maxAttempts: 3,             // 第 3 次答錯就公布答案
+  wrongPenalty: 20,           // 找零選錯扣的錢，而且餐點作廢、要重新拿餐再送
   comboBonusStep: 5,
   comboBonusMax: 20,
   npcCount: 6,

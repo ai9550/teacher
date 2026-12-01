@@ -82,6 +82,7 @@ export class UI {
           <span id="combo"></span>
           <div id="roomControls" class="room-controls" hidden>
             <span>房號 <b id="roomHudCode"></b></span>
+            <button id="qrBtn" type="button">📱 QR</button>
             <button id="manageRoomBtn" type="button">房間管理</button>
           </div>
         </div>
@@ -101,6 +102,7 @@ export class UI {
 
       <aside id="roomQr" class="room-qr" aria-label="掃描加入目前房間" hidden>
         <div id="roomQrcode"></div><b>掃碼加入這間房</b><small>房號 <span id="roomQrCode"></span></small>
+        <small class="qr-close">點一下關閉</small>
       </aside>
 
       <section id="checkout" class="screen dim" hidden>
@@ -108,14 +110,10 @@ export class UI {
           <h2>🧾 結帳</h2>
           <div id="bill"></div>
           <div id="paid"></div>
-          <div class="question">要找多少錢？</div>
-          <div id="answer" class="answer"></div>
+          <div class="question">要找多少錢？選一個答案</div>
+          <div id="choices" class="answer-choices"></div>
           <div id="feedback"></div>
-          <div id="keypad" class="keypad">
-            ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-k="${n}">${n}</button>`).join('')}
-            <button data-k="back">⌫</button><button data-k="0">0</button><button data-k="ok" class="ok">✔</button>
-          </div>
-          <button id="revealOk" class="big" hidden>知道了</button>
+          <button id="wrongOk" class="big" hidden>知道了，重新去拿餐</button>
         </div>
       </section>
 
@@ -144,7 +142,7 @@ export class UI {
       'time', 'money', 'combo', 'board', 'rank', 'carry', 'prompt', 'toasts',
       'stick', 'stickKnob', 'dropBtn', 'actionBtn', 'roomControls', 'roomHudCode',
       'manageRoomBtn', 'roomAdmin', 'adminRoomCode', 'gamePlayerList', 'closeRoomAdmin',
-      'bill', 'paid', 'answer', 'feedback', 'keypad', 'revealOk', 'podium', 'resultActions']
+      'bill', 'paid', 'choices', 'feedback', 'wrongOk', 'qrBtn', 'podium', 'resultActions']
       .forEach(id => { this.el[id] = $(root, '#' + id); });
 
     // 教師可在第一個畫面讓學生掃描後直接開啟遊戲。
@@ -218,22 +216,30 @@ export class UI {
     this.el.startGameBtn.addEventListener('click', () => this.onStartGame?.());
     this.el.leaveBtn.addEventListener('click', () => this.onLeave?.());
 
-    // ---------- 結帳鍵盤 ----------
-    this.el.keypad.addEventListener('pointerdown', e => {
-      const btn = e.target.closest('button');
-      if (btn) { e.preventDefault(); this.keypadPress(btn.dataset.k); }
+    // ---------- 結帳四選一 ----------
+    this.el.choices.addEventListener('pointerdown', e => {
+      const btn = e.target.closest('button[data-v]');
+      if (btn) { e.preventDefault(); this.pickChoice(btn); }
     });
     window.addEventListener('keydown', e => {
       if (!this.checkoutState) return;
-      if (/^[0-9]$/.test(e.key)) this.keypadPress(e.key);
-      else if (e.key === 'Backspace') this.keypadPress('back');
-      else if (e.key === 'Enter') {
-        if (!this.el.revealOk.hidden) this.el.revealOk.click();
-        else this.keypadPress('ok');
-      } else return;
+      if (/^[1-4]$/.test(e.key)) this.pickChoice(this.el.choices.children[Number(e.key) - 1]);
+      else if (e.key === 'Enter' && !this.el.wrongOk.hidden) this.closeCheckout();
+      else return;
       e.preventDefault();
     });
-    this.el.revealOk.addEventListener('click', () => this.closeCheckout());
+    this.el.wrongOk.addEventListener('click', () => this.closeCheckout());
+
+    // ---------- 遊戲中的房間 QR：平常收成小按鈕，房主點了才放大 ----------
+    this.el.qrBtn.addEventListener('click', () => {
+      this.qrZoom = true;
+      this.updateRoomControls(this.currentRoom);
+    });
+    this.el.roomQr.addEventListener('click', () => {
+      if (!this.qrZoom) return;
+      this.qrZoom = false;
+      this.updateRoomControls(this.currentRoom);
+    });
 
     // ---------- 觸控操作 ----------
     this.initStick();
@@ -354,6 +360,7 @@ export class UI {
     this.el.toasts.innerHTML = '';
     this.lastPrompt = null;
     this.lastAction = null;
+    this.qrZoom = false;
     this.resetStick();
     this.updateRoomControls(room);
   }
@@ -364,16 +371,21 @@ export class UI {
     this.el.roomControls.hidden = !['playing', 'ended'].includes(room.meta?.status);
     this.el.roomHudCode.textContent = room.code;
     this.el.manageRoomBtn.hidden = !room.isHost();
+    this.el.qrBtn.hidden = !room.isHost();
     this.el.adminRoomCode.textContent = `房號 ${room.code}`;
     this.el.roomQrCode.textContent = room.code;
-    this.el.roomQr.hidden = this.el.lobby.hidden && this.el.hud.hidden;
+    // 等候室照常顯示；遊戲中只在房主點了 QR 鈕時放大顯示在畫面中央，不擋排行榜
+    const inGame = !this.el.hud.hidden;
+    if (inGame && !room.isHost()) this.qrZoom = false;
+    this.el.roomQr.hidden = inGame ? !this.qrZoom : this.el.lobby.hidden;
+    this.el.roomQr.classList.toggle('zoom', inGame && !!this.qrZoom);
     const roomUrl = new URL('https://ai9550.github.io/teacher/night-market/index.html');
     roomUrl.searchParams.set('room', room.code);
     if (this.roomQrUrl !== roomUrl.href && globalThis.QRCode) {
       this.el.roomQrcode.innerHTML = '';
       new QRCode(this.el.roomQrcode, {
         text: roomUrl.href,
-        width: 104, height: 104, colorDark: '#241a12', colorLight: '#fff',
+        width: 256, height: 256, colorDark: '#241a12', colorLight: '#fff',
         correctLevel: QRCode.CorrectLevel.M,
       });
       this.roomQrUrl = roomUrl.href;
@@ -452,67 +464,40 @@ export class UI {
   }
 
   // ---------- 結帳 ----------
-  openCheckout({ order, items, onSubmit, onClose }) {
-    this.checkoutState = { order, items, onSubmit, onClose, input: '', done: false };
+  openCheckout({ order, items, choices, onSubmit, onClose }) {
+    this.checkoutState = { order, items, onSubmit, onClose, done: false };
     this.el.bill.innerHTML = items.map(s => `<div class="line"><span>${s.emoji} ${s.food}</span><b>$${s.price}</b></div>`).join('');
     this.el.paid.innerHTML = `${order.customer}付給你 <b class="cash">💵 $${order.paid}</b>`;
+    this.el.choices.innerHTML = choices.map((v, i) => `<button data-v="${v}"><small>${i + 1}</small>$${v}</button>`).join('');
+    this.el.choices.classList.remove('disabled');
     this.el.feedback.textContent = '';
     this.el.feedback.className = '';
-    this.el.keypad.classList.remove('disabled');
-    this.el.revealOk.hidden = true;
-    this.renderAnswer();
+    this.el.wrongOk.hidden = true;
     this.el.checkout.hidden = false;
   }
 
-  renderAnswer() {
+  pickChoice(btn) {
     const s = this.checkoutState;
-    this.el.answer.textContent = s.input === '' ? '？' : `$${s.input}`;
-  }
-
-  keypadPress(k) {
-    const s = this.checkoutState;
-    if (!s || s.done) return;
-    if (k === 'back') s.input = s.input.slice(0, -1);
-    else if (k === 'ok') {
-      if (s.input === '') return;
-      this.handleResult(s.onSubmit(Number(s.input)));
-      return;
-    } else if (s.input.length < 3) s.input = (s.input === '0' ? '' : s.input) + k;
-    this.renderAnswer();
-  }
-
-  handleResult(r) {
-    const s = this.checkoutState;
+    if (!s || s.done || !btn) return;
+    const r = s.onSubmit(Number(btn.dataset.v));
     if (!r) return;
+    s.done = true;
+    this.el.choices.classList.add('disabled');
+    btn.classList.add(r.result === 'correct' ? 'right' : 'wrong');
     const fb = this.el.feedback;
     if (r.result === 'wrong') {
       fb.className = 'wrong';
-      fb.textContent = `不對喔，再算一次！（還有 ${r.attemptsLeft} 次機會，小費會變少）`;
-      s.input = '';
-      this.renderAnswer();
-      this.el.answer.classList.remove('shake');
-      void this.el.answer.offsetWidth;
-      this.el.answer.classList.add('shake');
+      fb.innerHTML = `答錯了！扣 <b>$${r.penalty}</b><br>客人不要這份餐了，請重新去拿 ${r.missing} 再送一次`;
+      this.el.wrongOk.hidden = false;
       return;
     }
-    s.done = true;
-    this.el.keypad.classList.add('disabled');
     const p = r.pay;
     const parts = [`基本 $${p.base}`];
     if (p.speedTip) parts.push(`小費 $${p.speedTip}`);
     if (p.comboBonus) parts.push(`連擊 $${p.comboBonus}`);
-    if (r.result === 'correct') {
-      fb.className = 'right';
-      fb.innerHTML = `答對了！🎉 <b>+$${p.total}</b><br><small>${parts.join('＋')}</small>`;
-      setTimeout(() => { if (this.checkoutState === s) this.closeCheckout(); }, 1500);
-    } else {
-      const { order, items } = s;
-      const sum = items.length > 1 ? `${items.map(i => `$${i.price}`).join(' + ')} = $${order.total}，` : '';
-      fb.className = 'reveal';
-      fb.innerHTML = `正確答案是 <b>$${order.change}</b><br>${sum}$${order.paid} − $${order.total} = $${order.change}<br><small>這次只拿到基本報酬 +$${p.total}</small>`;
-      this.el.answer.textContent = `$${order.change}`;
-      this.el.revealOk.hidden = false;
-    }
+    fb.className = 'right';
+    fb.innerHTML = `答對了！🎉 <b>+$${p.total}</b><br><small>${parts.join('＋')}</small>`;
+    setTimeout(() => { if (this.checkoutState === s) this.closeCheckout(); }, 1500);
   }
 
   closeCheckout() {

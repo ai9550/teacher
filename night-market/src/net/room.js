@@ -286,6 +286,11 @@ export class Room {
     return update(child(this.root, `orders/${id}`), { pausedAt: serverNow() });
   }
 
+  // 結帳失敗：恢復倒數，暫停的時間補回去
+  resumeOrder(id, expiresAt) {
+    return update(child(this.root, `orders/${id}`), { pausedAt: null, expiresAt });
+  }
+
   completeOrder(id) {
     return remove(child(this.root, `orders/${id}`));
   }

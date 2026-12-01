@@ -2,7 +2,7 @@ import { STALLS, BALANCE, CHARACTERS, T, SCALE } from '../config.js';
 import { parseMap } from '../map.js';
 import { makeTextures } from '../textures.js';
 import { createOrder, openTarget, remainFrac, isExpired, nextSpawnDelay } from '../logic/orders.js';
-import { stallById, calcPayout } from '../logic/checkout.js';
+import { stallById, calcPayout, makeChoices } from '../logic/checkout.js';
 import { makeNpcPlan, npcAt } from '../logic/npc.js';
 import { serverNow } from '../net/firebase.js';
 import { OFFLINE_RELEASE_MS } from '../net/room.js';
@@ -60,6 +60,7 @@ export class GameScene extends Phaser.Scene {
     this.remotes = new Map();
     this.myOrderIds = new Set();
     this.completedIds = new Set();
+    this.wrongOrders = new Set(); // 曾經找錯的單，答對也不算「一次答對」
     this.claiming = false;
     this.cooking = null;
     this.checkout = null;
@@ -462,12 +463,13 @@ export class GameScene extends Phaser.Scene {
   startCheckout(order) {
     const pausedAt = serverNow();
     this.room.pauseOrder(order.id);
-    this.checkout = { order: { ...order, pausedAt }, attempt: 1 };
+    this.checkout = { order: { ...order, pausedAt } };
     this.modalOpen = true;
     this.player.setVelocity(0);
     this.ui.openCheckout({
       order,
       items: order.items.map(stallById),
+      choices: makeChoices(order),
       onSubmit: v => this.submitAnswer(v),
       onClose: () => { this.modalOpen = false; },
     });
@@ -476,21 +478,34 @@ export class GameScene extends Phaser.Scene {
   submitAnswer(value) {
     const c = this.checkout;
     if (!c) return null;
-    if (value === c.order.change) return this.finishCheckout(c.attempt, 'correct');
-    if (c.attempt >= BALANCE.maxAttempts) return this.finishCheckout(c.attempt + 1, 'reveal');
-    c.attempt++;
-    return { result: 'wrong', attemptsLeft: BALANCE.maxAttempts - c.attempt + 1 };
+    return value === c.order.change ? this.finishCheckout() : this.failCheckout();
   }
 
-  finishCheckout(attempt, result) {
+  // 選錯：扣錢、斷連擊、餐點作廢；訂單還是你的，繼續倒數，要重新拿餐再送一次
+  failCheckout() {
     const { order } = this.checkout;
     const s = this.stats;
-    if (result === 'correct' && attempt === 1) { s.combo++; s.firstTry++; } else s.combo = 0;
+    const penalty = Math.min(BALANCE.wrongPenalty, s.money);
+    s.money -= penalty;
+    s.combo = 0;
+    this.wrongOrders.add(order.id);
+    this.room.resumeOrder(order.id, order.expiresAt + (serverNow() - order.pausedAt));
+    this.room.writeStats(s);
+    const c = this.customers.get(order.id);
+    if (c) this.floatText(c.x, c.y - T, `-$${BALANCE.wrongPenalty}`, '#ff6b6b');
+    this.checkout = null;
+    return { result: 'wrong', penalty: BALANCE.wrongPenalty, missing: emojis(order.items) };
+  }
+
+  finishCheckout() {
+    const { order } = this.checkout;
+    const s = this.stats;
+    s.combo++;
+    if (!this.wrongOrders.has(order.id)) s.firstTry++;
     s.bestCombo = Math.max(s.bestCombo, s.combo);
     const pay = calcPayout({
       itemCount: order.items.length,
       remainFrac: remainFrac(order, order.pausedAt),
-      attempt,
       combo: s.combo,
     });
     s.money += pay.total;
@@ -500,7 +515,7 @@ export class GameScene extends Phaser.Scene {
     this.room.writeStats(s);
     this.removeCustomer(order.id, `+$${pay.total}`);
     this.checkout = null;
-    return { result, pay, combo: s.combo };
+    return { result: 'correct', pay, combo: s.combo };
   }
 
   // ---------- 主迴圈 ----------

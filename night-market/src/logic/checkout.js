@@ -23,13 +23,24 @@ export function stallById(id) {
   return STALLS.find(s => s.id === id);
 }
 
-// 送達收入：基本報酬 + 速度小費 × 答對次數係數 + 連擊加成
-export function calcPayout({ itemCount, remainFrac, attempt, combo }) {
+// 找零四選一：正確答案 + 3 個常見算錯的答案（差 5、差 10、差 100、把總價當找零），由小到大排
+export function makeChoices({ change, total, paid }) {
+  const near = [change + 10, change - 10, change + 5, change - 5, total];
+  if (paid >= 500) near.push(change + 100, change - 100);
+  const wrong = [...new Set(near)]
+    .filter(v => v >= 0 && v <= paid && v !== change)
+    .sort(() => Math.random() - 0.5)
+    .slice(0, 3);
+  for (let k = 3; wrong.length < 3; k++) {
+    if (!wrong.includes(change + 5 * k)) wrong.push(change + 5 * k);
+  }
+  return [change, ...wrong].sort((a, b) => a - b);
+}
+
+// 送達收入：基本報酬 + 速度小費 + 連擊加成
+export function calcPayout({ itemCount, remainFrac, combo }) {
   const base = itemCount * BALANCE.basePayPerItem;
-  const rate = BALANCE.tipRateByAttempt[Math.min(attempt - 1, BALANCE.tipRateByAttempt.length - 1)] ?? 0;
-  const speedTip = Math.round((BALANCE.maxSpeedTip * Math.max(0, remainFrac) * rate) / 5) * 5;
-  const comboBonus = attempt === 1
-    ? Math.min(BALANCE.comboBonusMax, Math.max(0, combo - 1) * BALANCE.comboBonusStep)
-    : 0;
+  const speedTip = Math.round((BALANCE.maxSpeedTip * Math.max(0, remainFrac)) / 5) * 5;
+  const comboBonus = Math.min(BALANCE.comboBonusMax, Math.max(0, combo - 1) * BALANCE.comboBonusStep);
   return { base, speedTip, comboBonus, total: base + speedTip + comboBonus };
 }

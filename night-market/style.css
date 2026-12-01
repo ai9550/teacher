@@ -44,6 +44,17 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 .room-qr b, .room-qr small { display: block; line-height: 1.25; }
 .room-qr b { font-size: 12px; }
 .room-qr small { color: #72583d; font-size: 11px; font-weight: bold; }
+.room-qr .qr-close { display: none; }
+/* 遊戲中房主點 QR 鈕後，放大在畫面中央，背景變暗，點一下關閉 */
+.room-qr.zoom {
+  z-index: 30; top: 50%; left: 50%; right: auto; transform: translate(-50%, -50%);
+  width: min(340px, 86vw, 80vh); padding: 14px; cursor: pointer; box-shadow: 0 0 0 100vmax #000a;
+}
+.room-qr.zoom #roomQrcode { width: 100%; height: auto; aspect-ratio: 1; }
+.room-qr.zoom #roomQrcode img, .room-qr.zoom #roomQrcode canvas { width: 100%; }
+.room-qr.zoom b { font-size: 20px; margin-top: 6px; }
+.room-qr.zoom small { font-size: 16px; }
+.room-qr.zoom .qr-close { display: block; margin-top: 4px; font-weight: normal; }
 .room-qr small span { letter-spacing: 1px; }
 .host-play-setting { margin: 2px 0 14px; text-align: left; }
 .host-play-setting label { display: flex; gap: 9px; align-items: center; font-weight: bold; }
@@ -266,24 +277,21 @@ body.touch #prompt {
 #paid { margin: 14px 0 6px; font-size: 20px; }
 .cash { font-size: 28px; color: var(--green); }
 .question { font-size: 20px; color: var(--muted); }
-.answer {
-  margin: 8px auto; width: 180px; padding: 8px; font-size: 40px; font-weight: bold;
-  background: #000; border: 3px solid var(--accent); border-radius: 10px;
+.answer-choices { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 10px; }
+.answer-choices button {
+  position: relative; padding: 16px 0; font-size: 34px; font-weight: bold; border: 3px solid transparent; border-radius: 12px;
+  background: #4a3a30; color: var(--ink); box-shadow: 0 5px 0 #231a14; touch-action: manipulation;
 }
-.answer.shake { animation: shake .4s; }
+.answer-choices button small { position: absolute; top: 4px; left: 8px; font-size: 13px; color: var(--muted); }
+.answer-choices button:active { transform: translateY(3px); box-shadow: 0 2px 0 #231a14; }
+.answer-choices.disabled { pointer-events: none; }
+.answer-choices.disabled button:not(.right):not(.wrong) { opacity: .4; }
+.answer-choices button.right { background: var(--green); color: #06301a; border-color: #fff; }
+.answer-choices button.wrong { background: var(--red); border-color: #fff; animation: shake .4s; }
 @keyframes shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
-#feedback { min-height: 28px; margin: 6px 0; font-size: 18px; line-height: 1.5; }
+#feedback { min-height: 28px; margin: 10px 0 6px; font-size: 18px; line-height: 1.5; }
 #feedback.wrong { color: #ff8a80; }
 #feedback.right { color: var(--green); font-size: 22px; }
-#feedback.reveal { color: var(--accent); }
-.keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
-.keypad button {
-  padding: 12px 0; font-size: 28px; font-weight: bold; border: none; border-radius: 10px;
-  background: #4a3a30; color: var(--ink); box-shadow: 0 4px 0 #231a14; touch-action: manipulation;
-}
-.keypad button:active { transform: translateY(3px); box-shadow: 0 1px 0 #231a14; }
-.keypad button.ok { background: var(--green); color: #06301a; box-shadow: 0 4px 0 #1a7a43; }
-.keypad.disabled { opacity: .4; pointer-events: none; }
 
 /* ---------- 結算 ---------- */
 .big-money { font-size: 56px; font-weight: bold; color: var(--accent); margin: 12px 0; }
