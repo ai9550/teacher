@@ -220,6 +220,7 @@ details#mp-qlist li small { display: block; color: var(--chalk-dim); font-size: 
       <h1 class="chalk-title"><small>新北市新店區大豐國民小學・多人連線版</small>大豐國小 3D 校園安全探險</h1>
       <div class="qr empty" id="qr"><canvas id="qrcanvas" width="148" height="148" aria-label="加入遊戲的 QR Code" hidden></canvas><small id="qrtext">建立房間後，這裡會出現加入遊戲的 QR Code</small></div>
     </div>
+    <div style="margin:12px 0;padding:12px;border:1px solid #b7d3bd;border-radius:12px"><label for="intruder-option"><input id="intruder-option" type="checkbox" style="width:auto"> 啟用校園陌生人入侵情境</label><div class="hint-s">啟用後，校門附近會出現情境角色；遇到陌生人請保持距離，立刻找老師或警衛求助。多人遊戲由房主設定。</div></div>
     <div id="host-setup">
       <p class="lead">老師（房主）先設定房間，學生用平板掃右上角的 QR Code 加入，最多 6 人一起玩；遊戲開始後也能隨時加入。房主不參加遊戲，可以在平面圖上看到所有玩家的位置和分數。</p>
       <div class="form-grid">
@@ -750,7 +751,7 @@ const TEAL = 0x2f8a78;
 // ---------- 可以走上樓的教室大樓（依115學年度教室編配圖） ----------
 // 每棟樓沿長邊切成一格一格（bay），每格依樓層列出教室；走廊在面向操場或中庭的一側，樓梯是折返式。
 // 格子代碼：'309|328' = 班級309、教室編號328；'自然教室|330'；'S' = 樓梯；'P' = 川堂或車道（可穿越）
-const DC = 2.6, DR = 7.2, LAND = 1.4;
+const DC = 2.6, DR = 8.6, LAND = 1.4;
 const surfaces = [], SIGNS = [], STEPS = [], STAIRS = [];
 const GRADE = '一二三四五六';
 function roomInfo(cell) {
@@ -983,13 +984,17 @@ function walkBuilding(sp) {
       }
       case 'class': case 'calligraphy': { // 上課：黑板、講桌、老師、學生坐好
         board();
+        // 天花板燈與風扇，讓寬敞教室更接近真實校園。
+        for (let p = 1.8; p < Lp - 0.8; p += 2.7) {
+          box(p, p + 0.55, Lq * 0.25, Lq * 0.75, FH - 0.17, FH - 0.09, 'whiteboard');
+        }
         // 講桌放在黑板前正中間，不會擋住靠走廊的門
         const td = R(0.75, 1.35, Lq * 0.5 - 0.6, Lq * 0.5 + 0.6); bb(td, y0, y0 + 0.8, 'wood'); col3(td, y0 - 0.2, y0 + 0.8);
         stand(1.0, Lq * 0.78, BACK, { ...TEACHER(), anim: 'pace' });
-        for (let p = 2.0; p + 0.55 <= Lp - 0.1; p += 1.05) for (let q = 0.55; q <= Lq - 0.45; q += 1.0) {
+        for (let p = 2.3; p + 0.65 <= Lp - 0.4; p += 1.35) for (let q = 0.8; q <= Lq - 0.8; q += 1.35) {
           box(p - 0.25, p + 0.2, q - 0.3, q + 0.3, 0, 0.7, 'desk'); chair(p + 0.42, q); box(p + 0.57, p + 0.62, q - 0.2, q + 0.2, 0.44, 0.82, 'chair');
           if (type === 'calligraphy') { box(p - 0.2, p + 0.15, q - 0.22, q + 0.22, 0.7, 0.71, 'paper'); box(p - 0.2, p - 0.12, q + 0.12, q + 0.2, 0.7, 0.74, 'ink'); }
-          if (chance(0.93)) sit(p + 0.42, q, FRONT);
+          sit(p + 0.42, q, FRONT);
         }
         return;
       }
@@ -2145,6 +2150,7 @@ function lock() { if (!touchMode && renderer.domElement.requestPointerLock) { tr
 function unlock() { if (document.exitPointerLock && locked()) document.exitPointerLock(); }
 
 $('go').addEventListener('click', () => {
+  setIntruder($('intruder-option').checked);
   ui.start.hidden = true; started = true; ui.hud.hidden = false; ui.mapwrap.hidden = false;
   applyTouchUI();
   lock();
@@ -2311,6 +2317,28 @@ addEventListener('resize', fit);
 if (window.ResizeObserver) new ResizeObserver(fit).observe(view);
 fit();
 
+// 可選的校園陌生人情境：保持距離並向可信任的大人求助。
+const intruder = new THREE.Group();
+const intruderBody = new THREE.Group(); intruder.add(intruderBody);
+function intruderPart(w,h,d,color,x,y,z) { const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat(color)); mesh.position.set(x,y,z); intruderBody.add(mesh); return mesh; }
+intruderPart(.52,.7,.3,0x554c68,0,1.08,0);
+intruderPart(.38,.38,.34,0xe9bb96,0,1.64,0);
+intruderPart(.42,.14,.38,0x302b34,0,1.84,0);
+const intruderL = intruderPart(.15,.6,.17,0x302b34,-.14,.38,0), intruderR = intruderPart(.15,.6,.17,0x302b34,.14,.38,0);
+const intruderArmL = intruderPart(.14,.55,.16,0x554c68,-.34,1.1,0), intruderArmR = intruderPart(.14,.55,.16,0x554c68,.34,1.1,0);
+const notice = document.createElement('canvas'); notice.width=512; notice.height=128;
+const ng=notice.getContext('2d'); ng.fillStyle='#fff4cf'; ng.fillRect(0,0,512,128); ng.fillStyle='#8d382d'; ng.font='bold 38px sans-serif'; ng.textAlign='center'; ng.fillText('陌生人情境：找老師求助',256,78);
+const noticeTex = new THREE.CanvasTexture(notice); const noticeSprite = new THREE.Sprite(new THREE.SpriteMaterial({map:noticeTex, depthTest:false})); noticeSprite.scale.set(5,1.25,1); noticeSprite.position.y=2.55; intruder.add(noticeSprite);
+intruder.position.set(X(550),0,Z(1530)); intruder.visible=false; scene.add(intruder);
+function setIntruder(enabled) { intruder.visible=enabled; }
+function updateIntruder(time) {
+  if (!intruder.visible) return;
+  intruder.position.x = X(550) + Math.sin(time * .45) * 2;
+  intruderBody.rotation.y = Math.cos(time * .45) > 0 ? Math.PI / 2 : -Math.PI / 2;
+  const step = Math.sin(time * 5) * .4;
+  intruderL.rotation.x=step; intruderR.rotation.x=-step; intruderArmL.rotation.x=-step; intruderArmR.rotation.x=step;
+}
+
 // ---------- 主迴圈 ----------
 const clock = new THREE.Clock(); let t = 0, mapTick = 0, peopleTick = 0;
 function frame() {
@@ -2351,6 +2379,7 @@ function frame() {
     if (d < 3.2 && d < bestD && player.foot < 1) { best = m; bestD = d; }
     if (d < zoneD) { zone = m; zoneD = d; }
   });
+  updateIntruder(t);
   updateWalkers(dt);
   if ((peopleTick = (peopleTick + 1) % 2) === 0) peopleAnim(t, player.x, player.z, player.foot); // 每兩格畫面更新一次人物動作
   flags.forEach((f, i) => { const p = f.geometry.attributes.position; for (let j = 0; j < p.count; j++) { const x = p.getX(j) + 0.9; p.setZ(j, Math.sin(t * 4 + x * 3 + i) * 0.12 * x); } p.needsUpdate = true; });
@@ -2508,7 +2537,7 @@ async function hostCreate() {
     const cur = (await D.get(rref(''))).val();
     const mine = cur && cur.meta && cur.meta.hostUid === MP.uid;
     if (cur && cur.meta && !mine && srvNow() - (cur.meta.createdAt || 0) < 6 * 3600e3) throw new Error('這個房號正在使用中，請按「換一組」換一個號碼。');
-    const settings = { durationMin: +$('mp-time').value, theme: $('mp-theme').value };
+    const settings = { durationMin: +$('mp-time').value, theme: $('mp-theme').value, intruder: $('intruder-option').checked };
     if (mine) await D.update(rref('meta'), settings);
     else await D.set(rref(''), { meta: { hostUid: MP.uid, status: 'waiting', round: 1, createdAt: D.serverTimestamp(), ...settings } });
     MP.role = 'host'; sessionStorage.setItem('dafeng3d.host', code);
@@ -2531,7 +2560,7 @@ async function hostStart() {
   // 新的一局：清空每位玩家的成績
   const reset = {}; Object.keys(MP.players).forEach(u => { reset[`players/${u}/score`] = 0; reset[`players/${u}/stamps`] = null; reset[`players/${u}/correct`] = 0; reset[`players/${u}/wrong`] = 0; });
   if (Object.keys(reset).length) await D.update(rref(''), reset);
-  await D.update(rref('meta'), { status: 'playing', round, durationMin: min, theme: $('mp-theme').value, startAt: now, endAt: now + min * 60000 });
+  await D.update(rref('meta'), { status: 'playing', round, durationMin: min, theme: $('mp-theme').value, intruder: $('intruder-option').checked, startAt: now, endAt: now + min * 60000 });
 }
 async function hostEnd() { if (MP.role !== 'host' || !MP.meta || MP.meta.status !== 'playing') return; await MP.fb.D.update(rref('meta'), { status: 'ended', endAt: Math.min(MP.meta.endAt || srvNow(), srvNow()) }); }
 async function hostAgain() { SFX.click(); await MP.fb.D.update(rref('meta'), { status: 'waiting', round: (MP.meta.round || 1) + 1 }); }
@@ -2599,6 +2628,7 @@ function resetRound() { // 新的一局：清空自己的印章、回到校門�
 }
 function onMeta() {
   const m = MP.meta; if (!m) return;
+  if (MP.role === 'player') setIntruder(!!m.intruder);
   if (MP.role === 'host') {
     $('hv-status').textContent = m.status === 'playing' ? '遊戲進行中' : m.status === 'ended' ? '遊戲結束' : '等待開始';
     $('hv-end').hidden = m.status !== 'playing'; $('hv-again').hidden = m.status !== 'ended';
@@ -2799,3 +2829,4 @@ window.__dafeng = { player, X, Z, groundAt, blockedAt, SIGNS, surfaces, setTarge
 </script>
 </body>
 </html>
+
