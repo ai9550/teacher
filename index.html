@@ -484,6 +484,7 @@
         }
 
         function categorize(filename) {
+            if (filename === '康軒國語六上語詞大家來找碴大字版.html') return 'puzzle';
             if (filename === '2019閱讀理解測驗.html') return 'examtool';
             if (filename === 'exam語音報讀程式步驟一.html' || filename === 'exam語音報讀程式步驟二.html') return 'exam';
             if (filename === '翰林數學四上大富翁遊戲.html' || filename === '翰林數學三上大富翁遊戲.html' || filename === '康軒數學五上大富翁遊戲.html' || filename === '康軒國語三上語詞大家來找碴.html' || filename === '康軒國語六上語詞大家來找碴.html') return 'puzzle';
@@ -496,6 +497,7 @@
         }
 
         const STATIC_FILES = [
+            "康軒國語六上語詞大家來找碴大字版.html",
             "翰林數學三上大富翁遊戲.html",
             "翰林數學四上大富翁遊戲.html",
             "康軒數學五上大富翁遊戲.html",
