@@ -1,0 +1,2061 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>康軒國語四上語詞大家來找碴 - 記憶挑戰賽</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .card-container {
+            perspective: 1000px;
+        }
+        .card-inner {
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+            position: relative;
+            width: 100%;
+            height: 100%;
+        }
+        .card-flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card-front, .card-back {
+            backface-visibility: hidden;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            border-radius: 0.75rem;
+        }
+        .card-back {
+            background-color: #3b82f6;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 2rem;
+            transform: rotateY(180deg);
+        }
+        .result-overlay {
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+        }
+        @keyframes fade-in {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in {
+            animation: fade-in 0.3s ease-out forwards;
+        }
+        /* Loading Spinner */
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border-left-color: #3b82f6;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        /* Gallery Selection Styles */
+        .gallery-item.selected {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+            transform: scale(0.95);
+        }
+        .gallery-item.selected::after {
+            content: '✓';
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            background: #3b82f6;
+            color: white;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: bold;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        /* Compare Popup Animation */
+        .compare-popup {
+            animation: pop-up 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes pop-up {
+            from { opacity: 0; transform: scale(0.5) translateY(20px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen font-sans flex flex-col">
+
+<div id="app" class="w-full max-w-7xl mx-auto p-4 flex-1 flex flex-col">
+    <!-- 第一頁：上傳介面 -->
+    <div id="upload-view" class="bg-white rounded-2xl shadow-lg p-6 relative transition-all duration-300 flex-1 flex flex-col">
+        <!-- 標題區域 -->
+        <div class="flex justify-between items-center mb-4">
+            <a href="index.html" class="text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg transition-colors font-bold flex items-center gap-1 whitespace-nowrap">
+                🏠 回首頁
+            </a>
+            <div class="flex-1 text-center relative px-2">
+                <h1 class="text-2xl font-bold text-slate-800 mb-1">康軒國語四上語詞：大家來找碴</h1>
+                <p class="text-slate-500 text-xs">可直接複選左側內建國語四上課次，或從右側本機上傳圖片（最少 1 組即可開始）</p>
+            </div>
+            <!-- 上傳頁面的重新選擇按鈕 -->
+            <button id="reset-selection-btn" class="hidden absolute top-0 right-0 md:static text-xs bg-red-100 hover:bg-red-200 text-red-700 px-3 py-1.5 rounded-lg transition-colors font-medium flex items-center gap-1">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                重選
+            </button>
+        </div>
+
+        <!-- 左右輸入區：左側內建圖庫（複選），右側本機上傳 -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 mb-6 items-stretch">
+            <!-- 左側：內建康軒國語一上圖庫快速選擇（支援複選） -->
+            <div class="md:col-span-7 p-4 bg-rose-50 border-2 border-rose-200 rounded-xl flex flex-col">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="text-lg">📚</span>
+                        <h2 class="text-base font-bold text-rose-800">內建圖庫：康軒國語四上（可複選課次）</h2>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="g1a-select-all-btn" type="button" class="text-xs bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg font-bold transition-colors cursor-pointer">
+                            全選四上
+                        </button>
+                        <button id="g1a-clear-all-btn" type="button" class="text-xs bg-white hover:bg-rose-100 text-rose-600 border border-rose-300 px-3 py-1.5 rounded-lg font-bold transition-colors cursor-pointer">
+                            取消全選
+                        </button>
+                        <button id="open-g1a-picker-btn" type="button" class="text-xs bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 px-3 py-1.5 rounded-lg font-bold transition-colors cursor-pointer">
+                            🔍 自由勾選四上圖卡
+                        </button>
+                    </div>
+                </div>
+                <div id="g1a-lesson-pills" class="flex flex-wrap gap-2">
+                    <!-- 動態產生一上課次複選按鈕 -->
+                </div>
+            </div>
+            
+            <!-- 右側：本機上傳區域 -->
+            <div class="md:col-span-5 flex">
+                <div class="w-full p-6 border-2 border-dashed border-slate-300 rounded-xl hover:border-blue-400 hover:bg-slate-50 transition-colors cursor-pointer text-center group flex flex-col justify-center items-center min-h-[160px]" id="drop-zone">
+                    <input type="file" id="file-input" multiple accept="image/*" class="hidden">
+                    <div class="space-y-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 mx-auto text-slate-400 group-hover:text-blue-500 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                        <div>
+                            <p class="text-base text-slate-700 font-bold">本機上傳</p>
+                            <p class="text-xs text-slate-500 mt-1">點擊選擇電腦中的成對圖片檔案（可一次選取多張）</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 每回合呈現卡片張數設定 -->
+        <div class="mb-5 p-4 bg-indigo-50 border-2 border-indigo-200 rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <span class="text-lg">🃏</span>
+                <div>
+                    <h2 class="text-sm font-bold text-indigo-900">一次呈現卡片張數（3～12 張）</h2>
+                    <p class="text-xs text-indigo-600">選擇每回合同時出現幾張圖卡（若所選語詞少於設定張數，則以實際組數呈現）</p>
+                </div>
+            </div>
+            <div id="card-count-options" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5" role="group" aria-label="選擇一次呈現卡片張數">
+                <!-- 動態產生 3～12 按鈕 -->
+            </div>
+        </div>
+
+        <!-- 配對結果預覽區域 -->
+        <div id="file-status" class="hidden space-y-4 border-t pt-4 animate-fade-in flex-1 overflow-y-auto">
+            <div class="bg-blue-50 p-4 rounded-lg">
+                <div class="flex justify-between items-center mb-2">
+                    <p class="text-blue-800 font-bold text-sm" id="status-summary"></p>
+                </div>
+                <div id="pair-list" class="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs text-blue-700 max-h-32 overflow-y-auto">
+                    <!-- 配對清單會顯示在這裡 -->
+                </div>
+            </div>
+            
+            <div id="error-list" class="text-xs text-red-500 italic"></div>
+
+            <div class="text-center pt-2">
+                <button id="start-game-btn" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-3 rounded-full font-bold shadow-lg transition-transform active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed w-full md:w-auto text-sm">
+                    開始遊戲
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 通用圖片選擇 Modal -->
+    <div id="selection-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col">
+            <div class="p-6 border-b flex justify-between items-center bg-slate-50 rounded-t-2xl">
+                <div>
+                    <h3 id="modal-title" class="text-xl font-bold text-slate-800">選擇要遊玩的圖片</h3>
+                    <p id="modal-subtitle" class="text-sm text-slate-500">來源：</p>
+                </div>
+                <button id="close-modal-btn" class="text-slate-400 hover:text-slate-600">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div id="modal-loading" class="hidden flex-1 flex flex-col items-center justify-center p-12">
+                <div class="spinner mb-4"></div>
+                <p id="loading-text" class="text-slate-500">正在讀取資料...</p>
+            </div>
+
+            <div id="modal-content-area" class="flex-1 overflow-y-auto p-6 bg-slate-100 hidden">
+                <div id="modal-grid" class="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                </div>
+            </div>
+
+            <div id="modal-footer" class="hidden p-6 border-t bg-white rounded-b-2xl flex flex-col md:flex-row justify-between items-center gap-4">
+                <div class="text-sm text-slate-600 flex items-center gap-4">
+                    <span>已選擇 <span id="modal-selected-count" class="font-bold text-blue-600">0</span> 張圖片</span>
+                    <button id="modal-select-all-btn" class="text-blue-600 hover:text-blue-800 font-medium text-sm cursor-pointer">全選</button>
+                    <button id="modal-deselect-all-btn" class="text-slate-500 hover:text-slate-700 font-medium text-sm cursor-pointer">取消全選</button>
+                </div>
+                <div class="space-x-2 w-full md:w-auto flex justify-end">
+                    <button id="cancel-modal-btn" class="px-4 py-2 text-slate-500 hover:text-slate-700 cursor-pointer">取消</button>
+                    <button id="confirm-modal-btn" class="bg-blue-600 hover:bg-blue-700 text-white px-8 py-2 rounded-lg font-bold shadow transition-colors cursor-pointer">
+                        確定選取
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 第二頁：遊戲介面 -->
+    <div id="game-view" class="hidden space-y-6">
+        <div class="flex justify-between items-center bg-white p-4 rounded-xl shadow-md">
+            <div class="flex items-center">
+                <span class="text-slate-500">進度:</span>
+                <span id="progress-text" class="text-xl font-bold text-blue-600 ml-2">1 / 4</span>
+            </div>
+            <h2 id="game-instruction" class="text-lg font-medium text-slate-700 text-center flex-1 mx-2">請記住這些卡片...</h2>
+            <div>
+                <button id="reselect-btn" class="text-sm bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1.5 rounded-lg transition-colors font-medium flex items-center gap-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    重新選擇
+                </button>
+            </div>
+        </div>
+
+        <!-- 卡片網格：改為使用 flexbox 以支援最後一行置中 -->
+        <div id="card-grid" class="flex flex-wrap justify-center content-center gap-4 min-h-[400px]">
+            <!-- 卡片會動態生成於此 -->
+        </div>
+
+        <div class="flex justify-center space-x-4">
+            <button id="memorize-btn" class="bg-amber-500 hover:bg-amber-600 text-white px-10 py-4 rounded-xl font-bold shadow-lg transition-all">
+                記住了！
+            </button>
+            <button id="start-search-btn" class="hidden bg-blue-600 hover:bg-blue-700 text-white px-10 py-4 rounded-xl font-bold shadow-lg transition-all">
+                開始找
+            </button>
+            <button id="next-round-btn" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white px-10 py-4 rounded-xl font-bold shadow-lg transition-all">
+                換下一題
+            </button>
+        </div>
+    </div>
+
+    <!-- 結算頁面 -->
+    <div id="result-view" class="hidden bg-white rounded-2xl shadow-xl p-12 text-center">
+        <h1 class="text-4xl font-bold text-slate-800 mb-4">挑戰結束！</h1>
+        <p class="text-xl text-slate-600 mb-8">太棒了！你已經辨識完所有更換過的卡片。</p>
+        <button onclick="location.reload()" class="bg-blue-600 hover:bg-blue-700 text-white px-10 py-4 rounded-xl font-bold shadow-lg">
+            重新玩
+        </button>
+    </div>
+</div>
+
+<script>
+    const G2A_CARDS_DATA = [
+        {
+                "lesson": "四上第一課",
+                "lessonLabel": "第一課 水陸小高手",
+                "word": "游泳",
+                "diff": "方向差異",
+                "fileA": "四上第一課_游泳_原圖.jpg",
+                "fileB": "四上第一課_游泳_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第一課",
+                "lessonLabel": "第一課 水陸小高手",
+                "word": "一般",
+                "diff": "顏色差異",
+                "fileA": "四上第一課_一般_原圖.jpg",
+                "fileB": "四上第一課_一般_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第一課",
+                "lessonLabel": "第一課 水陸小高手",
+                "word": "多采多姿",
+                "diff": "部件差異",
+                "fileA": "四上第一課_多采多姿_原圖.jpg",
+                "fileB": "四上第一課_多采多姿_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第一課",
+                "lessonLabel": "第一課 水陸小高手",
+                "word": "滑行",
+                "diff": "方向差異",
+                "fileA": "四上第一課_滑行_原圖.jpg",
+                "fileB": "四上第一課_滑行_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第一課",
+                "lessonLabel": "第一課 水陸小高手",
+                "word": "遨遊",
+                "diff": "顏色差異",
+                "fileA": "四上第一課_遨遊_原圖.jpg",
+                "fileB": "四上第一課_遨遊_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第一課",
+                "lessonLabel": "第一課 水陸小高手",
+                "word": "緩緩",
+                "diff": "部件差異",
+                "fileA": "四上第一課_緩緩_原圖.jpg",
+                "fileB": "四上第一課_緩緩_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第一課",
+                "lessonLabel": "第一課 水陸小高手",
+                "word": "陀螺",
+                "diff": "方向差異",
+                "fileA": "四上第一課_陀螺_原圖.jpg",
+                "fileB": "四上第一課_陀螺_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第一課",
+                "lessonLabel": "第一課 水陸小高手",
+                "word": "轉身",
+                "diff": "顏色差異",
+                "fileA": "四上第一課_轉身_原圖.jpg",
+                "fileB": "四上第一課_轉身_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第一課",
+                "lessonLabel": "第一課 水陸小高手",
+                "word": "水陸",
+                "diff": "部件差異",
+                "fileA": "四上第一課_水陸_原圖.jpg",
+                "fileB": "四上第一課_水陸_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第一課",
+                "lessonLabel": "第一課 水陸小高手",
+                "word": "煩惱",
+                "diff": "方向差異",
+                "fileA": "四上第一課_煩惱_原圖.jpg",
+                "fileB": "四上第一課_煩惱_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第二課",
+                "lessonLabel": "第二課 放學後",
+                "word": "招招手",
+                "diff": "顏色差異",
+                "fileA": "四上第二課_招招手_原圖.jpg",
+                "fileB": "四上第二課_招招手_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第二課",
+                "lessonLabel": "第二課 放學後",
+                "word": "食糧",
+                "diff": "部件差異",
+                "fileA": "四上第二課_食糧_原圖.jpg",
+                "fileB": "四上第二課_食糧_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第二課",
+                "lessonLabel": "第二課 放學後",
+                "word": "姐姐",
+                "diff": "方向差異",
+                "fileA": "四上第二課_姐姐_原圖.jpg",
+                "fileB": "四上第二課_姐姐_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第二課",
+                "lessonLabel": "第二課 放學後",
+                "word": "爭吵",
+                "diff": "顏色差異",
+                "fileA": "四上第二課_爭吵_原圖.jpg",
+                "fileB": "四上第二課_爭吵_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第二課",
+                "lessonLabel": "第二課 放學後",
+                "word": "警察",
+                "diff": "部件差異",
+                "fileA": "四上第二課_警察_原圖.jpg",
+                "fileB": "四上第二課_警察_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第二課",
+                "lessonLabel": "第二課 放學後",
+                "word": "小偷",
+                "diff": "方向差異",
+                "fileA": "四上第二課_小偷_原圖.jpg",
+                "fileB": "四上第二課_小偷_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第二課",
+                "lessonLabel": "第二課 放學後",
+                "word": "跳繩",
+                "diff": "顏色差異",
+                "fileA": "四上第二課_跳繩_原圖.jpg",
+                "fileB": "四上第二課_跳繩_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第二課",
+                "lessonLabel": "第二課 放學後",
+                "word": "依依不捨",
+                "diff": "部件差異",
+                "fileA": "四上第二課_依依不捨_原圖.jpg",
+                "fileB": "四上第二課_依依不捨_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第二課",
+                "lessonLabel": "第二課 放學後",
+                "word": "結束",
+                "diff": "方向差異",
+                "fileA": "四上第二課_結束_原圖.jpg",
+                "fileB": "四上第二課_結束_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第二課",
+                "lessonLabel": "第二課 放學後",
+                "word": "暫停",
+                "diff": "顏色差異",
+                "fileA": "四上第二課_暫停_原圖.jpg",
+                "fileB": "四上第二課_暫停_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第二課",
+                "lessonLabel": "第二課 放學後",
+                "word": "幸福",
+                "diff": "部件差異",
+                "fileA": "四上第二課_幸福_原圖.jpg",
+                "fileB": "四上第二課_幸福_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第三課",
+                "lessonLabel": "第三課 我的籃球夢",
+                "word": "邀約",
+                "diff": "方向差異",
+                "fileA": "四上第三課_邀約_原圖.jpg",
+                "fileB": "四上第三課_邀約_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第三課",
+                "lessonLabel": "第三課 我的籃球夢",
+                "word": "遙不可及",
+                "diff": "顏色差異",
+                "fileA": "四上第三課_遙不可及_原圖.jpg",
+                "fileB": "四上第三課_遙不可及_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第三課",
+                "lessonLabel": "第三課 我的籃球夢",
+                "word": "熟能生巧",
+                "diff": "部件差異",
+                "fileA": "四上第三課_熟能生巧_原圖.jpg",
+                "fileB": "四上第三課_熟能生巧_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第三課",
+                "lessonLabel": "第三課 我的籃球夢",
+                "word": "反彈",
+                "diff": "方向差異",
+                "fileA": "四上第三課_反彈_原圖.jpg",
+                "fileB": "四上第三課_反彈_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第三課",
+                "lessonLabel": "第三課 我的籃球夢",
+                "word": "不曾",
+                "diff": "顏色差異",
+                "fileA": "四上第三課_不曾_原圖.jpg",
+                "fileB": "四上第三課_不曾_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第三課",
+                "lessonLabel": "第三課 我的籃球夢",
+                "word": "指揮",
+                "diff": "部件差異",
+                "fileA": "四上第三課_指揮_原圖.jpg",
+                "fileB": "四上第三課_指揮_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第三課",
+                "lessonLabel": "第三課 我的籃球夢",
+                "word": "此起彼落",
+                "diff": "方向差異",
+                "fileA": "四上第三課_此起彼落_原圖.jpg",
+                "fileB": "四上第三課_此起彼落_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第三課",
+                "lessonLabel": "第三課 我的籃球夢",
+                "word": "喧鬧",
+                "diff": "顏色差異",
+                "fileA": "四上第三課_喧鬧_原圖.jpg",
+                "fileB": "四上第三課_喧鬧_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第三課",
+                "lessonLabel": "第三課 我的籃球夢",
+                "word": "優美",
+                "diff": "部件差異",
+                "fileA": "四上第三課_優美_原圖.jpg",
+                "fileB": "四上第三課_優美_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第三課",
+                "lessonLabel": "第三課 我的籃球夢",
+                "word": "弧線",
+                "diff": "方向差異",
+                "fileA": "四上第三課_弧線_原圖.jpg",
+                "fileB": "四上第三課_弧線_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第四課",
+                "lessonLabel": "第四課 永遠的馬偕",
+                "word": "馬偕",
+                "diff": "顏色差異",
+                "fileA": "四上第四課_馬偕_原圖.jpg",
+                "fileB": "四上第四課_馬偕_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第四課",
+                "lessonLabel": "第四課 永遠的馬偕",
+                "word": "醫院",
+                "diff": "部件差異",
+                "fileA": "四上第四課_醫院_原圖.jpg",
+                "fileB": "四上第四課_醫院_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第四課",
+                "lessonLabel": "第四課 永遠的馬偕",
+                "word": "生命",
+                "diff": "方向差異",
+                "fileA": "四上第四課_生命_原圖.jpg",
+                "fileB": "四上第四課_生命_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第四課",
+                "lessonLabel": "第四課 永遠的馬偕",
+                "word": "奉獻",
+                "diff": "顏色差異",
+                "fileA": "四上第四課_奉獻_原圖.jpg",
+                "fileB": "四上第四課_奉獻_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第四課",
+                "lessonLabel": "第四課 永遠的馬偕",
+                "word": "醫療",
+                "diff": "部件差異",
+                "fileA": "四上第四課_醫療_原圖.jpg",
+                "fileB": "四上第四課_醫療_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第四課",
+                "lessonLabel": "第四課 永遠的馬偕",
+                "word": "衛生",
+                "diff": "方向差異",
+                "fileA": "四上第四課_衛生_原圖.jpg",
+                "fileB": "四上第四課_衛生_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第四課",
+                "lessonLabel": "第四課 永遠的馬偕",
+                "word": "藥品",
+                "diff": "顏色差異",
+                "fileA": "四上第四課_藥品_原圖.jpg",
+                "fileB": "四上第四課_藥品_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第四課",
+                "lessonLabel": "第四課 永遠的馬偕",
+                "word": "治病",
+                "diff": "部件差異",
+                "fileA": "四上第四課_治病_原圖.jpg",
+                "fileB": "四上第四課_治病_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第四課",
+                "lessonLabel": "第四課 永遠的馬偕",
+                "word": "翻山越嶺",
+                "diff": "方向差異",
+                "fileA": "四上第四課_翻山越嶺_原圖.jpg",
+                "fileB": "四上第四課_翻山越嶺_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第四課",
+                "lessonLabel": "第四課 永遠的馬偕",
+                "word": "捐錢",
+                "diff": "顏色差異",
+                "fileA": "四上第四課_捐錢_原圖.jpg",
+                "fileB": "四上第四課_捐錢_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第四課",
+                "lessonLabel": "第四課 永遠的馬偕",
+                "word": "食宿",
+                "diff": "部件差異",
+                "fileA": "四上第四課_食宿_原圖.jpg",
+                "fileB": "四上第四課_食宿_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第四課",
+                "lessonLabel": "第四課 永遠的馬偕",
+                "word": "學堂",
+                "diff": "方向差異",
+                "fileA": "四上第四課_學堂_原圖.jpg",
+                "fileB": "四上第四課_學堂_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第四課",
+                "lessonLabel": "第四課 永遠的馬偕",
+                "word": "濃濃",
+                "diff": "顏色差異",
+                "fileA": "四上第四課_濃濃_原圖.jpg",
+                "fileB": "四上第四課_濃濃_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第五課",
+                "lessonLabel": "第五課 假如給我三天光明",
+                "word": "海倫‧凱勒",
+                "diff": "部件差異",
+                "fileA": "四上第五課_海倫‧凱勒_原圖.jpg",
+                "fileB": "四上第五課_海倫‧凱勒_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第五課",
+                "lessonLabel": "第五課 假如給我三天光明",
+                "word": "學業",
+                "diff": "方向差異",
+                "fileA": "四上第五課_學業_原圖.jpg",
+                "fileB": "四上第五課_學業_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第五課",
+                "lessonLabel": "第五課 假如給我三天光明",
+                "word": "勵志",
+                "diff": "顏色差異",
+                "fileA": "四上第五課_勵志_原圖.jpg",
+                "fileB": "四上第五課_勵志_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第五課",
+                "lessonLabel": "第五課 假如給我三天光明",
+                "word": "寧靜",
+                "diff": "部件差異",
+                "fileA": "四上第五課_寧靜_原圖.jpg",
+                "fileB": "四上第五課_寧靜_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第五課",
+                "lessonLabel": "第五課 假如給我三天光明",
+                "word": "視力",
+                "diff": "方向差異",
+                "fileA": "四上第五課_視力_原圖.jpg",
+                "fileB": "四上第五課_視力_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第五課",
+                "lessonLabel": "第五課 假如給我三天光明",
+                "word": "注意",
+                "diff": "顏色差異",
+                "fileA": "四上第五課_注意_原圖.jpg",
+                "fileB": "四上第五課_注意_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第五課",
+                "lessonLabel": "第五課 假如給我三天光明",
+                "word": "單憑",
+                "diff": "部件差異",
+                "fileA": "四上第五課_單憑_原圖.jpg",
+                "fileB": "四上第五課_單憑_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第五課",
+                "lessonLabel": "第五課 假如給我三天光明",
+                "word": "蓓蕾",
+                "diff": "方向差異",
+                "fileA": "四上第五課_蓓蕾_原圖.jpg",
+                "fileB": "四上第五課_蓓蕾_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第五課",
+                "lessonLabel": "第五課 假如給我三天光明",
+                "word": "任何",
+                "diff": "顏色差異",
+                "fileA": "四上第五課_任何_原圖.jpg",
+                "fileB": "四上第五課_任何_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第五課",
+                "lessonLabel": "第五課 假如給我三天光明",
+                "word": "地毯",
+                "diff": "部件差異",
+                "fileA": "四上第五課_地毯_原圖.jpg",
+                "fileB": "四上第五課_地毯_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第五課",
+                "lessonLabel": "第五課 假如給我三天光明",
+                "word": "舒適",
+                "diff": "方向差異",
+                "fileA": "四上第五課_舒適_原圖.jpg",
+                "fileB": "四上第五課_舒適_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第五課",
+                "lessonLabel": "第五課 假如給我三天光明",
+                "word": "五彩繽紛",
+                "diff": "顏色差異",
+                "fileA": "四上第五課_五彩繽紛_原圖.jpg",
+                "fileB": "四上第五課_五彩繽紛_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第五課",
+                "lessonLabel": "第五課 假如給我三天光明",
+                "word": "盡力",
+                "diff": "部件差異",
+                "fileA": "四上第五課_盡力_原圖.jpg",
+                "fileB": "四上第五課_盡力_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第六課",
+                "lessonLabel": "第六課 攀登生命的高峰",
+                "word": "江秀真",
+                "diff": "方向差異",
+                "fileA": "四上第六課_江秀真_原圖.jpg",
+                "fileB": "四上第六課_江秀真_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第六課",
+                "lessonLabel": "第六課 攀登生命的高峰",
+                "word": "開朗",
+                "diff": "顏色差異",
+                "fileA": "四上第六課_開朗_原圖.jpg",
+                "fileB": "四上第六課_開朗_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第六課",
+                "lessonLabel": "第六課 攀登生命的高峰",
+                "word": "珠穆朗瑪峰",
+                "diff": "部件差異",
+                "fileA": "四上第六課_珠穆朗瑪峰_原圖.jpg",
+                "fileB": "四上第六課_珠穆朗瑪峰_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第六課",
+                "lessonLabel": "第六課 攀登生命的高峰",
+                "word": "母親",
+                "diff": "方向差異",
+                "fileA": "四上第六課_母親_原圖.jpg",
+                "fileB": "四上第六課_母親_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第六課",
+                "lessonLabel": "第六課 攀登生命的高峰",
+                "word": "冷酷",
+                "diff": "顏色差異",
+                "fileA": "四上第六課_冷酷_原圖.jpg",
+                "fileB": "四上第六課_冷酷_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第六課",
+                "lessonLabel": "第六課 攀登生命的高峰",
+                "word": "磨練",
+                "diff": "部件差異",
+                "fileA": "四上第六課_磨練_原圖.jpg",
+                "fileB": "四上第六課_磨練_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第六課",
+                "lessonLabel": "第六課 攀登生命的高峰",
+                "word": "攀登",
+                "diff": "方向差異",
+                "fileA": "四上第六課_攀登_原圖.jpg",
+                "fileB": "四上第六課_攀登_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第六課",
+                "lessonLabel": "第六課 攀登生命的高峰",
+                "word": "訓練",
+                "diff": "顏色差異",
+                "fileA": "四上第六課_訓練_原圖.jpg",
+                "fileB": "四上第六課_訓練_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第六課",
+                "lessonLabel": "第六課 攀登生命的高峰",
+                "word": "谷底",
+                "diff": "部件差異",
+                "fileA": "四上第六課_谷底_原圖.jpg",
+                "fileB": "四上第六課_谷底_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第七課",
+                "lessonLabel": "第七課 美味的一堂課",
+                "word": "咖哩",
+                "diff": "方向差異",
+                "fileA": "四上第七課_咖哩_原圖.jpg",
+                "fileB": "四上第七課_咖哩_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第七課",
+                "lessonLabel": "第七課 美味的一堂課",
+                "word": "印度",
+                "diff": "顏色差異",
+                "fileA": "四上第七課_印度_原圖.jpg",
+                "fileB": "四上第七課_印度_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第七課",
+                "lessonLabel": "第七課 美味的一堂課",
+                "word": "甩餅",
+                "diff": "部件差異",
+                "fileA": "四上第七課_甩餅_原圖.jpg",
+                "fileB": "四上第七課_甩餅_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第七課",
+                "lessonLabel": "第七課 美味的一堂課",
+                "word": "食材",
+                "diff": "方向差異",
+                "fileA": "四上第七課_食材_原圖.jpg",
+                "fileB": "四上第七課_食材_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第七課",
+                "lessonLabel": "第七課 美味的一堂課",
+                "word": "醬料",
+                "diff": "顏色差異",
+                "fileA": "四上第七課_醬料_原圖.jpg",
+                "fileB": "四上第七課_醬料_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第七課",
+                "lessonLabel": "第七課 美味的一堂課",
+                "word": "義大利",
+                "diff": "部件差異",
+                "fileA": "四上第七課_義大利_原圖.jpg",
+                "fileB": "四上第七課_義大利_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第七課",
+                "lessonLabel": "第七課 美味的一堂課",
+                "word": "麵條",
+                "diff": "方向差異",
+                "fileA": "四上第七課_麵條_原圖.jpg",
+                "fileB": "四上第七課_麵條_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第七課",
+                "lessonLabel": "第七課 美味的一堂課",
+                "word": "濃郁",
+                "diff": "顏色差異",
+                "fileA": "四上第七課_濃郁_原圖.jpg",
+                "fileB": "四上第七課_濃郁_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第七課",
+                "lessonLabel": "第七課 美味的一堂課",
+                "word": "壽司",
+                "diff": "部件差異",
+                "fileA": "四上第七課_壽司_原圖.jpg",
+                "fileB": "四上第七課_壽司_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第七課",
+                "lessonLabel": "第七課 美味的一堂課",
+                "word": "未知",
+                "diff": "方向差異",
+                "fileA": "四上第七課_未知_原圖.jpg",
+                "fileB": "四上第七課_未知_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第八課",
+                "lessonLabel": "第八課 建築界的長頸鹿",
+                "word": "居高臨下",
+                "diff": "顏色差異",
+                "fileA": "四上第八課_居高臨下_原圖.jpg",
+                "fileB": "四上第八課_居高臨下_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第八課",
+                "lessonLabel": "第八課 建築界的長頸鹿",
+                "word": "大樓",
+                "diff": "部件差異",
+                "fileA": "四上第八課_大樓_原圖.jpg",
+                "fileB": "四上第八課_大樓_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第八課",
+                "lessonLabel": "第八課 建築界的長頸鹿",
+                "word": "長頸鹿",
+                "diff": "方向差異",
+                "fileA": "四上第八課_長頸鹿_原圖.jpg",
+                "fileB": "四上第八課_長頸鹿_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第八課",
+                "lessonLabel": "第八課 建築界的長頸鹿",
+                "word": "代表",
+                "diff": "顏色差異",
+                "fileA": "四上第八課_代表_原圖.jpg",
+                "fileB": "四上第八課_代表_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第八課",
+                "lessonLabel": "第八課 建築界的長頸鹿",
+                "word": "經濟",
+                "diff": "部件差異",
+                "fileA": "四上第八課_經濟_原圖.jpg",
+                "fileB": "四上第八課_經濟_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第八課",
+                "lessonLabel": "第八課 建築界的長頸鹿",
+                "word": "阻尼器",
+                "diff": "方向差異",
+                "fileA": "四上第八課_阻尼器_原圖.jpg",
+                "fileB": "四上第八課_阻尼器_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第八課",
+                "lessonLabel": "第八課 建築界的長頸鹿",
+                "word": "地震",
+                "diff": "顏色差異",
+                "fileA": "四上第八課_地震_原圖.jpg",
+                "fileB": "四上第八課_地震_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第八課",
+                "lessonLabel": "第八課 建築界的長頸鹿",
+                "word": "東京晴空塔",
+                "diff": "部件差異",
+                "fileA": "四上第八課_東京晴空塔_原圖.jpg",
+                "fileB": "四上第八課_東京晴空塔_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第八課",
+                "lessonLabel": "第八課 建築界的長頸鹿",
+                "word": "通訊",
+                "diff": "方向差異",
+                "fileA": "四上第八課_通訊_原圖.jpg",
+                "fileB": "四上第八課_通訊_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第八課",
+                "lessonLabel": "第八課 建築界的長頸鹿",
+                "word": "吉隆坡",
+                "diff": "顏色差異",
+                "fileA": "四上第八課_吉隆坡_原圖.jpg",
+                "fileB": "四上第八課_吉隆坡_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第八課",
+                "lessonLabel": "第八課 建築界的長頸鹿",
+                "word": "連通橋",
+                "diff": "部件差異",
+                "fileA": "四上第八課_連通橋_原圖.jpg",
+                "fileB": "四上第八課_連通橋_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第九課",
+                "lessonLabel": "第九課 請到我的家鄉來",
+                "word": "泰國",
+                "diff": "方向差異",
+                "fileA": "四上第九課_泰國_原圖.jpg",
+                "fileB": "四上第九課_泰國_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第九課",
+                "lessonLabel": "第九課 請到我的家鄉來",
+                "word": "華麗",
+                "diff": "顏色差異",
+                "fileA": "四上第九課_華麗_原圖.jpg",
+                "fileB": "四上第九課_華麗_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第九課",
+                "lessonLabel": "第九課 請到我的家鄉來",
+                "word": "和尚",
+                "diff": "部件差異",
+                "fileA": "四上第九課_和尚_原圖.jpg",
+                "fileB": "四上第九課_和尚_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第九課",
+                "lessonLabel": "第九課 請到我的家鄉來",
+                "word": "逛逛",
+                "diff": "方向差異",
+                "fileA": "四上第九課_逛逛_原圖.jpg",
+                "fileB": "四上第九課_逛逛_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第九課",
+                "lessonLabel": "第九課 請到我的家鄉來",
+                "word": "埃及",
+                "diff": "顏色差異",
+                "fileA": "四上第九課_埃及_原圖.jpg",
+                "fileB": "四上第九課_埃及_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第九課",
+                "lessonLabel": "第九課 請到我的家鄉來",
+                "word": "尼羅河",
+                "diff": "部件差異",
+                "fileA": "四上第九課_尼羅河_原圖.jpg",
+                "fileB": "四上第九課_尼羅河_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第九課",
+                "lessonLabel": "第九課 請到我的家鄉來",
+                "word": "地勢",
+                "diff": "方向差異",
+                "fileA": "四上第九課_地勢_原圖.jpg",
+                "fileB": "四上第九課_地勢_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第九課",
+                "lessonLabel": "第九課 請到我的家鄉來",
+                "word": "低窪",
+                "diff": "顏色差異",
+                "fileA": "四上第九課_低窪_原圖.jpg",
+                "fileB": "四上第九課_低窪_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第九課",
+                "lessonLabel": "第九課 請到我的家鄉來",
+                "word": "築堤",
+                "diff": "部件差異",
+                "fileA": "四上第九課_築堤_原圖.jpg",
+                "fileB": "四上第九課_築堤_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第九課",
+                "lessonLabel": "第九課 請到我的家鄉來",
+                "word": "防潮",
+                "diff": "方向差異",
+                "fileA": "四上第九課_防潮_原圖.jpg",
+                "fileB": "四上第九課_防潮_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第九課",
+                "lessonLabel": "第九課 請到我的家鄉來",
+                "word": "鬱金香",
+                "diff": "顏色差異",
+                "fileA": "四上第九課_鬱金香_原圖.jpg",
+                "fileB": "四上第九課_鬱金香_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第九課",
+                "lessonLabel": "第九課 請到我的家鄉來",
+                "word": "划船",
+                "diff": "部件差異",
+                "fileA": "四上第九課_划船_原圖.jpg",
+                "fileB": "四上第九課_划船_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第十課",
+                "lessonLabel": "第十課 奇幻旋律",
+                "word": "奇幻",
+                "diff": "方向差異",
+                "fileA": "四上第十課_奇幻_原圖.jpg",
+                "fileB": "四上第十課_奇幻_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第十課",
+                "lessonLabel": "第十課 奇幻旋律",
+                "word": "旋律",
+                "diff": "顏色差異",
+                "fileA": "四上第十課_旋律_原圖.jpg",
+                "fileB": "四上第十課_旋律_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第十課",
+                "lessonLabel": "第十課 奇幻旋律",
+                "word": "一瞬間",
+                "diff": "部件差異",
+                "fileA": "四上第十課_一瞬間_原圖.jpg",
+                "fileB": "四上第十課_一瞬間_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第十課",
+                "lessonLabel": "第十課 奇幻旋律",
+                "word": "體驗",
+                "diff": "方向差異",
+                "fileA": "四上第十課_體驗_原圖.jpg",
+                "fileB": "四上第十課_體驗_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第十課",
+                "lessonLabel": "第十課 奇幻旋律",
+                "word": "芝麻",
+                "diff": "顏色差異",
+                "fileA": "四上第十課_芝麻_原圖.jpg",
+                "fileB": "四上第十課_芝麻_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第十課",
+                "lessonLabel": "第十課 奇幻旋律",
+                "word": "大盜",
+                "diff": "部件差異",
+                "fileA": "四上第十課_大盜_原圖.jpg",
+                "fileB": "四上第十課_大盜_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第十課",
+                "lessonLabel": "第十課 奇幻旋律",
+                "word": "邁開",
+                "diff": "方向差異",
+                "fileA": "四上第十課_邁開_原圖.jpg",
+                "fileB": "四上第十課_邁開_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第十課",
+                "lessonLabel": "第十課 奇幻旋律",
+                "word": "臉龐",
+                "diff": "顏色差異",
+                "fileA": "四上第十課_臉龐_原圖.jpg",
+                "fileB": "四上第十課_臉龐_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第十課",
+                "lessonLabel": "第十課 奇幻旋律",
+                "word": "榮華富貴",
+                "diff": "部件差異",
+                "fileA": "四上第十課_榮華富貴_原圖.jpg",
+                "fileB": "四上第十課_榮華富貴_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第十一課",
+                "lessonLabel": "第十一課 兔子先生等等我",
+                "word": "背心",
+                "diff": "方向差異",
+                "fileA": "四上第十一課_背心_原圖.jpg",
+                "fileB": "四上第十一課_背心_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第十一課",
+                "lessonLabel": "第十一課 兔子先生等等我",
+                "word": "懷錶",
+                "diff": "顏色差異",
+                "fileA": "四上第十一課_懷錶_原圖.jpg",
+                "fileB": "四上第十一課_懷錶_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第十一課",
+                "lessonLabel": "第十一課 兔子先生等等我",
+                "word": "上鎖",
+                "diff": "部件差異",
+                "fileA": "四上第十一課_上鎖_原圖.jpg",
+                "fileB": "四上第十一課_上鎖_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第十一課",
+                "lessonLabel": "第十一課 兔子先生等等我",
+                "word": "鑰匙",
+                "diff": "方向差異",
+                "fileA": "四上第十一課_鑰匙_原圖.jpg",
+                "fileB": "四上第十一課_鑰匙_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第十一課",
+                "lessonLabel": "第十一課 兔子先生等等我",
+                "word": "果汁",
+                "diff": "顏色差異",
+                "fileA": "四上第十一課_果汁_原圖.jpg",
+                "fileB": "四上第十一課_果汁_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第十一課",
+                "lessonLabel": "第十一課 兔子先生等等我",
+                "word": "標示",
+                "diff": "部件差異",
+                "fileA": "四上第十一課_標示_原圖.jpg",
+                "fileB": "四上第十一課_標示_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第十一課",
+                "lessonLabel": "第十一課 兔子先生等等我",
+                "word": "迫不及待",
+                "diff": "方向差異",
+                "fileA": "四上第十一課_迫不及待_原圖.jpg",
+                "fileB": "四上第十一課_迫不及待_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第十一課",
+                "lessonLabel": "第十一課 兔子先生等等我",
+                "word": "口袋",
+                "diff": "顏色差異",
+                "fileA": "四上第十一課_口袋_原圖.jpg",
+                "fileB": "四上第十一課_口袋_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第十一課",
+                "lessonLabel": "第十一課 兔子先生等等我",
+                "word": "盒子",
+                "diff": "部件差異",
+                "fileA": "四上第十一課_盒子_原圖.jpg",
+                "fileB": "四上第十一課_盒子_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第十一課",
+                "lessonLabel": "第十一課 兔子先生等等我",
+                "word": "扇子",
+                "diff": "方向差異",
+                "fileA": "四上第十一課_扇子_原圖.jpg",
+                "fileB": "四上第十一課_扇子_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第十一課",
+                "lessonLabel": "第十一課 兔子先生等等我",
+                "word": "遲到",
+                "diff": "顏色差異",
+                "fileA": "四上第十一課_遲到_原圖.jpg",
+                "fileB": "四上第十一課_遲到_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第十二課",
+                "lessonLabel": "第十二課 老鞋匠和小精靈",
+                "word": "妻子",
+                "diff": "部件差異",
+                "fileA": "四上第十二課_妻子_原圖.jpg",
+                "fileB": "四上第十二課_妻子_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第十二課",
+                "lessonLabel": "第十二課 老鞋匠和小精靈",
+                "word": "耐心",
+                "diff": "方向差異",
+                "fileA": "四上第十二課_耐心_原圖.jpg",
+                "fileB": "四上第十二課_耐心_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第十二課",
+                "lessonLabel": "第十二課 老鞋匠和小精靈",
+                "word": "皮革",
+                "diff": "顏色差異",
+                "fileA": "四上第十二課_皮革_原圖.jpg",
+                "fileB": "四上第十二課_皮革_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第十二課",
+                "lessonLabel": "第十二課 老鞋匠和小精靈",
+                "word": "雙倍",
+                "diff": "部件差異",
+                "fileA": "四上第十二課_雙倍_原圖.jpg",
+                "fileB": "四上第十二課_雙倍_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第十二課",
+                "lessonLabel": "第十二課 老鞋匠和小精靈",
+                "word": "謎團",
+                "diff": "方向差異",
+                "fileA": "四上第十二課_謎團_原圖.jpg",
+                "fileB": "四上第十二課_謎團_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第十二課",
+                "lessonLabel": "第十二課 老鞋匠和小精靈",
+                "word": "鐘聲",
+                "diff": "顏色差異",
+                "fileA": "四上第十二課_鐘聲_原圖.jpg",
+                "fileB": "四上第十二課_鐘聲_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第十二課",
+                "lessonLabel": "第十二課 老鞋匠和小精靈",
+                "word": "小精靈",
+                "diff": "部件差異",
+                "fileA": "四上第十二課_小精靈_原圖.jpg",
+                "fileB": "四上第十二課_小精靈_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第十二課",
+                "lessonLabel": "第十二課 老鞋匠和小精靈",
+                "word": "鐵鎚",
+                "diff": "方向差異",
+                "fileA": "四上第十二課_鐵鎚_原圖.jpg",
+                "fileB": "四上第十二課_鐵鎚_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第十二課",
+                "lessonLabel": "第十二課 老鞋匠和小精靈",
+                "word": "嘖嘖稱奇",
+                "diff": "顏色差異",
+                "fileA": "四上第十二課_嘖嘖稱奇_原圖.jpg",
+                "fileB": "四上第十二課_嘖嘖稱奇_找碴版_顏色差異.jpg"
+        },
+        {
+                "lesson": "四上第十二課",
+                "lessonLabel": "第十二課 老鞋匠和小精靈",
+                "word": "手舞足蹈",
+                "diff": "部件差異",
+                "fileA": "四上第十二課_手舞足蹈_原圖.jpg",
+                "fileB": "四上第十二課_手舞足蹈_找碴版_部件差異.jpg"
+        },
+        {
+                "lesson": "四上第十二課",
+                "lessonLabel": "第十二課 老鞋匠和小精靈",
+                "word": "蹦蹦跳跳",
+                "diff": "方向差異",
+                "fileA": "四上第十二課_蹦蹦跳跳_原圖.jpg",
+                "fileB": "四上第十二課_蹦蹦跳跳_找碴版_方向差異.jpg"
+        },
+        {
+                "lesson": "四上第十二課",
+                "lessonLabel": "第十二課 老鞋匠和小精靈",
+                "word": "內心",
+                "diff": "顏色差異",
+                "fileA": "四上第十二課_內心_原圖.jpg",
+                "fileB": "四上第十二課_內心_找碴版_顏色差異.jpg"
+        }
+];
+
+    function getPairKey(fileName) {
+        const clean = fileName.replace(/\.[^.]+$/, '');
+        if (/_(原圖|找碴版|A|B)(_.*)?$/.test(clean)) {
+            return clean.replace(/_(原圖|找碴版|A|B)(_.*)?$/, '');
+        }
+        return clean.substring(0, 2);
+    }
+
+    function buildG2ACardUrl(fileName) {
+        return `大家來找碴圖庫_四上/${encodeURIComponent(fileName)}`;
+    }
+
+    const G2A_LESSON_ORDER = [
+        {
+                "key": "四上第一課",
+                "label": "第一課 水陸小高手 (10)",
+                "count": 10
+        },
+        {
+                "key": "四上第二課",
+                "label": "第二課 放學後 (11)",
+                "count": 11
+        },
+        {
+                "key": "四上第三課",
+                "label": "第三課 我的籃球夢 (10)",
+                "count": 10
+        },
+        {
+                "key": "四上第四課",
+                "label": "第四課 永遠的馬偕 (13)",
+                "count": 13
+        },
+        {
+                "key": "四上第五課",
+                "label": "第五課 假如給我三天光明 (13)",
+                "count": 13
+        },
+        {
+                "key": "四上第六課",
+                "label": "第六課 攀登生命的高峰 (9)",
+                "count": 9
+        },
+        {
+                "key": "四上第七課",
+                "label": "第七課 美味的一堂課 (10)",
+                "count": 10
+        },
+        {
+                "key": "四上第八課",
+                "label": "第八課 建築界的長頸鹿 (11)",
+                "count": 11
+        },
+        {
+                "key": "四上第九課",
+                "label": "第九課 請到我的家鄉來 (12)",
+                "count": 12
+        },
+        {
+                "key": "四上第十課",
+                "label": "第十課 奇幻旋律 (9)",
+                "count": 9
+        },
+        {
+                "key": "四上第十一課",
+                "label": "第十一課 兔子先生等等我 (11)",
+                "count": 11
+        },
+        {
+                "key": "四上第十二課",
+                "label": "第十二課 老鞋匠和小精靈 (12)",
+                "count": 12
+        }
+];
+
+    function updateLessonPillsUI() {
+        const container = document.getElementById('g1a-lesson-pills');
+        if (!container) return;
+        container.querySelectorAll('.g1a-pill').forEach(btn => {
+            const lessonKey = btn.dataset.lesson;
+            const isChecked = state.selectedLessons.has(lessonKey);
+            const icon = btn.querySelector('.pill-check');
+            if (isChecked) {
+                btn.classList.remove('bg-white', 'text-rose-700', 'border-rose-300', 'hover:bg-rose-100');
+                btn.classList.add('bg-rose-600', 'text-white', 'border-rose-600', 'hover:bg-rose-700');
+                if (icon) icon.textContent = '☑';
+            } else {
+                btn.classList.remove('bg-rose-600', 'text-white', 'border-rose-600', 'hover:bg-rose-700');
+                btn.classList.add('bg-white', 'text-rose-700', 'border-rose-300', 'hover:bg-rose-100');
+                if (icon) icon.textContent = '☐';
+            }
+        });
+    }
+
+    function syncSelectedLessonsToPairs() {
+        updateLessonPillsUI();
+        if (state.selectedLessons.size === 0) {
+            resetUploadState();
+            return;
+        }
+        const selected = G2A_CARDS_DATA.filter(c => state.selectedLessons.has(c.lesson));
+        const pairs = {};
+        selected.forEach(c => {
+            const orig = c.fileA;
+            const diff = c.fileB;
+            pairs[`${c.lesson}_${c.word}`] = [buildG2ACardUrl(orig), buildG2ACardUrl(diff)];
+        });
+        state.allPairs = pairs;
+        updateFileStatusUI(pairs, [], selected.length);
+    }
+
+    function initG2ALessonPills() {
+        const container = document.getElementById('g1a-lesson-pills');
+        const pickerBtn = document.getElementById('open-g1a-picker-btn');
+        const selectAllLessonsBtn = document.getElementById('g1a-select-all-btn');
+        const clearAllLessonsBtn = document.getElementById('g1a-clear-all-btn');
+        if (!container) return;
+
+        container.innerHTML = '';
+        G2A_LESSON_ORDER.forEach(item => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.lesson = item.key;
+            if (item.count === 0) {
+                btn.disabled = true;
+                btn.title = '圖卡尚待生成';
+                btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed';
+                btn.innerHTML = `<span class="text-sm leading-none">☐</span><span>${item.label}</span>`;
+            } else {
+                btn.className = 'g1a-pill inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold border border-rose-300 bg-white text-rose-700 hover:bg-rose-100 transition-colors cursor-pointer';
+                btn.innerHTML = `<span class="pill-check text-sm leading-none">☐</span><span>${item.label}</span>`;
+                btn.onclick = () => {
+                    if (state.selectedLessons.has(item.key)) {
+                        state.selectedLessons.delete(item.key);
+                    } else {
+                        state.selectedLessons.add(item.key);
+                    }
+                    syncSelectedLessonsToPairs();
+                };
+            }
+            container.appendChild(btn);
+        });
+
+        if (selectAllLessonsBtn) {
+            selectAllLessonsBtn.onclick = () => {
+                G2A_LESSON_ORDER.filter(i => i.count > 0).forEach(item => state.selectedLessons.add(item.key));
+                syncSelectedLessonsToPairs();
+            };
+        }
+
+        if (clearAllLessonsBtn) {
+            clearAllLessonsBtn.onclick = () => {
+                state.selectedLessons.clear();
+                syncSelectedLessonsToPairs();
+            };
+        }
+
+        if (pickerBtn) {
+            pickerBtn.onclick = () => openBuiltInG2AModal();
+        }
+    }
+
+    function openBuiltInG2AModal() {
+        resetModalState();
+        modalTitle.innerText = "自由勾選：康軒國語四上圖卡";
+        modalSubtitle.innerText = `來源：內建 大家來找碴圖庫_四上（目前共 ${G2A_CARDS_DATA.length} 組／${G2A_CARDS_DATA.length * 2} 張）`;
+        selectionModal.classList.remove('hidden');
+
+        const files = [];
+        G2A_CARDS_DATA.forEach(c => {
+            const orig = c.fileA;
+            const diff = c.fileB;
+            files.push({ name: orig, url: buildG2ACardUrl(orig) });
+            files.push({ name: diff, url: buildG2ACardUrl(diff) });
+        });
+        state.fetchedFiles = files;
+        renderModalGrid();
+        modalLoading.classList.add('hidden');
+        modalContentArea.classList.remove('hidden');
+        modalFooter.classList.remove('hidden');
+    }
+
+    const state = {
+        allPairs: {}, 
+        currentSet: [], 
+        gridCards: [], 
+        targetIndex: -1, 
+        usedTargetIds: new Set(), 
+        stage: 'upload', 
+        round: 0,
+        maxRounds: 0,
+        fetchedFiles: [],
+        selectedFileNames: new Set(),
+        selectedLessons: new Set(),
+        desiredCardCount: 6
+    };
+
+    const uploadView = document.getElementById('upload-view');
+    const gameView = document.getElementById('game-view');
+    const resultView = document.getElementById('result-view');
+    const fileInput = document.getElementById('file-input');
+    const dropZone = document.getElementById('drop-zone');
+    const startBtn = document.getElementById('start-game-btn');
+    const cardGrid = document.getElementById('card-grid');
+    const memorizeBtn = document.getElementById('memorize-btn');
+    const startSearchBtn = document.getElementById('start-search-btn');
+    const nextBtn = document.getElementById('next-round-btn');
+    const instruction = document.getElementById('game-instruction');
+    const progressText = document.getElementById('progress-text');
+    const pairListContainer = document.getElementById('pair-list');
+    const errorListContainer = document.getElementById('error-list');
+    const statusSummary = document.getElementById('status-summary');
+    const reselectBtn = document.getElementById('reselect-btn');
+    const resetSelectionBtn = document.getElementById('reset-selection-btn');
+
+    const selectionModal = document.getElementById('selection-modal');
+    const modalTitle = document.getElementById('modal-title');
+    const modalSubtitle = document.getElementById('modal-subtitle');
+    const modalLoading = document.getElementById('modal-loading');
+    const modalContentArea = document.getElementById('modal-content-area');
+    const modalFooter = document.getElementById('modal-footer');
+    const modalGrid = document.getElementById('modal-grid');
+    
+    const closeModalBtn = document.getElementById('close-modal-btn');
+    const cancelModalBtn = document.getElementById('cancel-modal-btn');
+    const confirmModalBtn = document.getElementById('confirm-modal-btn');
+    const modalSelectedCount = document.getElementById('modal-selected-count');
+    const selectAllBtn = document.getElementById('modal-select-all-btn');
+    const deselectAllBtn = document.getElementById('modal-deselect-all-btn');
+
+    dropZone.onclick = () => fileInput.click();
+    fileInput.onchange = (e) => handleFiles(Array.from(e.target.files));
+
+    closeModalBtn.onclick = () => selectionModal.classList.add('hidden');
+    cancelModalBtn.onclick = () => selectionModal.classList.add('hidden');
+    
+    selectAllBtn.onclick = () => {
+        state.fetchedFiles.forEach(file => state.selectedFileNames.add(file.name));
+        updateModalUI();
+    };
+
+    deselectAllBtn.onclick = () => {
+        state.selectedFileNames.clear();
+        updateModalUI();
+    };
+
+    confirmModalBtn.onclick = (e) => {
+        e.preventDefault();
+        handleModalConfirm();
+    };
+
+    function resetModalState() {
+        state.fetchedFiles = [];
+        state.selectedFileNames.clear();
+        modalGrid.innerHTML = '';
+        modalSelectedCount.innerText = '0';
+        modalContentArea.classList.add('hidden');
+        modalFooter.classList.add('hidden');
+    }
+
+    function renderModalGrid() {
+        modalGrid.innerHTML = '';
+        state.fetchedFiles.forEach(file => {
+            const isSelected = state.selectedFileNames.has(file.name);
+            const div = document.createElement('div');
+            div.className = `gallery-item relative border-2 rounded-lg overflow-hidden cursor-pointer transition-all h-32 bg-gray-100 ${isSelected ? 'selected' : 'border-slate-200 hover:border-blue-300'}`;
+            div.onclick = () => toggleSelection(file.name);
+
+            div.innerHTML = `
+                <img src="${file.url}" 
+                     alt="${file.name}" 
+                     class="w-full h-full object-cover"
+                     loading="lazy"
+                     onerror="this.src='https://placehold.co/100?text=Error'">
+                <div class="absolute bottom-0 left-0 right-0 bg-black/60 text-white text-xs p-1 truncate text-center">
+                    ${file.name}
+                </div>
+            `;
+            modalGrid.appendChild(div);
+        });
+        updateModalUI();
+    }
+
+    function toggleSelection(name) {
+        if (state.selectedFileNames.has(name)) {
+            state.selectedFileNames.delete(name);
+        } else {
+            state.selectedFileNames.add(name);
+        }
+        updateModalUI();
+    }
+
+    function updateModalUI() {
+        modalSelectedCount.innerText = state.selectedFileNames.size;
+        const items = modalGrid.children;
+        for (let i = 0; i < items.length; i++) {
+            const item = items[i];
+            const name = state.fetchedFiles[i].name;
+            if (state.selectedFileNames.has(name)) {
+                item.classList.add('selected');
+                item.classList.remove('border-slate-200', 'hover:border-blue-300');
+            } else {
+                item.classList.remove('selected');
+                item.classList.add('border-slate-200', 'hover:border-blue-300');
+            }
+        }
+    }
+
+    // --- 優化後的確認選取邏輯 ---
+    function handleModalConfirm() {
+        try {
+            const selectedNames = Array.from(state.selectedFileNames);
+            if (selectedNames.length === 0) {
+                alert("請至少選擇圖片！");
+                return;
+            }
+
+            const selectedFiles = selectedNames.map(name => 
+                state.fetchedFiles.find(f => f.name === name)
+            ).filter(f => !!f);
+
+            const groups = {};
+            selectedFiles.forEach(file => {
+                const prefix = getPairKey(file.name);
+                if (!groups[prefix]) groups[prefix] = [];
+                groups[prefix].push(file);
+            });
+
+            const finalPairs = {};
+            const errors = [];
+            let pairCount = 0;
+
+            for (const [prefix, files] of Object.entries(groups)) {
+                if (files.length % 2 !== 0) {
+                    errors.push(`「${prefix}」開頭的檔案數量為 ${files.length} 張 (必須是偶數/成對)`);
+                } else {
+                    files.sort((a, b) => a.name.localeCompare(b.name));
+                    for (let i = 0; i < files.length; i += 2) {
+                        const pairKey = files.length === 2 ? prefix : `${prefix}-${(i/2)+1}`;
+                        finalPairs[pairKey] = [files[i].url, files[i+1].url];
+                        pairCount++;
+                    }
+                }
+            }
+
+            if (errors.length > 0) {
+                alert(`選取問題：\n\n${errors.join('\n')}\n\n請補齊配對 (每組需為偶數張)。`);
+                return;
+            }
+
+            if (pairCount < 1) {
+                alert("最少需要 1 組配對 (2 張) 才能開始。");
+                return;
+            }
+
+            state.selectedLessons.clear();
+            updateLessonPillsUI();
+            state.allPairs = finalPairs;
+            updateFileStatusUI(finalPairs, [], pairCount);
+            selectionModal.classList.add('hidden');
+
+        } catch (err) {
+            console.error(err);
+            alert("系統錯誤: " + err.message);
+        }
+    }
+
+    startBtn.onclick = () => {
+        if (Object.keys(state.allPairs).length < 1) return;
+        initGame();
+        showView('game');
+    };
+
+    memorizeBtn.onclick = () => startHiding();
+    startSearchBtn.onclick = () => startSearching();
+    nextBtn.onclick = () => setupRound();
+    reselectBtn.onclick = () => showView('upload');
+    resetSelectionBtn.onclick = resetUploadState;
+    initG2ALessonPills();
+    initCardCountOptions();
+
+    function initCardCountOptions() {
+        const wrap = document.getElementById('card-count-options');
+        if (!wrap) return;
+        wrap.innerHTML = '';
+        for (let n = 3; n <= 12; n++) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.count = String(n);
+            btn.textContent = String(n);
+            btn.setAttribute('aria-pressed', n === state.desiredCardCount ? 'true' : 'false');
+            btn.className = 'card-count-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer';
+            btn.onclick = () => {
+                state.desiredCardCount = n;
+                updateCardCountOptionsUI();
+                refreshStatusSummaryText();
+            };
+            wrap.appendChild(btn);
+        }
+        updateCardCountOptionsUI();
+    }
+
+    function updateCardCountOptionsUI() {
+        const wrap = document.getElementById('card-count-options');
+        if (!wrap) return;
+        wrap.querySelectorAll('.card-count-btn').forEach(btn => {
+            const isActive = Number(btn.dataset.count) === state.desiredCardCount;
+            btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+            if (isActive) {
+                btn.classList.remove('bg-white', 'text-indigo-700', 'border-indigo-300', 'hover:bg-indigo-100');
+                btn.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600', 'shadow-sm');
+            } else {
+                btn.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600', 'shadow-sm');
+                btn.classList.add('bg-white', 'text-indigo-700', 'border-indigo-300', 'hover:bg-indigo-100');
+            }
+        });
+    }
+
+    function refreshStatusSummaryText() {
+        const count = Object.keys(state.allPairs).length;
+        if (count >= 1) {
+            const actual = Math.min(count, state.desiredCardCount);
+            if (count < state.desiredCardCount) {
+                statusSummary.innerText = `目前已準備好 ${count} 組配對！因所選組數少於 ${state.desiredCardCount} 張，每回合將呈現 ${actual} 張卡片（共 ${actual} 回合）。`;
+            } else {
+                statusSummary.innerText = `目前已準備好 ${count} 組配對！每回合將呈現 ${actual} 張卡片（共 ${actual} 回合）。`;
+            }
+            statusSummary.className = "text-green-600 font-bold mb-2";
+            startBtn.disabled = false;
+        } else {
+            statusSummary.innerText = `目前僅有 ${count} 組配對，還差 ${1 - count} 組才能開始。`;
+            statusSummary.className = "text-amber-600 font-bold mb-2";
+            startBtn.disabled = true;
+        }
+    }
+
+    function resetUploadState() {
+        state.allPairs = {};
+        state.selectedLessons.clear();
+        updateLessonPillsUI();
+        pairListContainer.innerHTML = '';
+        errorListContainer.innerHTML = '';
+        statusSummary.innerText = '';
+        fileInput.value = '';
+        document.getElementById('file-status').classList.add('hidden');
+        resetSelectionBtn.classList.add('hidden'); 
+    }
+
+    function handleFiles(files) {
+        const imageFiles = files.filter(file => file.type.startsWith('image/'));
+        if (imageFiles.length === 0 && files.length > 0) {
+            alert("沒有選取到圖片檔案。");
+            return;
+        }
+        
+        state.selectedLessons.clear();
+        updateLessonPillsUI();
+        const tempMap = {};
+        imageFiles.forEach(file => {
+            const fileName = file.name;
+            const baseName = getPairKey(fileName);
+            if (!tempMap[baseName]) tempMap[baseName] = [];
+            tempMap[baseName].push(URL.createObjectURL(file));
+        });
+
+        processPairs(tempMap);
+    }
+
+    function processPairs(tempMap) {
+        const validPairs = {};
+        const singles = [];
+        let pairCount = 0;
+
+        for (const word in tempMap) {
+            if (tempMap[word].length >= 2) {
+                validPairs[word] = [tempMap[word][0], tempMap[word][1]];
+                pairCount++;
+            } else {
+                singles.push(word);
+            }
+        }
+
+        state.allPairs = validPairs;
+        updateFileStatusUI(validPairs, singles, pairCount);
+    }
+
+    function updateFileStatusUI(pairs, singles, count) {
+        pairListContainer.innerHTML = '';
+        errorListContainer.innerHTML = '';
+        document.getElementById('file-status').classList.remove('hidden');
+        resetSelectionBtn.classList.remove('hidden'); 
+
+        for (const word in pairs) {
+            const item = document.createElement('div');
+            item.innerHTML = `✅ ${word}... (2張)`;
+            pairListContainer.appendChild(item);
+        }
+
+        if (singles.length > 0) {
+            errorListContainer.innerText = `注意：以下開頭的檔案只有 1 張，無法成對：${singles.join(', ')}`;
+        }
+
+        refreshStatusSummaryText();
+    }
+
+    function showView(viewName) {
+        uploadView.classList.add('hidden');
+        gameView.classList.add('hidden');
+        resultView.classList.add('hidden');
+        if (viewName === 'upload') uploadView.classList.remove('hidden');
+        if (viewName === 'game') gameView.classList.remove('hidden');
+        if (viewName === 'result') resultView.classList.remove('hidden');
+    }
+
+    function initGame() {
+        const keys = Object.keys(state.allPairs);
+        const shuffled = keys.sort(() => 0.5 - Math.random());
+        const cardCount = Math.min(keys.length, state.desiredCardCount); 
+        state.currentSet = shuffled.slice(0, cardCount);
+        state.maxRounds = cardCount;
+        state.usedTargetIds.clear();
+        state.round = 0;
+        cardGrid.className = "flex flex-wrap justify-center content-center gap-4 min-h-[400px]";
+        setupRound();
+    }
+
+    function getLayoutClass(count) {
+        if (count <= 3) {
+            return "w-[30%] h-72";
+        } else if (count === 4) {
+            return "w-[22%] h-72";
+        } else if (count === 5 || count === 6) {
+            return "w-[30%] h-64";
+        } else if (count === 7 || count === 8) {
+            return "w-[22%] h-64";
+        } else if (count === 9) {
+            return "w-[30%] h-60";
+        } else {
+            return "w-[22%] h-56";
+        }
+    }
+
+    function setupRound() {
+        state.round++;
+        state.stage = 'memorizing';
+        instruction.innerText = "請記住這些卡片...";
+        progressText.innerText = `${state.round} / ${state.maxRounds}`;
+        
+        memorizeBtn.classList.remove('hidden');
+        startSearchBtn.classList.add('hidden');
+        nextBtn.classList.add('hidden');
+
+        const displayOrder = [...state.currentSet].sort(() => 0.5 - Math.random());
+        
+        state.gridCards = displayOrder.map(word => ({
+            word: word,
+            currentUrl: state.allPairs[word][0], 
+            version: 0 
+        }));
+
+        renderGrid(false);
+    }
+
+    function renderGrid(isFlipped) {
+        cardGrid.innerHTML = '';
+        const layoutClass = getLayoutClass(state.maxRounds);
+
+        state.gridCards.forEach((card, index) => {
+            const container = document.createElement('div');
+            container.className = `card-container relative cursor-pointer ${layoutClass} ${isFlipped ? 'card-flipped' : ''}`;
+            container.onclick = () => handleCardClick(index);
+
+            const cardInner = document.createElement('div');
+            cardInner.className = 'card-inner w-full h-full shadow-lg rounded-xl';
+
+            const cardFront = document.createElement('div');
+            cardFront.className = 'card-front bg-white p-2 border border-slate-200 relative';
+            
+            const img = document.createElement('img');
+            img.src = card.currentUrl;
+            img.className = 'w-full h-full object-contain rounded-lg transition-opacity duration-300';
+            img.alt = card.word;
+            
+            const fallback = document.createElement('div');
+            fallback.className = 'hidden absolute inset-0 flex flex-col items-center justify-center text-slate-400 font-bold bg-slate-50 rounded-lg p-2 text-center';
+            fallback.innerHTML = `<span class="text-4xl mb-2">🖼️</span><span>${card.word}</span>`;
+
+            img.onerror = () => {
+                img.style.display = 'none';
+                fallback.classList.remove('hidden');
+            };
+
+            cardFront.appendChild(img);
+            cardFront.appendChild(fallback);
+
+            const cardBack = document.createElement('div');
+            cardBack.className = 'card-back border-4 border-white';
+            cardBack.innerHTML = '<span class="text-4xl">?</span>';
+
+            cardInner.appendChild(cardFront);
+            cardInner.appendChild(cardBack);
+            container.appendChild(cardInner);
+
+            const feedback = document.createElement('div');
+            feedback.id = `feedback-${index}`;
+            feedback.className = 'result-overlay opacity-0 transition-opacity';
+            
+            container.appendChild(feedback);
+            cardGrid.appendChild(container);
+        });
+    }
+
+    function startHiding() {
+        state.stage = 'hidden';
+        instruction.innerText = "正在變換中...";
+        memorizeBtn.classList.add('hidden');
+        
+        const containers = document.querySelectorAll('.card-container');
+        containers.forEach(c => c.classList.add('card-flipped'));
+
+        const availableIndices = [];
+        state.gridCards.forEach((card, idx) => {
+            if (!state.usedTargetIds.has(card.word)) {
+                availableIndices.push(idx);
+            }
+        });
+
+        const targetIdx = availableIndices[Math.floor(Math.random() * availableIndices.length)];
+        state.targetIndex = targetIdx;
+        state.usedTargetIds.add(state.gridCards[targetIdx].word);
+
+        setTimeout(() => {
+            const targetCard = state.gridCards[targetIdx];
+            targetCard.version = 1;
+            targetCard.currentUrl = state.allPairs[targetCard.word][1];
+            
+            const container = containers[targetIdx];
+            const img = container.querySelector('img');
+            const fallback = container.querySelector('.card-front > div'); 
+            
+            img.style.display = 'block';
+            fallback.classList.add('hidden');
+            img.src = targetCard.currentUrl;
+
+            instruction.innerText = "變換完成！";
+            startSearchBtn.classList.remove('hidden');
+        }, 800);
+    }
+
+    function startSearching() {
+        state.stage = 'searching';
+        instruction.innerText = "哪一張卡片被換過了？";
+        startSearchBtn.classList.add('hidden');
+
+        const containers = document.querySelectorAll('.card-container');
+        containers.forEach(c => c.classList.remove('card-flipped'));
+    }
+
+    function handleCardClick(index) {
+        if (state.stage !== 'searching') return;
+
+        const feedback = document.getElementById(`feedback-${index}`);
+        feedback.classList.remove('opacity-0');
+
+        if (index === state.targetIndex) {
+            feedback.innerHTML = `
+                <svg viewBox="0 0 100 100" class="w-32 h-32 text-green-500 fill-current">
+                    <circle cx="50" cy="50" r="40" stroke="currentColor" stroke-width="8" fill="none" />
+                </svg>
+            `;
+            instruction.innerText = "答對了！太厲害了！";
+            state.stage = 'result';
+            
+            // --- 核心修改：顯示「上一張」對照卡 ---
+            const card = state.gridCards[index];
+            const pair = state.allPairs[card.word];
+            // 找出變身前的圖片 (與目前顯示的圖片不同的那張)
+            const prevUrl = pair.find(u => u !== card.currentUrl);
+
+            // 建立浮動視窗
+            const compareDiv = document.createElement('div');
+            // 設定樣式：絕對定位、浮動在上方、帶有動畫
+            compareDiv.className = 'compare-popup absolute z-50 w-32 h-32 bg-white border-4 border-amber-400 rounded-xl shadow-2xl flex flex-col items-center justify-center overflow-hidden';
+            // 位置設定：稍微偏移，製造浮動感
+            compareDiv.style.top = '-20%';
+            compareDiv.style.right = '-20%';
+            
+            compareDiv.innerHTML = `
+                <div class="w-full bg-amber-400 text-white text-xs font-bold text-center py-1">變身前</div>
+                <div class="flex-1 w-full h-full p-1 bg-white">
+                    <img src="${prevUrl}" class="w-full h-full object-contain">
+                </div>
+            `;
+            
+            // 加到該卡片的容器中 (因為容器有 perspective，通常不會切掉 absolute 元素)
+            const container = document.querySelectorAll('.card-container')[index];
+            // 提高被點擊卡片的層級，確保浮動視窗蓋過隔壁卡片
+            container.style.zIndex = '50'; 
+            container.appendChild(compareDiv);
+
+            setTimeout(() => {
+                if (state.usedTargetIds.size >= state.maxRounds) {
+                    showView('result');
+                } else {
+                    nextBtn.classList.remove('hidden');
+                }
+            }, 1500); // 稍微延長時間讓玩家看清楚對照
+        } else {
+            feedback.innerHTML = `
+                <svg viewBox="0 0 100 100" class="w-32 h-32 text-red-500">
+                    <line x1="20" y1="20" x2="80" y2="80" stroke="currentColor" stroke-width="12" stroke-linecap="round" />
+                    <line x1="80" y1="20" x2="20" y2="80" stroke="currentColor" stroke-width="12" stroke-linecap="round" />
+                </svg>
+            `;
+            instruction.innerText = "答錯囉，再仔細看看！";
+        }
+    }
+</script>
+</body>
+</html>
