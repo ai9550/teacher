@@ -39,7 +39,7 @@
       <div class="field full"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input id="hostPlays" type="checkbox" checked style="width:22px;min-height:22px;height:22px;accent-color:#ffcf58">建立房間時，房主也加入遊戲（取消勾選＝房主只開房觀戰，6 個坦克位置都留給學生）</label></div>
       <div class="field full"><label for="roomCode">房間碼（加入遊戲時輸入）</label><input id="roomCode" maxlength="4" minlength="4" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="例如：ABCD" style="text-transform:uppercase;letter-spacing:4px;text-align:center;font-weight:900"></div>
     </div>
-    <div class="actions"><button id="createBtn" class="pixel-btn primary">建立新房間</button><button id="joinBtn" class="pixel-btn">加入房間</button><button id="homeBtn" class="pixel-btn">回教學首頁</button></div>
+    <div class="actions"><button id="createBtn" class="pixel-btn primary">建立新房間</button><button id="joinBtn" class="pixel-btn">加入房間</button></div>
     <div id="status" role="status">正在連線至 Firebase…</div>
     <div id="roomPanel" class="room-panel">
       <div style="text-align:center;color:#d9e0c5">分享房間碼，邀請其他玩家加入</div><div id="roomCodeDisplay" class="room-code">------</div><img id="lobbyQr" class="lobby-qr" alt="掃描加入房間"><div style="text-align:center;color:#aebaa3;font-size:12px;margin-bottom:10px">用平板掃描 QR code 也能加入，遊戲開始後仍可隨時加入</div>
@@ -733,7 +733,6 @@ $("replayBtn").addEventListener("click",async()=>{
 });
 $("answerBtn").addEventListener("click",submitAnswer);
 $("answerInput").addEventListener("keydown",e=>{if(e.key==="Enter")submitAnswer();});
-$("homeBtn").addEventListener("click",()=>location.href="index.html");
 $("exitBtn").addEventListener("click",leaveRoom);
 $("returnBtn").addEventListener("click",()=>{$("endModal").style.display="none";detachRoomListeners();$("game").style.display="none";$("lobby").style.display="grid";$("roomPanel").style.display="none";$("createBtn").disabled=$("joinBtn").disabled=false;roomId="";mySeat=-1;isHost=false;world=null;});
 
