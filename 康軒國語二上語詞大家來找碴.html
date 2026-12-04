@@ -165,17 +165,31 @@
             </div>
         </div>
 
-        <!-- 每回合呈現卡片張數設定 -->
-        <div class="mb-5 p-4 bg-indigo-50 border-2 border-indigo-200 rounded-xl flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div class="flex items-center gap-2">
-                <span class="text-lg">🃏</span>
-                <div>
-                    <h2 class="text-sm font-bold text-indigo-900">一次呈現卡片張數（3～12 張）</h2>
-                    <p class="text-xs text-indigo-600">選擇每回合同時出現幾張圖卡（若所選語詞少於設定張數，則以實際組數呈現）</p>
+        <!-- 每題卡片張數與題目數量設定 -->
+        <div class="mb-5 grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <div class="p-4 bg-indigo-50 border-2 border-indigo-200 rounded-xl flex flex-col justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">🃏</span>
+                    <div>
+                        <h2 class="text-sm font-bold text-indigo-900">一次呈現卡片張數（3～12 張）</h2>
+                        <p class="text-xs text-indigo-600">每題都會重新隨機更換不同的圖卡（若所選語詞不足則以實際組數呈現）</p>
+                    </div>
+                </div>
+                <div id="card-count-options" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5" role="group" aria-label="選擇一次呈現卡片張數">
+                    <!-- 動態產生 3～12 按鈕 -->
                 </div>
             </div>
-            <div id="card-count-options" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5" role="group" aria-label="選擇一次呈現卡片張數">
-                <!-- 動態產生 3～12 按鈕 -->
+            <div class="p-4 bg-emerald-50 border-2 border-emerald-200 rounded-xl flex flex-col justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-lg">🎯</span>
+                    <div>
+                        <h2 class="text-sm font-bold text-emerald-900">遊戲題目數量（1～10 題）</h2>
+                        <p class="text-xs text-emerald-700">選擇本次挑戰要進行幾題，每題都會換上全新隨機卡片</p>
+                    </div>
+                </div>
+                <div id="question-count-options" class="grid grid-cols-5 sm:grid-cols-10 gap-1.5" role="group" aria-label="選擇遊戲題目數量">
+                    <!-- 動態產生 1～10 按鈕 -->
+                </div>
             </div>
         </div>
 
@@ -1337,7 +1351,11 @@
         fetchedFiles: [],
         selectedFileNames: new Set(),
         selectedLessons: new Set(),
-        desiredCardCount: 6
+        desiredCardCount: 6,
+        desiredQuestionCount: 5,
+        cardCountPerRound: 6,
+        cardDeck: [],
+        lastRoundWords: new Set()
     };
 
     const uploadView = document.getElementById('upload-view');
@@ -1523,6 +1541,7 @@
     resetSelectionBtn.onclick = resetUploadState;
     initG2ALessonPills();
     initCardCountOptions();
+    initQuestionCountOptions();
 
     function initCardCountOptions() {
         const wrap = document.getElementById('card-count-options');
@@ -1561,14 +1580,52 @@
         });
     }
 
+    function initQuestionCountOptions() {
+        const wrap = document.getElementById('question-count-options');
+        if (!wrap) return;
+        wrap.innerHTML = '';
+        for (let n = 1; n <= 10; n++) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.dataset.qcount = String(n);
+            btn.textContent = String(n);
+            btn.setAttribute('aria-pressed', n === state.desiredQuestionCount ? 'true' : 'false');
+            btn.className = 'question-count-btn px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-colors cursor-pointer';
+            btn.onclick = () => {
+                state.desiredQuestionCount = n;
+                updateQuestionCountOptionsUI();
+                refreshStatusSummaryText();
+            };
+            wrap.appendChild(btn);
+        }
+        updateQuestionCountOptionsUI();
+    }
+
+    function updateQuestionCountOptionsUI() {
+        const wrap = document.getElementById('question-count-options');
+        if (!wrap) return;
+        wrap.querySelectorAll('.question-count-btn').forEach(btn => {
+            const isActive = Number(btn.dataset.qcount) === state.desiredQuestionCount;
+            btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+            if (isActive) {
+                btn.classList.remove('bg-white', 'text-emerald-700', 'border-emerald-300', 'hover:bg-emerald-100');
+                btn.classList.add('bg-emerald-600', 'text-white', 'border-emerald-600', 'shadow-sm');
+            } else {
+                btn.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-600', 'shadow-sm');
+                btn.classList.add('bg-white', 'text-emerald-700', 'border-emerald-300', 'hover:bg-emerald-100');
+            }
+        });
+    }
+
     function refreshStatusSummaryText() {
         const count = Object.keys(state.allPairs).length;
         if (count >= 1) {
             const actual = Math.min(count, state.desiredCardCount);
+            const qTotal = state.desiredQuestionCount;
             if (count < state.desiredCardCount) {
-                statusSummary.innerText = `目前已準備好 ${count} 組配對！因所選組數少於 ${state.desiredCardCount} 張，每回合將呈現 ${actual} 張卡片（共 ${actual} 回合）。`;
+                statusSummary.innerText = `目前已準備好 ${count} 組配對！因所選組數少於 ${state.desiredCardCount} 張，每題呈現 ${actual} 張卡片，共 ${qTotal} 題（每題隨機更換卡片）。`;
             } else {
-                statusSummary.innerText = `目前已準備好 ${count} 組配對！每回合將呈現 ${actual} 張卡片（共 ${actual} 回合）。`;
+                statusSummary.innerText = `目前已準備好 ${count} 組配對！每題呈現 ${actual} 張卡片，共 ${qTotal} 題（每題自動更換不同卡片）。`;
             }
             statusSummary.className = "text-green-600 font-bold mb-2";
             startBtn.disabled = false;
@@ -1657,12 +1714,52 @@
         if (viewName === 'result') resultView.classList.remove('hidden');
     }
 
+    function shuffleArray(arr) {
+        const copy = [...arr];
+        for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+    }
+
+    function drawFreshRoundCards(count) {
+        const allKeys = Object.keys(state.allPairs);
+        const picked = [];
+        const pickedSet = new Set();
+
+        while (picked.length < count && state.cardDeck.length > 0) {
+            const w = state.cardDeck.pop();
+            if (!pickedSet.has(w)) {
+                picked.push(w);
+                pickedSet.add(w);
+            }
+        }
+
+        if (picked.length < count) {
+            const notInLast = shuffleArray(allKeys.filter(w => !pickedSet.has(w) && !state.lastRoundWords.has(w)));
+            const inLast = shuffleArray(allKeys.filter(w => !pickedSet.has(w) && state.lastRoundWords.has(w)));
+            // Pop from end, so put higher-priority (notInLast) at the end
+            state.cardDeck = [...inLast, ...notInLast];
+            while (picked.length < count && state.cardDeck.length > 0) {
+                const w = state.cardDeck.pop();
+                if (!pickedSet.has(w)) {
+                    picked.push(w);
+                    pickedSet.add(w);
+                }
+            }
+        }
+
+        state.lastRoundWords = new Set(picked);
+        return shuffleArray(picked);
+    }
+
     function initGame() {
         const keys = Object.keys(state.allPairs);
-        const shuffled = keys.sort(() => 0.5 - Math.random());
-        const cardCount = Math.min(keys.length, state.desiredCardCount); 
-        state.currentSet = shuffled.slice(0, cardCount);
-        state.maxRounds = cardCount;
+        state.cardCountPerRound = Math.min(keys.length, state.desiredCardCount);
+        state.maxRounds = state.desiredQuestionCount;
+        state.cardDeck = shuffleArray(keys);
+        state.lastRoundWords = new Set();
         state.usedTargetIds.clear();
         state.round = 0;
         cardGrid.className = "flex flex-wrap justify-center content-center gap-4 min-h-[400px]";
@@ -1695,7 +1792,8 @@
         startSearchBtn.classList.add('hidden');
         nextBtn.classList.add('hidden');
 
-        const displayOrder = [...state.currentSet].sort(() => 0.5 - Math.random());
+        const displayOrder = drawFreshRoundCards(state.cardCountPerRound);
+        state.currentSet = displayOrder;
         
         state.gridCards = displayOrder.map(word => ({
             word: word,
@@ -1708,7 +1806,7 @@
 
     function renderGrid(isFlipped) {
         cardGrid.innerHTML = '';
-        const layoutClass = getLayoutClass(state.maxRounds);
+        const layoutClass = getLayoutClass(state.gridCards.length);
 
         state.gridCards.forEach((card, index) => {
             const container = document.createElement('div');
@@ -1763,12 +1861,15 @@
         const containers = document.querySelectorAll('.card-container');
         containers.forEach(c => c.classList.add('card-flipped'));
 
-        const availableIndices = [];
+        let availableIndices = [];
         state.gridCards.forEach((card, idx) => {
             if (!state.usedTargetIds.has(card.word)) {
                 availableIndices.push(idx);
             }
         });
+        if (availableIndices.length === 0) {
+            availableIndices = state.gridCards.map((_, idx) => idx);
+        }
 
         const targetIdx = availableIndices[Math.floor(Math.random() * availableIndices.length)];
         state.targetIndex = targetIdx;
@@ -1844,7 +1945,7 @@
             container.appendChild(compareDiv);
 
             setTimeout(() => {
-                if (state.usedTargetIds.size >= state.maxRounds) {
+                if (state.round >= state.maxRounds) {
                     showView('result');
                 } else {
                     nextBtn.classList.remove('hidden');
