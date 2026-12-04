@@ -22,6 +22,9 @@ service cloud.firestore {
     match /snake_food/{document} {
       allow read, write: if true;
     }
+    match /fps_rooms/{document} {
+      allow read, write: if true;
+    }
     match /fps_players/{document} {
       allow read, write: if true;
     }

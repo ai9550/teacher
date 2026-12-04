@@ -286,11 +286,30 @@
   .score-table td.rank { font-family: 'Orbitron', sans-serif; font-weight: 900; }
   #roundTimer { display: none; position: fixed; top: 62px; left: 50%; transform: translateX(-50%); z-index: 6; font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 20px; color: #fff; background: rgba(8,10,20,0.6); border: 1px solid rgba(120,200,255,0.35); border-radius: 999px; padding: 5px 18px; pointer-events: none; }
   #roundTimer.urgent { color: #ff6b8a; border-color: #ff6b8a; }
-  .lobby-qr { display: block; width: 150px; height: 150px; margin: 6px auto 4px; background: #fff; border-radius: 10px; image-rendering: pixelated; }
-  #joinPanel { display: none; position: fixed; top: 20px; right: 20px; z-index: 7; width: 180px; padding: 10px; text-align: center; background: rgba(8,10,20,0.85); border: 1px solid rgba(255,216,74,0.7); border-radius: 14px; color: #fff1b9; pointer-events: none; }
-  #joinPanel .join-title { font-size: 13px; }
-  #joinPanel img { display: block; width: 160px; height: 160px; margin: 6px auto; background: #fff; border-radius: 8px; image-rendering: pixelated; }
-  #joinPanel .join-code { font-family: 'Orbitron', sans-serif; font-size: 28px; font-weight: 900; letter-spacing: 6px; color: #4cf; }
+  .lobby-qr { display: block; width: 150px; height: 150px; margin: 6px auto 4px; background: #fff; border-radius: 10px; image-rendering: pixelated; cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease; }
+  .lobby-qr:hover { transform: scale(1.04); box-shadow: 0 0 0 3px #ffd84a; }
+  #minimapWrap.with-qr { right: 204px; }
+  #topQrPanel { position: fixed; top: 16px; right: 16px; z-index: 15; width: 146px; padding: 10px; text-align: center; background: rgba(12,16,28,0.88); border: 1.5px solid rgba(120,200,255,0.55); border-radius: 14px; color: #cef; cursor: pointer; box-shadow: 0 10px 28px rgba(0,0,0,0.45); transition: transform 0.15s ease, box-shadow 0.15s ease; touch-action: manipulation; }
+  #topQrPanel:hover, #joinPanel:hover { transform: scale(1.03); box-shadow: 0 12px 32px rgba(0,0,0,0.55), 0 0 0 2px #ffd84a; }
+  #topQrPanel .qr-title { font-size: 12px; font-weight: 700; color: #ffd84a; }
+  #topQrPanel img { display: block; width: 122px; height: 122px; margin: 6px auto 4px; background: #fff; border-radius: 8px; image-rendering: pixelated; }
+  #topQrPanel .qr-hint, #joinPanel .qr-hint { font-size: 11px; color: #9ec5e6; }
+  #joinPanel { display: none; position: fixed; top: 20px; right: 20px; z-index: 26; width: 172px; padding: 10px; text-align: center; background: rgba(8,10,20,0.9); border: 1.5px solid rgba(255,216,74,0.75); border-radius: 14px; color: #fff1b9; pointer-events: auto; cursor: pointer; box-shadow: 0 10px 28px rgba(0,0,0,0.5); transition: transform 0.15s ease, box-shadow 0.15s ease; touch-action: manipulation; }
+  #joinPanel .join-title { font-size: 13px; font-weight: 700; }
+  #joinPanel img { display: block; width: 148px; height: 148px; margin: 6px auto 4px; background: #fff; border-radius: 8px; image-rendering: pixelated; }
+  #joinPanel .join-code { font-family: 'Orbitron', sans-serif; font-size: 26px; font-weight: 900; letter-spacing: 5px; color: #4cf; line-height: 1.1; }
+  #qrZoomModal { display: none; position: fixed; inset: 0; z-index: 40; align-items: center; justify-content: center; background: rgba(5,8,18,0.88); backdrop-filter: blur(8px); padding: 16px; }
+  #qrZoomModal .overlay-card { width: min(480px, 100%); }
+  #qrZoomModal .qr-zoom-box { background: #fff; border-radius: 16px; padding: 16px; display: inline-block; margin: 10px auto 12px; box-shadow: 0 12px 36px rgba(0,0,0,0.45); }
+  #qrZoomModal img { display: block; width: min(68vmin, 360px); height: min(68vmin, 360px); image-rendering: pixelated; }
+  @media (max-width: 780px) {
+    #topQrPanel { width: 108px; padding: 7px; top: 10px; right: 10px; }
+    #topQrPanel img { width: 90px; height: 90px; }
+    #joinPanel { width: 132px; padding: 8px; top: 10px; right: 10px; }
+    #joinPanel img { width: 112px; height: 112px; }
+    #joinPanel .join-code { font-size: 20px; letter-spacing: 3px; }
+    #minimapWrap.with-qr { right: 150px; }
+  }
   #spectatorBanner { display: none; position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); z-index: 6; background: rgba(8,10,20,0.7); border: 1px solid #ffd84a; color: #fff1b9; border-radius: 999px; padding: 8px 20px; font-size: 14px; pointer-events: none; }
 </style>
   <style>
@@ -310,6 +329,11 @@
 
 <!-- 選單 -->
 <div id="menu">
+  <div id="topQrPanel" role="button" tabindex="0" title="點擊放大 QR Code">
+    <div class="qr-title">掃描開啟遊戲</div>
+    <img id="menuQr" alt="開啟遊戲 QR code">
+    <div class="qr-hint">點擊放大 QR Code</div>
+  </div>
   <div class="menu-card">
     <h1>多人數學射擊</h1>
     <div class="subtitle">M A T H · B L A S T E R · A R E N A</div>
@@ -382,8 +406,8 @@
     <h2>等待開始</h2>
     <div class="lobby-note">把房間碼告訴同學</div>
     <div class="big-code" id="lobbyCode">----</div>
-    <img id="lobbyQr" class="lobby-qr" alt="掃描加入房間">
-    <div class="lobby-note">用平板掃描 QR code 也能加入，遊戲開始後仍可隨時加入</div>
+    <img id="lobbyQr" class="lobby-qr" alt="掃描加入房間" title="點擊放大 QR Code" role="button" tabindex="0">
+    <div class="lobby-note">用平板掃描 QR code 也能加入（點擊 QR code 可放大），遊戲開始後仍可隨時加入</div>
     <div class="lobby-note" id="lobbyInfo"></div>
     <div class="lobby-list" id="lobbyList"></div>
     <div class="lobby-actions"><button class="room-btn" id="startRoundBtn">開始遊戲</button><button class="room-btn alt" id="leaveLobbyBtn">離開房間</button></div>
@@ -406,10 +430,21 @@
 
 <div id="roundTimer">05:00</div>
 <div id="spectatorBanner">👀 房主觀戰中・鏡頭環繞整個戰場</div>
-<div id="joinPanel">
+<div id="joinPanel" role="button" tabindex="0" title="點擊放大 QR Code">
   <div class="join-title">掃描加入遊戲</div>
   <img id="joinQr" alt="加入房間 QR code">
   <div class="join-code" id="joinCode">----</div>
+  <div class="qr-hint">點擊放大 QR Code</div>
+</div>
+
+<div id="qrZoomModal">
+  <div class="overlay-card" role="dialog" aria-modal="true" aria-labelledby="qrZoomTitle">
+    <h2 id="qrZoomTitle">掃描 QR Code 加入遊戲</h2>
+    <div class="big-code" id="qrZoomCode" style="display:none;">----</div>
+    <div class="qr-zoom-box"><img id="qrZoomImg" alt="放大後的 QR code"></div>
+    <div class="lobby-note" id="qrZoomNote">請學生用平板相機掃描加入</div>
+    <div class="lobby-actions"><button class="room-btn" id="qrZoomCloseBtn">關閉</button></div>
+  </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
@@ -1933,7 +1968,9 @@ window.respawnPlayer = async function respawnPlayer() {
 
 // ============== 房間系統（最多 6 人、限時一局、時間到結算）==============
 const MAX_PLAYERS = 6;
-const ROOMS = 'fps_rooms', PLAYERS = 'fps_players';
+const PLAYERS = 'fps_players';
+// Firestore 規則開放 fps_zombies 與 fps_players；房間文件以 room_{code} 存於 fps_zombies，避免與殭屍狀態 {code} 重疊
+const roomDoc = code => doc(db, 'fps_zombies', 'room_' + code);
 const $id = id => document.getElementById(id);
 let roomCode = '', roomRef = null, isRoomHost = false, roomData = null;
 let roomPlayers = [];            // [{id, ...data}]，依加入順序
@@ -1952,25 +1989,58 @@ async function measureOffset(ref, field) {
 }
 
 // 加入連結帶房間碼，掃描 QR code 後自動填好
-function joinUrl(code) {
+function baseGameUrl() {
   const url = new URL(location.href);
   url.search = ''; url.hash = '';
-  url.searchParams.set('room', code);
   return url.toString();
 }
-function showJoinQr(code) {
-  let src = '';
+function joinUrl(code) {
+  const url = new URL(baseGameUrl());
+  if (code) url.searchParams.set('room', code);
+  return url.toString();
+}
+function makeQrDataUrl(url, cellSize = 6) {
   try {
+    if (!window.qrcode || !url) return '';
     const qr = window.qrcode(0, 'M');
-    qr.addData(joinUrl(code));
+    qr.addData(url);
     qr.make();
-    src = qr.createDataURL(6, 2);
-  } catch (err) { console.warn('QR code', err); }
+    return qr.createDataURL(cellSize, 2);
+  } catch (err) { console.warn('QR code', err); return ''; }
+}
+function showJoinQr(code) {
+  const src = makeQrDataUrl(joinUrl(code), 6);
   for (const id of ['lobbyQr', 'joinQr']) { $id(id).src = src; $id(id).style.display = src ? '' : 'none'; }
   $id('joinCode').textContent = code;
 }
+function openQrZoom(useRoom) {
+  const code = useRoom ? roomCode : '';
+  const url = code ? joinUrl(code) : baseGameUrl();
+  const src = makeQrDataUrl(url, 12);
+  if (!src) return;
+  $id('qrZoomTitle').textContent = code ? '掃描 QR Code 加入房間' : '掃描 QR Code 開啟遊戲';
+  $id('qrZoomCode').textContent = code || '----';
+  $id('qrZoomCode').style.display = code ? '' : 'none';
+  $id('qrZoomImg').src = src;
+  $id('qrZoomNote').textContent = code ? '請學生用平板相機掃描加入，或輸入上方房間碼' : '請學生用平板相機掃描開啟遊戲網頁';
+  $id('qrZoomModal').style.display = 'flex';
+}
+function closeQrZoom() {
+  $id('qrZoomModal').style.display = 'none';
+}
+function updateJoinPanelVisibility() {
+  const show = isRoomHost && !!roomCode && ($id('lobby').style.display === 'flex' || roundActive);
+  $id('joinPanel').style.display = show ? 'block' : 'none';
+  $id('minimapWrap').classList.toggle('with-qr', show && $id('minimapWrap').style.display !== 'none');
+}
 {
   const fromLink = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
+  const menuQrSrc = makeQrDataUrl(baseGameUrl(), 6);
+  if (menuQrSrc && !/^[A-Z]{4}$/.test(fromLink)) {
+    $id('menuQr').src = menuQrSrc;
+  } else {
+    $id('topQrPanel').style.display = 'none';
+  }
   if (/^[A-Z]{4}$/.test(fromLink)) {
     $id('roomCodeInput').value = fromLink;
     roomMsg(`已帶入房間碼 ${fromLink}，輸入名字後按「加入房間」`);
@@ -1986,6 +2056,7 @@ function setRoomButtons(disabled) { $id('createRoomBtn').disabled = $id('joinRoo
 function showOverlay(which) {
   $id('lobby').style.display = which === 'lobby' ? 'flex' : 'none';
   $id('results').style.display = which === 'results' ? 'flex' : 'none';
+  updateJoinPanelVisibility();
 }
 function readName() { return ($id('nameInput').value || '').trim().slice(0, 10) || '玩家'; }
 
@@ -1999,10 +2070,10 @@ async function createRoom() {
     let code = '';
     for (let i = 0; i < 6 && !code; i++) {
       const c = makeRoomCode();
-      if (!(await getDoc(doc(db, ROOMS, c))).exists()) code = c;
+      if (!(await getDoc(roomDoc(c))).exists()) code = c;
     }
     if (!code) throw new Error('暫時無法取得房間碼，請再試一次');
-    roomCode = code; roomRef = doc(db, ROOMS, code); isRoomHost = true;
+    roomCode = code; roomRef = roomDoc(code); isRoomHost = true;
     if (hostPlays) myDocRef = doc(collection(db, PLAYERS));
     await setDoc(roomRef, {
       hostName: player.name, hostPlays, hostPlayerId: hostPlays ? myDocRef.id : null,
@@ -2024,11 +2095,11 @@ async function joinRoom() {
   player.name = readName();
   setRoomButtons(true); roomMsg('正在加入房間…');
   try {
-    const snap = await getDoc(doc(db, ROOMS, code));
+    const snap = await getDoc(roomDoc(code));
     if (!snap.exists()) throw new Error('找不到這個房間');
     const players = await getDocs(query(collection(db, PLAYERS), where('room', '==', code)));
     if (players.size >= MAX_PLAYERS) throw new Error(`房間已滿（最多 ${MAX_PLAYERS} 人）`);
-    roomCode = code; roomRef = doc(db, ROOMS, code); isRoomHost = false;
+    roomCode = code; roomRef = roomDoc(code); isRoomHost = false;
     myDocRef = doc(collection(db, PLAYERS));
     await joinAsPlayer();
     enterLobby();
@@ -2149,8 +2220,8 @@ function beginRound(justStartedHere) {
     showPlayControls(false);
     $id('minimapWrap').style.display = 'none';
     $id('spectatorBanner').style.display = 'block';
-    $id('joinPanel').style.display = 'block';
   }
+  updateJoinPanelVisibility();
   running = true;
   tickRound();
 }
@@ -2176,7 +2247,9 @@ function endRound() {
   for (const k in keys) keys[k] = false;
   showPlayControls(false);
   ['eliminated', 'mathModal', 'roundTimer', 'spectatorBanner', 'joinPanel'].forEach(id => $id(id).style.display = 'none');
+  $id('minimapWrap').classList.remove('with-qr');
   $id('minimapWrap').style.display = '';
+  closeQrZoom();
   if (myDocRef) {
     updateDoc(myDocRef, {
       alive: false, kills: player.kills, deaths: myDeaths, correct: myCorrect, updated_at: serverTimestamp()
@@ -2221,7 +2294,9 @@ function leaveRoom(message) {
   for (const id of [...remotePlayers.keys()]) removeRemote(id);
   showPlayControls(false);
   ['eliminated', 'mathModal', 'roundTimer', 'spectatorBanner', 'joinPanel'].forEach(id => $id(id).style.display = 'none');
+  $id('minimapWrap').classList.remove('with-qr');
   $id('minimapWrap').style.display = '';
+  closeQrZoom();
   showOverlay(null);
   $id('menu').style.display = 'flex';
   setRoomButtons(false);
@@ -2235,6 +2310,18 @@ $id('startRoundBtn').addEventListener('click', startRound);
 $id('nextRoundBtn').addEventListener('click', startRound);
 $id('leaveLobbyBtn').addEventListener('click', () => leaveRoom());
 $id('leaveResultsBtn').addEventListener('click', () => leaveRoom());
+function bindQrZoom(id, useRoom) {
+  const el = $id(id);
+  if (!el) return;
+  el.addEventListener('click', () => openQrZoom(useRoom));
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openQrZoom(useRoom); } });
+}
+bindQrZoom('topQrPanel', false);
+bindQrZoom('lobbyQr', true);
+bindQrZoom('joinPanel', true);
+$id('qrZoomCloseBtn').addEventListener('click', closeQrZoom);
+$id('qrZoomModal').addEventListener('click', e => { if (e.target === $id('qrZoomModal')) closeQrZoom(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $id('qrZoomModal').style.display === 'flex') closeQrZoom(); });
 </script>
 </body>
 </html>

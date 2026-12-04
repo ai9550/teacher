@@ -132,6 +132,14 @@ button { font: inherit; cursor: pointer; }
 .qr small { font-size: .72rem; line-height: 1.3; text-align: center; color: #2f4a3c; }
 .qr.empty { background: rgba(243,240,228,.08); color: var(--chalk-dim); border: 1.5px dashed rgba(243,240,228,.35); }
 .qr.empty small { color: var(--chalk-dim); }
+.qr.zoomable { cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; }
+.qr.zoomable:hover, .qr.zoomable:focus-visible { transform: scale(1.04); box-shadow: 0 6px 20px rgba(0,0,0,.45), 0 0 0 3px var(--gold); outline: none; }
+#qrzoom { z-index: 40; }
+#qrzoom .panel { width: min(500px, 100%); align-items: center; text-align: center; gap: 10px; padding: 20px 24px; }
+#qrzoom .qr-big-box { background: #ffffff; border-radius: 14px; padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+#qrzoom canvas { display: block; width: min(54vh, 72vw, 380px); height: min(54vh, 72vw, 380px); image-rendering: pixelated; }
+#qrzoom .qr-big-code { font-family: var(--display); font-size: clamp(1.8rem, 5vw, 2.6rem); font-weight: 700; letter-spacing: .2em; color: var(--gold); line-height: 1.1; }
+#qrzoom .qr-big-hint { margin: 0; font-size: .92rem; color: var(--chalk-dim); }
 /* 多人連線 */
 .panel, .form-grid input, .form-grid select, .hv-side { box-sizing: border-box; } /* 寬度含內距與邊框，窄螢幕不會超出畫面 */
 .overlay > .panel.wide { width: min(760px, 100%); }
@@ -310,7 +318,7 @@ details#mp-qlist li small { display: block; color: var(--chalk-dim); font-size: 
   <aside class="hv-side">
     <div class="hv-top">
       <div class="hv-room"><small>房間號碼</small><b id="hv-code"></b><small id="hv-status">等待開始</small></div>
-      <div class="qr"><canvas id="hv-qr" width="148" height="148" aria-label="加入遊戲的 QR Code"></canvas><small>掃描加入遊戲</small></div>
+      <div class="qr zoomable" id="hv-qr-box" role="button" tabindex="0" title="點擊放大 QR Code"><canvas id="hv-qr" width="148" height="148" aria-label="加入遊戲的 QR Code"></canvas><small>點擊放大 QR Code</small></div>
     </div>
     <div class="hv-time"><small>剩餘時間</small><b id="hv-time">--:--</b></div>
     <div class="roster-head"><b>即時排行</b></div>
@@ -370,6 +378,16 @@ details#mp-qlist li small { display: block; color: var(--chalk-dim); font-size: 
     <h2 class="chalk-title">恭喜集滿印章！</h2>
     <p style="margin:0;line-height:1.8">你已經知道大豐國小哪裡安全、哪些角落要小心。<br>把學到的安全守則分享給同學和家人吧！</p>
     <div class="row" style="justify-content:center"><button class="btn" id="finish-close" type="button">繼續逛校園</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="qrzoom" hidden>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="qrzoom-title">
+    <h2 class="chalk-title" id="qrzoom-title" style="margin:0;font-size:1.6rem">掃描 QR Code 加入遊戲</h2>
+    <div class="qr-big-code" id="qrzoom-code"></div>
+    <div class="qr-big-box"><canvas id="qrzoom-canvas" width="420" height="420" aria-label="放大後的加入遊戲 QR Code"></canvas></div>
+    <p class="qr-big-hint">請學生用平板相機掃描，或輸入上方房間號碼加入</p>
+    <div class="row" style="justify-content:center"><button class="btn" id="qrzoom-close" type="button">關閉</button></div>
   </div>
 </div>
 
@@ -2548,10 +2566,23 @@ function hostReady() {
   ['mp-code', 'mp-random', 'mp-create'].forEach(id => { $(id).disabled = true; });
   $('mp-create').hidden = true; $('mp-start').hidden = false; $('mp-lobby').hidden = false;
   const url = joinUrl(MP.code);
-  $('qr').classList.remove('empty'); $('qrcanvas').hidden = false; drawQR($('qrcanvas'), url); drawQR($('hv-qr'), url);
-  $('qrtext').innerHTML = `房號 <b>${MP.code}</b><br>平板掃描加入遊戲`;
+  $('qr').classList.remove('empty'); $('qr').classList.add('zoomable'); $('qr').setAttribute('role', 'button'); $('qr').setAttribute('tabindex', '0'); $('qr').title = '點擊放大 QR Code';
+  $('qrcanvas').hidden = false; drawQR($('qrcanvas'), url); drawQR($('hv-qr'), url); drawQR($('qrzoom-canvas'), url);
+  $('qrtext').innerHTML = `房號 <b>${MP.code}</b><br>點擊放大 QR Code`;
+  $('qrzoom-code').textContent = `房號 ${MP.code}`;
   $('hv-code').textContent = MP.code; $('hv-link').textContent = url.replace(/^https?:\/\//, '');
-  say('mp-status', `房間 ${MP.code} 已建立。學生掃 QR Code 加入後，按「開始遊戲」。`);
+  say('mp-status', `房間 ${MP.code} 已建立。學生掃 QR Code（點擊可放大）加入後，按「開始遊戲」。`);
+}
+function openQrZoom() {
+  if (!MP.code) return;
+  const url = joinUrl(MP.code);
+  drawQR($('qrzoom-canvas'), url);
+  $('qrzoom-code').textContent = `房號 ${MP.code}`;
+  $('qrzoom').hidden = false;
+  SFX.click();
+}
+function closeQrZoom() {
+  $('qrzoom').hidden = true;
 }
 async function hostStart() {
   SFX.click();
@@ -2789,6 +2820,15 @@ function initMultiplayer() {
   $('mp-random').addEventListener('click', () => { $('mp-code').value = randomCode(); SFX.click(); });
   $('mp-create').addEventListener('click', hostCreate);
   $('mp-start').addEventListener('click', hostStart);
+  ['qr', 'hv-qr-box'].forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener('click', () => { if (!el.classList.contains('empty')) openQrZoom(); });
+    el.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !el.classList.contains('empty')) { e.preventDefault(); openQrZoom(); } });
+  });
+  $('qrzoom-close').addEventListener('click', closeQrZoom);
+  $('qrzoom').addEventListener('click', e => { if (e.target === $('qrzoom')) closeQrZoom(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('qrzoom').hidden) closeQrZoom(); });
   $('hv-end').addEventListener('click', () => { SFX.click(); hostEnd(); });
   $('hv-again').addEventListener('click', hostAgain);
   $('res-again').addEventListener('click', hostAgain);
