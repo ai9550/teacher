@@ -330,37 +330,47 @@
 <!-- 選單 -->
 <div id="menu">
   <div id="topQrPanel" role="button" tabindex="0" title="點擊放大 QR Code">
-    <div class="qr-title">掃描開啟遊戲</div>
-    <img id="menuQr" alt="開啟遊戲 QR code">
+    <div class="qr-title">掃描加入遊戲</div>
+    <img id="menuQr" alt="學生加入遊戲 QR code">
     <div class="qr-hint">點擊放大 QR Code</div>
   </div>
   <div class="menu-card">
     <h1>多人數學射擊</h1>
     <div class="subtitle">M A T H · B L A S T E R · A R E N A</div>
-    <input id="nameInput" placeholder="輸入你的名字" maxlength="10">
 
-    <div class="qtype-label">⚙ 選擇題型（可複選）</div>
-    <div class="qtype-grid">
-      <div class="qtype-card selected" data-type="add1"><div class="op">＋</div><div class="name">一位數加法</div><div class="ex">5+3</div></div>
-      <div class="qtype-card" data-type="add2"><div class="op">＋</div><div class="name">二位數加法</div><div class="ex">25+7</div></div>
-      <div class="qtype-card" data-type="sub1"><div class="op">−</div><div class="name">一位數減法</div><div class="ex">9−4</div></div>
-      <div class="qtype-card" data-type="sub2"><div class="op">−</div><div class="name">二位數減法</div><div class="ex">38−5</div></div>
-      <div class="qtype-card" data-type="mul"><div class="op">×</div><div class="name">九九乘法</div><div class="ex">7×8</div></div>
-      <div class="qtype-card" data-type="div"><div class="op">÷</div><div class="name">二位數除法</div><div class="ex">56÷7</div></div>
+    <!-- 老師／房主設定區（純開房觀戰，不參與遊戲） -->
+    <div id="hostSetup">
+      <div class="lobby-note" style="margin-bottom:10px;color:#bfe4ff;">👩‍🏫 老師（房主）只開房與觀戰，不參與遊戲；建立房間後請學生掃描 QR Code 加入（最多 6 人）。</div>
+      <div class="qtype-label">⚙ 選擇題型（可複選，套用至全班）</div>
+      <div class="qtype-grid">
+        <div class="qtype-card selected" data-type="add1"><div class="op">＋</div><div class="name">一位數加法</div><div class="ex">5+3</div></div>
+        <div class="qtype-card" data-type="add2"><div class="op">＋</div><div class="name">二位數加法</div><div class="ex">25+7</div></div>
+        <div class="qtype-card" data-type="sub1"><div class="op">−</div><div class="name">一位數減法</div><div class="ex">9−4</div></div>
+        <div class="qtype-card" data-type="sub2"><div class="op">−</div><div class="name">二位數減法</div><div class="ex">38−5</div></div>
+        <div class="qtype-card" data-type="mul"><div class="op">×</div><div class="name">九九乘法</div><div class="ex">7×8</div></div>
+        <div class="qtype-card" data-type="div"><div class="op">÷</div><div class="name">二位數除法</div><div class="ex">56÷7</div></div>
+      </div>
+
+      <div class="room-row">
+        <select id="durationSel"><option value="180">每局 3 分鐘</option><option value="300" selected>每局 5 分鐘</option><option value="480">每局 8 分鐘</option><option value="600">每局 10 分鐘</option></select>
+        <button class="room-btn" id="createRoomBtn">建立房間</button>
+      </div>
+      <div class="lobby-note" style="margin-top:4px;"><a href="?join=1" id="switchToJoinLink" style="color:#88c8ff;text-decoration:underline;">我是學生，輸入房間碼加入遊戲</a></div>
     </div>
 
-    <label class="host-check"><input type="checkbox" id="hostPlays" checked>建立房間時，房主也一起玩（取消勾選＝房主只開房觀戰）</label>
-    <div class="room-row">
-      <select id="durationSel"><option value="180">每局 3 分鐘</option><option value="300" selected>每局 5 分鐘</option><option value="480">每局 8 分鐘</option><option value="600">每局 10 分鐘</option></select>
-      <button class="room-btn" id="createRoomBtn">建立房間</button>
+    <!-- 學生加入區（不可建立房間） -->
+    <div id="joinSetup" style="display:none;">
+      <div class="lobby-note" style="margin-bottom:12px;color:#bfe4ff;">🎮 輸入名字與老師的房間碼即可加入遊戲（開始後也能隨時加入）</div>
+      <input id="nameInput" placeholder="輸入你的名字" maxlength="10">
+      <div class="room-row">
+        <input id="roomCodeInput" maxlength="4" placeholder="房間碼" autocomplete="off">
+        <button class="room-btn" id="joinRoomBtn">加入房間</button>
+      </div>
     </div>
-    <div class="room-row">
-      <input id="roomCodeInput" maxlength="4" placeholder="房間碼" autocomplete="off">
-      <button class="room-btn alt" id="joinRoomBtn">加入房間</button>
-    </div>
+
     <div id="roomMsg"></div>
     <div class="controls">
-      🤝 <strong style="color:#cef">合作模式：</strong>建立或加入房間，最多 6 人一起抵擋殭屍（子彈不會傷害隊友），開打後也能隨時加入；時間到依「擊倒殭屍數」排名<br>
+      🤝 <strong style="color:#cef">合作模式：</strong>最多 6 位學生一起抵擋殭屍（子彈不會傷害隊友），開打後也能隨時加入；時間到依「擊倒殭屍數」排名<br>
       📱 <strong style="color:#cef">平板操作：</strong>左下角<span class="key">搖桿</span>移動、右下角<span class="key">搖桿</span>轉視角、<span class="key">🔫按鈕</span>射擊<br>
       ⌨️ <strong style="color:#cef">電腦操作：</strong><span class="key">↑</span><span class="key">↓</span>前進後退、<span class="key">←</span><span class="key">→</span>轉向、<span class="key">A</span><span class="key">D</span>平移、<span class="key">空白鍵</span>射擊（按住連發）、<span class="key">M</span>靜音；答題可直接打數字<br>
       🔋 <strong style="color:#ffd84a">彈匣：</strong>走過去直接補 5 發子彈，不用解題<br>
@@ -1988,7 +1998,7 @@ async function measureOffset(ref, field) {
   } catch (err) {}
 }
 
-// 加入連結帶房間碼，掃描 QR code 後自動填好
+// 加入連結：帶房間碼時自動填好；未開房前帶 ?join=1 讓學生進入純加入頁（無法建立房間）
 function baseGameUrl() {
   const url = new URL(location.href);
   url.search = ''; url.hash = '';
@@ -1997,6 +2007,7 @@ function baseGameUrl() {
 function joinUrl(code) {
   const url = new URL(baseGameUrl());
   if (code) url.searchParams.set('room', code);
+  else url.searchParams.set('join', '1');
   return url.toString();
 }
 function makeQrDataUrl(url, cellSize = 6) {
@@ -2015,14 +2026,14 @@ function showJoinQr(code) {
 }
 function openQrZoom(useRoom) {
   const code = useRoom ? roomCode : '';
-  const url = code ? joinUrl(code) : baseGameUrl();
+  const url = joinUrl(code);
   const src = makeQrDataUrl(url, 12);
   if (!src) return;
-  $id('qrZoomTitle').textContent = code ? '掃描 QR Code 加入房間' : '掃描 QR Code 開啟遊戲';
+  $id('qrZoomTitle').textContent = code ? '掃描 QR Code 加入房間' : '掃描 QR Code 加入遊戲';
   $id('qrZoomCode').textContent = code || '----';
   $id('qrZoomCode').style.display = code ? '' : 'none';
   $id('qrZoomImg').src = src;
-  $id('qrZoomNote').textContent = code ? '請學生用平板相機掃描加入，或輸入上方房間碼' : '請學生用平板相機掃描開啟遊戲網頁';
+  $id('qrZoomNote').textContent = code ? '請學生用平板相機掃描加入，或輸入上方房間碼' : '請學生用平板相機掃描開啟加入畫面';
   $id('qrZoomModal').style.display = 'flex';
 }
 function closeQrZoom() {
@@ -2033,17 +2044,30 @@ function updateJoinPanelVisibility() {
   $id('joinPanel').style.display = show ? 'block' : 'none';
   $id('minimapWrap').classList.toggle('with-qr', show && $id('minimapWrap').style.display !== 'none');
 }
-{
-  const fromLink = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
-  const menuQrSrc = makeQrDataUrl(baseGameUrl(), 6);
-  if (menuQrSrc && !/^[A-Z]{4}$/.test(fromLink)) {
-    $id('menuQr').src = menuQrSrc;
-  } else {
-    $id('topQrPanel').style.display = 'none';
+let isPlayerOnlyMode = false;
+function enterPlayerOnlyMode(prefillCode) {
+  isPlayerOnlyMode = true;
+  const hostEl = $id('hostSetup');
+  if (hostEl) hostEl.remove();
+  $id('joinSetup').style.display = '';
+  $id('topQrPanel').style.display = 'none';
+  if (prefillCode) {
+    $id('roomCodeInput').value = prefillCode;
+    roomMsg(`已帶入房間碼 ${prefillCode}，輸入名字後按「加入房間」`);
   }
+}
+{
+  const params = new URLSearchParams(location.search);
+  const fromLink = (params.get('room') || '').toUpperCase();
+  const joinParam = params.get('join');
   if (/^[A-Z]{4}$/.test(fromLink)) {
-    $id('roomCodeInput').value = fromLink;
-    roomMsg(`已帶入房間碼 ${fromLink}，輸入名字後按「加入房間」`);
+    enterPlayerOnlyMode(fromLink);
+  } else if (joinParam === '1') {
+    enterPlayerOnlyMode('');
+  } else {
+    const menuQrSrc = makeQrDataUrl(joinUrl(''), 6);
+    if (menuQrSrc) $id('menuQr').src = menuQrSrc;
+    else $id('topQrPanel').style.display = 'none';
   }
 }
 
@@ -2052,7 +2076,10 @@ function makeRoomCode() {
   return Array.from({ length: 4 }, () => letters[Math.floor(Math.random() * letters.length)]).join('');
 }
 function roomMsg(text) { $id('roomMsg').textContent = text || ''; }
-function setRoomButtons(disabled) { $id('createRoomBtn').disabled = $id('joinRoomBtn').disabled = disabled; }
+function setRoomButtons(disabled) {
+  if ($id('createRoomBtn')) $id('createRoomBtn').disabled = disabled;
+  if ($id('joinRoomBtn')) $id('joinRoomBtn').disabled = disabled;
+}
 function showOverlay(which) {
   $id('lobby').style.display = which === 'lobby' ? 'flex' : 'none';
   $id('results').style.display = which === 'results' ? 'flex' : 'none';
@@ -2061,10 +2088,10 @@ function showOverlay(which) {
 function readName() { return ($id('nameInput').value || '').trim().slice(0, 10) || '玩家'; }
 
 async function createRoom() {
+  if (isPlayerOnlyMode) return;
   SFX.init();
-  player.name = readName();
-  const hostPlays = $id('hostPlays').checked;
   const durationSec = Number($id('durationSel').value) || 300;
+  const qtypes = Array.from(selectedTypes);
   setRoomButtons(true); roomMsg('正在建立房間…');
   try {
     let code = '';
@@ -2074,13 +2101,12 @@ async function createRoom() {
     }
     if (!code) throw new Error('暫時無法取得房間碼，請再試一次');
     roomCode = code; roomRef = roomDoc(code); isRoomHost = true;
-    if (hostPlays) myDocRef = doc(collection(db, PLAYERS));
+    myDocRef = null; // 老師／房主只開房與觀戰，不參與遊戲
     await setDoc(roomRef, {
-      hostName: player.name, hostPlays, hostPlayerId: hostPlays ? myDocRef.id : null,
-      durationSec, status: 'lobby', round: 0, created_at: serverTimestamp()
+      hostName: '老師', hostPlays: false, hostPlayerId: null,
+      qtypes, durationSec, status: 'lobby', round: 0, created_at: serverTimestamp()
     });
     await measureOffset(roomRef, 'created_at');
-    if (hostPlays) await joinAsPlayer();
     enterLobby();
   } catch (err) {
     console.error(err); roomMsg('建立房間失敗：' + err.message); setRoomButtons(false);
@@ -2142,6 +2168,10 @@ function enterLobby() {
 function onRoomSnapshot(snap) {
   if (!snap.exists()) { leaveRoom('房主已關閉房間。'); return; }
   roomData = snap.data({ serverTimestamps: 'estimate' });
+  if (Array.isArray(roomData.qtypes) && roomData.qtypes.length) {
+    selectedTypes.clear();
+    roomData.qtypes.forEach(t => selectedTypes.add(t));
+  }
   if (roomData.status === 'playing' && roomData.round !== roundSeen && !roundActive) {
     roundSeen = roomData.round;
     beginRound(snap.metadata.hasPendingWrites);
@@ -2303,7 +2333,8 @@ function leaveRoom(message) {
   roomMsg(message || '');
 }
 
-$id('createRoomBtn').addEventListener('click', createRoom);
+if ($id('createRoomBtn')) $id('createRoomBtn').addEventListener('click', createRoom);
+if ($id('switchToJoinLink')) $id('switchToJoinLink').addEventListener('click', e => { e.preventDefault(); enterPlayerOnlyMode(''); });
 $id('joinRoomBtn').addEventListener('click', joinRoom);
 $id('roomCodeInput').addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom(); });
 $id('startRoundBtn').addEventListener('click', startRound);
