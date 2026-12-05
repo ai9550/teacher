@@ -14,13 +14,16 @@
 
         body {
             font-family: 'Noto Sans TC', 'Inter', 'Microsoft JhengHei', sans-serif;
-            background: linear-gradient(160deg, #e8f1fb 0%, #f0f4f8 55%, #eef2ff 100%);
+            background:
+                radial-gradient(circle at 15% 15%, rgba(254, 240, 138, 0.55) 0%, transparent 38%),
+                radial-gradient(circle at 85% 80%, rgba(147, 197, 253, 0.5) 0%, transparent 42%),
+                linear-gradient(160deg, #dbeafe 0%, #eff6ff 50%, #fefce8 100%);
             display: flex;
             justify-content: center;
             align-items: center;
             min-height: 100vh;
             margin: 0;
-            padding: 16px;
+            padding: 12px;
             color: #1e293b;
         }
 
@@ -40,29 +43,144 @@
             flex-direction: column;
             align-items: center;
             background: #ffffff;
-            border: 8px solid #334155;
-            border-radius: 20px;
-            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
-            padding: 16px 18px;
+            border: 6px solid #334155;
+            border-radius: 22px;
+            box-shadow: 0 14px 32px rgba(15, 23, 42, 0.18);
+            padding: 14px 18px;
             width: 100%;
-            max-width: 480px;
+            max-width: 490px;
             position: relative;
         }
 
         h1 {
             color: #1e293b;
-            margin: 0 0 6px 0;
-            font-size: 1.5rem;
+            margin: 0 0 4px 0;
+            font-size: 1.48rem;
             text-shadow: 1px 1px 0 #cbd5e1;
             text-align: center;
         }
 
-        /* ---------- Page 1: Topic Selection ---------- */
+        /* ---------- Page 1: Setup & Character Photo ---------- */
         .setup-subtitle {
-            margin: 0 0 12px 0;
+            margin: 0 0 10px 0;
             color: #475569;
-            font-size: 0.96rem;
+            font-size: 0.92rem;
             text-align: center;
+        }
+
+        .avatar-setup-card {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+            background: linear-gradient(135deg, #f0f9ff 0%, #fefce8 100%);
+            border: 2.5px solid #bae6fd;
+            border-radius: 16px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+        }
+
+        .avatar-preview-wrap {
+            width: 72px;
+            height: 72px;
+            border-radius: 16px;
+            background: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 75%, #bbf7d0 100%);
+            border: 2.5px solid #38bdf8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            overflow: hidden;
+            box-shadow: inset 0 2px 6px rgba(15, 23, 42, 0.08);
+        }
+
+        #avatarPreviewCanvas {
+            width: 72px;
+            height: 72px;
+            display: block;
+        }
+
+        .avatar-setup-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .avatar-setup-title {
+            font-size: 0.96rem;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 2px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .avatar-status-tag {
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #e0f2fe;
+            color: #0369a1;
+        }
+
+        .avatar-status-tag.custom {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .avatar-setup-hint {
+            font-size: 0.78rem;
+            color: #64748b;
+            margin-bottom: 7px;
+        }
+
+        .avatar-btn-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .btn-camera {
+            background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+            padding: 7px 11px;
+            font-size: 0.84rem;
+            border-radius: 9px;
+        }
+
+        .btn-camera:hover:not(:disabled) {
+            background: linear-gradient(135deg, #0284c7 0%, #1d4ed8 100%);
+        }
+
+        .btn-upload-photo {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            padding: 7px 11px;
+            font-size: 0.84rem;
+            border-radius: 9px;
+        }
+
+        .btn-upload-photo:hover:not(:disabled) {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        }
+
+        .btn-reset-photo {
+            background: #e2e8f0;
+            color: #334155;
+            padding: 7px 10px;
+            font-size: 0.82rem;
+            border-radius: 9px;
+            box-shadow: none;
+            display: none;
+        }
+
+        .btn-reset-photo.visible {
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .btn-reset-photo:hover {
+            background: #cbd5e1;
+            box-shadow: none;
         }
 
         .topic-toolbar {
@@ -70,12 +188,12 @@
             justify-content: space-between;
             align-items: center;
             width: 100%;
-            margin-bottom: 8px;
+            margin-bottom: 7px;
             padding: 0 2px;
         }
 
         .topic-count-label {
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             color: #475569;
             font-weight: 700;
         }
@@ -83,8 +201,8 @@
         .select-all-btn {
             background: #e2e8f0;
             color: #334155;
-            padding: 5px 12px;
-            font-size: 0.85rem;
+            padding: 4px 12px;
+            font-size: 0.82rem;
             border-radius: 999px;
             box-shadow: none;
         }
@@ -95,26 +213,27 @@
         }
 
         .topic-list {
-            display: flex;
-            flex-direction: column;
-            gap: 9px;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
             width: 100%;
-            margin-bottom: 12px;
+            margin-bottom: 10px;
         }
 
         .topic-card {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 8px;
             width: 100%;
-            padding: 10px 14px;
-            border: 3px solid #cbd5e1;
-            border-radius: 14px;
+            padding: 8px 10px;
+            border: 2.5px solid #cbd5e1;
+            border-radius: 13px;
             background: #f8fafc;
             cursor: pointer;
             transition: all 0.18s ease;
             user-select: none;
             text-align: left;
+            position: relative;
         }
 
         .topic-card:hover {
@@ -126,7 +245,7 @@
         .topic-card.selected {
             border-color: var(--topic-color, #4f46e5);
             background: var(--topic-bg, #eef2ff);
-            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.16);
+            box-shadow: 0 4px 10px rgba(79, 70, 229, 0.14);
         }
 
         .topic-card input[type="checkbox"] {
@@ -136,15 +255,15 @@
         }
 
         .topic-check {
-            width: 28px;
-            height: 28px;
-            border-radius: 8px;
-            border: 2.5px solid #94a3b8;
+            width: 22px;
+            height: 22px;
+            border-radius: 7px;
+            border: 2px solid #94a3b8;
             background: #ffffff;
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1rem;
+            font-size: 0.85rem;
             font-weight: 900;
             color: transparent;
             flex-shrink: 0;
@@ -158,15 +277,15 @@
         }
 
         .topic-icon {
-            width: 44px;
-            height: 44px;
-            border-radius: 12px;
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
             background: #ffffff;
-            border: 2px solid rgba(15, 23, 42, 0.08);
+            border: 1.5px solid rgba(15, 23, 42, 0.08);
             display: flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.45rem;
+            font-size: 1.1rem;
             flex-shrink: 0;
         }
 
@@ -176,15 +295,75 @@
         }
 
         .topic-title {
-            font-size: 1.12rem;
+            font-size: 0.92rem;
             font-weight: 700;
             color: #0f172a;
-            margin-bottom: 2px;
+            line-height: 1.25;
+            margin-bottom: 1px;
         }
 
         .topic-desc {
-            font-size: 0.88rem;
+            font-size: 0.74rem;
             color: #64748b;
+            line-height: 1.2;
+        }
+
+        @media (max-width: 420px) {
+            .topic-list {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .time-setting-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            width: 100%;
+            background: #f8fafc;
+            border: 2px solid #cbd5e1;
+            border-radius: 12px;
+            padding: 8px 11px;
+            margin-bottom: 9px;
+        }
+
+        .time-setting-label {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #334155;
+            white-space: nowrap;
+        }
+
+        .time-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            justify-content: flex-end;
+        }
+
+        .time-pill-btn {
+            background: #ffffff;
+            color: #475569;
+            border: 2px solid #cbd5e1;
+            border-radius: 999px;
+            padding: 4px 11px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            box-shadow: none;
+        }
+
+        .time-pill-btn:hover {
+            background: #eef2ff;
+            border-color: #818cf8;
+            color: #3730a3;
+            box-shadow: none;
+        }
+
+        .time-pill-btn.active {
+            background: #4f46e5;
+            border-color: #4f46e5;
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(79, 70, 229, 0.28);
         }
 
         .setup-rules {
@@ -192,23 +371,23 @@
             background: #fffbeb;
             border: 2px solid #fde68a;
             border-radius: 12px;
-            padding: 9px 12px;
-            margin-bottom: 10px;
-            font-size: 0.86rem;
-            line-height: 1.5;
+            padding: 8px 12px;
+            margin-bottom: 8px;
+            font-size: 0.82rem;
+            line-height: 1.48;
             color: #78350f;
         }
 
         .setup-rules ul {
-            margin: 3px 0 0 0;
+            margin: 2px 0 0 0;
             padding-left: 18px;
         }
 
         .setup-error {
             color: #dc2626;
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             font-weight: 700;
-            min-height: 20px;
+            min-height: 18px;
             margin-bottom: 6px;
             text-align: center;
         }
@@ -234,30 +413,20 @@
             transform: translateY(-1px);
         }
 
-        .setup-secondary-row {
-            display: flex;
-            gap: 10px;
-            width: 100%;
-        }
-
-        .setup-secondary-row button {
-            flex: 1;
-        }
-
         /* ---------- Page 2: Game Screen ---------- */
         .active-topics-bar {
             display: flex;
             flex-wrap: wrap;
             justify-content: center;
             gap: 6px;
-            margin-bottom: 10px;
+            margin-bottom: 6px;
             width: 100%;
         }
 
         .topic-pill {
-            font-size: 0.78rem;
+            font-size: 0.76rem;
             font-weight: 700;
-            padding: 3px 10px;
+            padding: 2px 10px;
             border-radius: 999px;
             color: #ffffff;
             background: #4f46e5;
@@ -266,49 +435,71 @@
         .score-panel {
             display: flex;
             justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 4px 8px;
             width: 100%;
-            padding: 0 8px;
-            font-size: 1.05rem;
+            padding: 6px 12px;
+            background: #f1f5f9;
+            border-radius: 10px;
+            font-size: 0.92rem;
             font-weight: 700;
             color: #334155;
         }
 
+        .score-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .score-badge.timer-urgent {
+            color: #dc2626;
+            animation: timerPulse 0.8s ease-in-out infinite;
+        }
+
+        @keyframes timerPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+        }
+
         #gameCanvas {
             border: 4px solid #1e293b;
-            background-color: #e2e8f0;
-            border-radius: 8px;
+            background-color: #bae6fd;
+            border-radius: 12px;
             margin: 8px 0;
             touch-action: none;
             max-width: 100%;
-            max-height: calc(100vh - 200px);
+            max-height: calc(100vh - 205px);
             width: auto;
             height: auto;
             aspect-ratio: 380 / 600;
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
         }
 
         .controls {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 8px;
             width: 100%;
-            padding-top: 6px;
+            padding-top: 2px;
         }
 
         .action-buttons {
             display: flex;
             justify-content: center;
             flex-wrap: wrap;
-            gap: 8px;
+            gap: 7px;
         }
 
         button {
             background-color: #4f46e5;
             color: white;
-            padding: 10px 14px;
+            padding: 9px 13px;
             border: none;
-            border-radius: 8px;
+            border-radius: 9px;
             font-family: inherit;
-            font-size: 0.95rem;
+            font-size: 0.9rem;
             font-weight: 700;
             cursor: pointer;
             transition: background-color 0.2s, transform 0.1s, box-shadow 0.2s;
@@ -357,46 +548,62 @@
             background-color: #475569;
         }
 
-        /* Mobile / Tablet Touch Controls */
+        /* Mobile / Tablet Touch Controls - 左右分開方便雙手大拇指操作 */
         .mobile-controls {
             display: none;
-            justify-content: center;
-            gap: 50px;
-            margin-top: 12px;
+            justify-content: space-between;
+            align-items: center;
+            padding: 4px 10px 0;
+            margin-top: 6px;
             width: 100%;
         }
 
         .control-button {
-            width: 80px;
-            height: 80px;
-            background-color: #0d9488;
+            width: 88px;
+            height: 88px;
+            background: linear-gradient(145deg, #14b8a6, #0d9488);
             border-radius: 50%;
             display: flex;
             justify-content: center;
             align-items: center;
-            font-size: 2rem;
+            font-size: 2.2rem;
             color: white;
-            box-shadow: 0 4px #0f766e;
+            box-shadow: 0 5px #0f766e, 0 8px 16px rgba(13, 148, 136, 0.28);
             user-select: none;
+            -webkit-user-select: none;
+            touch-action: manipulation;
             cursor: pointer;
-            transition: background-color 0.1s;
+            transition: transform 0.08s, box-shadow 0.08s;
         }
 
         .control-button:active {
-            background-color: #0f766e;
-            transform: translateY(2px);
+            transform: translateY(3px);
             box-shadow: 0 2px #0f766e;
         }
 
-        @media (max-width: 1024px) {
+        @media (max-width: 1180px), (hover: none) and (pointer: coarse) {
             .game-container {
-                max-width: 95%;
+                max-width: 560px;
             }
             .mobile-controls {
                 display: flex;
             }
+            #gameCanvas {
+                max-height: calc(100vh - 295px);
+            }
             .score-panel {
-                font-size: 1rem;
+                font-size: 0.9rem;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .control-button {
+                width: 76px;
+                height: 76px;
+                font-size: 1.9rem;
+            }
+            .mobile-controls {
+                padding: 4px 4px 0;
             }
         }
 
@@ -408,20 +615,21 @@
             width: 100%;
             height: 100%;
             background-color: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(2px);
             display: none;
             justify-content: center;
             align-items: center;
             z-index: 20;
-            border-radius: 12px;
+            border-radius: 16px;
             padding: 16px;
         }
 
         .message-box {
             background: white;
-            padding: 26px 24px;
-            border-radius: 14px;
+            padding: 24px 22px;
+            border-radius: 16px;
             text-align: center;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
             width: 100%;
             max-width: 340px;
             position: relative;
@@ -433,9 +641,9 @@
         }
 
         .message-box p {
-            font-size: 1.08rem;
+            font-size: 1.05rem;
             color: #4b5563;
-            margin: 0 0 18px 0;
+            margin: 0 0 16px 0;
             line-height: 1.5;
         }
 
@@ -448,7 +656,7 @@
 
         .quiz-topic-badge {
             display: inline-block;
-            font-size: 0.85rem;
+            font-size: 0.84rem;
             font-weight: 700;
             padding: 3px 12px;
             border-radius: 999px;
@@ -460,38 +668,202 @@
         #quizQuestion {
             font-size: 2rem;
             color: #0f172a;
-            margin: 6px 0 12px 0;
+            margin: 6px 0 14px 0;
             letter-spacing: 1px;
         }
 
-        #quizInput {
+        .quiz-options-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
             width: 100%;
-            padding: 10px;
-            font-size: 1.6rem;
             margin: 8px 0 12px 0;
-            border: 2px solid #cbd5e1;
-            border-radius: 8px;
-            text-align: center;
-            font-weight: bold;
         }
 
-        #quizInput:focus {
-            border-color: #4f46e5;
-            outline: none;
+        .quiz-option-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px 10px;
+            font-size: 1.45rem;
+            font-weight: 700;
+            color: #1e293b;
+            background: #f8fafc;
+            border: 3px solid #cbd5e1;
+            border-radius: 12px;
+            box-shadow: 0 3px 0 #cbd5e1;
+            transition: transform 0.1s, background-color 0.15s, border-color 0.15s;
+        }
+
+        .quiz-option-btn:hover:not(:disabled) {
+            background: #eef2ff;
+            border-color: #6366f1;
+            box-shadow: 0 4px 0 #818cf8;
+            transform: translateY(-1px);
+        }
+
+        .quiz-option-btn:active:not(:disabled) {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #818cf8;
+        }
+
+        .quiz-option-btn.wrong {
+            background: #fee2e2;
+            border-color: #ef4444;
+            color: #b91c1c;
+            box-shadow: none;
+            opacity: 0.72;
+        }
+
+        .quiz-option-btn.correct {
+            background: #dcfce7;
+            border-color: #22c55e;
+            color: #15803d;
+            box-shadow: 0 3px 0 #22c55e;
+        }
+
+        .quiz-opt-letter {
+            font-size: 0.85rem;
+            font-weight: 900;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #e2e8f0;
+            color: #475569;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .quiz-option-btn.wrong .quiz-opt-letter {
+            background: #fecaca;
+            color: #b91c1c;
+        }
+
+        .quiz-option-btn.correct .quiz-opt-letter {
+            background: #86efac;
+            color: #166534;
         }
 
         .quiz-hint {
-            font-size: 0.9rem;
+            font-size: 0.86rem;
             color: #64748b;
-            margin-bottom: 12px;
+            margin: 0;
         }
 
         .quiz-error {
             color: #dc2626;
             font-weight: bold;
             display: none;
-            margin-bottom: 10px;
-            font-size: 0.95rem;
+            margin-bottom: 8px;
+            font-size: 0.94rem;
+        }
+
+        /* ---------- Camera Modal ---------- */
+        .camera-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 9500;
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(4px);
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .camera-modal.open {
+            display: flex;
+        }
+
+        .camera-card {
+            background: #ffffff;
+            border-radius: 20px;
+            padding: 20px;
+            width: 100%;
+            max-width: 380px;
+            text-align: center;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+        }
+
+        .camera-card h2 {
+            margin: 0 0 6px 0;
+            font-size: 1.25rem;
+            color: #0f172a;
+        }
+
+        .camera-card p {
+            margin: 0 0 12px 0;
+            font-size: 0.88rem;
+            color: #64748b;
+        }
+
+        .camera-stage {
+            position: relative;
+            width: 240px;
+            height: 240px;
+            margin: 0 auto 14px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 5px solid #38bdf8;
+            background: #0f172a;
+            box-shadow: 0 8px 20px rgba(14, 165, 233, 0.25);
+        }
+
+        #cameraVideo {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        #cameraVideo.mirrored {
+            transform: scaleX(-1);
+        }
+
+        .camera-guide-ring {
+            position: absolute;
+            inset: 10px;
+            border: 2px dashed rgba(255, 255, 255, 0.7);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        .camera-actions {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .btn-shutter {
+            background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+            padding: 10px 18px;
+            font-size: 1rem;
+        }
+
+        .btn-shutter:hover {
+            background: linear-gradient(135deg, #d97706 0%, #dc2626 100%);
+        }
+
+        .camera-fallback-link {
+            margin-top: 10px;
+            display: inline-block;
+            font-size: 0.82rem;
+            color: #2563eb;
+            cursor: pointer;
+            text-decoration: underline;
+            background: none;
+            box-shadow: none;
+            padding: 4px;
+        }
+
+        .camera-fallback-link:hover {
+            background: none;
+            box-shadow: none;
+            color: #1d4ed8;
         }
     </style>
     <style>
@@ -503,16 +875,37 @@
 </head>
 <body>
 
+    <!-- 照片上傳（相簿）與系統相機（平板拍照備援） -->
     <input type="file" id="imageInput" accept="image/*" style="display: none;">
+    <input type="file" id="cameraFileInput" accept="image/*" capture="user" style="display: none;">
 
-    <!-- 第一頁：選擇遊戲題目內容（可複選） -->
+    <!-- 第一頁：選擇遊戲題目內容（可複選）+ 平板拍照／上傳照片 -->
     <section id="setupPage" class="page active" aria-label="選擇遊戲題目內容">
         <div class="game-container">
             <h1>🏃 數學小朋友下樓梯</h1>
-            <p class="setup-subtitle">請選擇本局要挑戰的數學題目（可複選）</p>
+            <p class="setup-subtitle">拍張自拍當主角，再挑選題目開始挑戰吧！</p>
+
+            <!-- 角色照片設定卡片 -->
+            <div class="avatar-setup-card">
+                <div class="avatar-preview-wrap" title="跑步主角預覽">
+                    <canvas id="avatarPreviewCanvas" width="72" height="72"></canvas>
+                </div>
+                <div class="avatar-setup-info">
+                    <div class="avatar-setup-title">
+                        <span>我的跑步主角</span>
+                        <span class="avatar-status-tag" id="avatarStatusTag">預設小朋友</span>
+                    </div>
+                    <div class="avatar-setup-hint">拍下或上傳照片，變成會跑步的小朋友頭像！</div>
+                    <div class="avatar-btn-row">
+                        <button type="button" id="cameraButton" class="btn-camera">📷 平板拍照</button>
+                        <button type="button" id="setupUploadButton" class="btn-upload-photo">🖼️ 選擇照片</button>
+                        <button type="button" id="resetPhotoButton" class="btn-reset-photo">↩️ 恢復預設</button>
+                    </div>
+                </div>
+            </div>
 
             <div class="topic-toolbar">
-                <span class="topic-count-label" id="selectedCountLabel">已選擇 3 種題目</span>
+                <span class="topic-count-label" id="selectedCountLabel">已選擇 6 種題目（可複選）</span>
                 <button type="button" class="select-all-btn" id="toggleAllButton">取消全選</button>
             </div>
 
@@ -523,7 +916,27 @@
                     <span class="topic-icon">➕</span>
                     <span class="topic-info">
                         <div class="topic-title">一位數加法</div>
-                        <div class="topic-desc">範圍：1 + 1 ～ 9 + 9</div>
+                        <div class="topic-desc">1+1 ～ 9+9</div>
+                    </span>
+                </label>
+
+                <label class="topic-card selected" data-topic="add2d1d" style="--topic-color: #0284c7; --topic-bg: #f0f9ff;">
+                    <input type="checkbox" name="topic" value="add2d1d" checked>
+                    <span class="topic-check">✓</span>
+                    <span class="topic-icon">➕</span>
+                    <span class="topic-info">
+                        <div class="topic-title">二位數加一位數</div>
+                        <div class="topic-desc">10+1 ～ 99+9</div>
+                    </span>
+                </label>
+
+                <label class="topic-card selected" data-topic="sub1d" style="--topic-color: #16a34a; --topic-bg: #f0fdf4;">
+                    <input type="checkbox" name="topic" value="sub1d" checked>
+                    <span class="topic-check">✓</span>
+                    <span class="topic-icon">➖</span>
+                    <span class="topic-info">
+                        <div class="topic-title">一位數減一位數</div>
+                        <div class="topic-desc">1-1 ～ 9-9</div>
                     </span>
                 </label>
 
@@ -533,7 +946,7 @@
                     <span class="topic-icon">➖</span>
                     <span class="topic-info">
                         <div class="topic-title">二位數減一位數</div>
-                        <div class="topic-desc">範圍：10 - 1 ～ 99 - 9</div>
+                        <div class="topic-desc">10-1 ～ 99-9</div>
                     </span>
                 </label>
 
@@ -543,17 +956,37 @@
                     <span class="topic-icon">✖️</span>
                     <span class="topic-info">
                         <div class="topic-title">九九乘法</div>
-                        <div class="topic-desc">範圍：1 × 1 ～ 9 × 9</div>
+                        <div class="topic-desc">1×1 ～ 9×9</div>
+                    </span>
+                </label>
+
+                <label class="topic-card selected" data-topic="div2d1d" style="--topic-color: #7c3aed; --topic-bg: #f5f3ff;">
+                    <input type="checkbox" name="topic" value="div2d1d" checked>
+                    <span class="topic-check">✓</span>
+                    <span class="topic-icon">➗</span>
+                    <span class="topic-info">
+                        <div class="topic-title">二位數除以一位數</div>
+                        <div class="topic-desc">整除除法</div>
                     </span>
                 </label>
             </div>
 
+            <div class="time-setting-row">
+                <span class="time-setting-label">⏱️ 遊戲時間</span>
+                <div class="time-options" id="timeOptions">
+                    <button type="button" class="time-pill-btn" data-seconds="60">1 分鐘</button>
+                    <button type="button" class="time-pill-btn active" data-seconds="120">2 分鐘</button>
+                    <button type="button" class="time-pill-btn" data-seconds="180">3 分鐘</button>
+                    <button type="button" class="time-pill-btn" data-seconds="0">不限時</button>
+                </div>
+            </div>
+
             <div class="setup-rules">
-                <div>💡 遊戲玩法說明：</div>
+                <div>💡 遊戲玩法：</div>
                 <ul>
-                    <li>使用鍵盤左右鍵（← →）或螢幕下方按鈕移動角色。</li>
-                    <li>收集樓梯上的黃色「?」知識點回答數學題，答對會加速挑戰！</li>
-                    <li>不斷往下走，避免被樓梯推到天花板！</li>
+                    <li>鍵盤左右鍵（← →）或平板左右兩側按鈕控制小朋友跑步。</li>
+                    <li>吃到金色發光「?」題目球進行四選一答題，每下 15 層速度加快 0.2 倍！</li>
+                    <li>不斷往下跳層，別被樓梯頂到天花板尖刺喔！</li>
                 </ul>
             </div>
 
@@ -561,9 +994,6 @@
 
             <div class="setup-actions">
                 <button type="button" id="enterGameButton" class="btn-start-main">開始遊戲 ▶</button>
-                <div class="setup-secondary-row">
-                    <button type="button" id="setupUploadButton" class="btn-upload">更換角色圖片</button>
-                </div>
             </div>
         </div>
     </section>
@@ -571,12 +1001,14 @@
     <!-- 第二頁：遊戲畫面 -->
     <section id="gamePage" class="page" aria-label="小朋友下樓梯遊戲畫面">
         <div class="game-container">
-            <h1>數學小朋友下樓梯</h1>
+            <h1>🏃 數學小朋友下樓梯</h1>
             <div class="active-topics-bar" id="activeTopicsBar"></div>
 
             <div class="score-panel">
-                <span>分數: <span id="scoreDisplay">0</span></span>
-                <span>最高分: <span id="highScoreDisplay">0</span></span>
+                <span class="score-badge">🪜 <span id="scoreDisplay">0</span> 層</span>
+                <span class="score-badge" id="timerBadge">⏱️ <span id="timerDisplay">02:00</span></span>
+                <span class="score-badge">⚡ <span id="speedDisplay">1.0x</span></span>
+                <span class="score-badge">🏆 <span id="highScoreDisplay">0</span></span>
             </div>
 
             <canvas id="gameCanvas" width="380" height="600"></canvas>
@@ -585,7 +1017,7 @@
                 <div class="action-buttons">
                     <button type="button" id="startButton">重新開始</button>
                     <button type="button" id="pauseButton" disabled>暫停</button>
-                    <button type="button" id="uploadButton" class="btn-upload">更換角色圖片</button>
+                    <button type="button" id="uploadButton" class="btn-upload">更換照片</button>
                     <button type="button" id="backToSetupButton" class="btn-back">返回選題</button>
                 </div>
                 <div class="mobile-controls">
@@ -594,7 +1026,7 @@
                 </div>
             </div>
 
-            <!-- Game Message Overlay (Game Over) -->
+            <!-- Game Over Overlay -->
             <div class="message-overlay" id="messageOverlay">
                 <div class="message-box">
                     <h2 id="messageTitle">遊戲結束！</h2>
@@ -606,20 +1038,37 @@
                 </div>
             </div>
 
-            <!-- Quiz Overlay -->
+            <!-- Quiz Overlay (4-choice Multiple Choice) -->
             <div class="message-overlay" id="quizOverlay">
                 <div class="message-box">
-                    <h2 style="color: #4f46e5;">數學挑戰！</h2>
+                    <h2 style="color: #4f46e5;">✨ 數學挑戰！</h2>
                     <div class="quiz-topic-badge" id="quizTopicBadge">數學題目</div>
                     <p id="quizQuestion" class="question-text">題目載入中...</p>
-                    <input type="number" pattern="[0-9]*" inputmode="numeric" id="quizInput" placeholder="輸入數字答案" autocomplete="off">
+                    <div class="quiz-options-grid" id="quizOptions"></div>
                     <div class="quiz-error" id="quizError">答案不正確，請再試一次！</div>
-                    <p class="quiz-hint">提示：請輸入計算結果</p>
-                    <button type="button" id="submitQuizButton">送出答案</button>
+                    <p class="quiz-hint">提示：點選正確答案（或按鍵盤 1～4）</p>
                 </div>
             </div>
         </div>
     </section>
+
+    <!-- 平板即時相機拍照視窗 -->
+    <div id="cameraModal" class="camera-modal" role="dialog" aria-modal="true" aria-label="平板拍照視窗">
+        <div class="camera-card">
+            <h2>📷 拍下你的主角頭像</h2>
+            <p>把臉對準圓圈，按下拍照就會變成跑步小朋友！</p>
+            <div class="camera-stage">
+                <video id="cameraVideo" class="mirrored" autoplay playsinline muted></video>
+                <div class="camera-guide-ring"></div>
+            </div>
+            <div class="camera-actions">
+                <button type="button" id="capturePhotoButton" class="btn-shutter">📸 拍一張</button>
+                <button type="button" id="switchCameraButton" class="btn-camera">🔄 切換鏡頭</button>
+                <button type="button" id="closeCameraButton" class="btn-back">取消</button>
+            </div>
+            <button type="button" id="nativeCameraFallbackBtn" class="camera-fallback-link">改用平板系統相機拍照</button>
+        </div>
+    </div>
 
     <script type="module">
         // --- Optional Firebase Imports ---
@@ -655,6 +1104,36 @@
                     return list;
                 }
             },
+            add2d1d: {
+                id: 'add2d1d',
+                name: '二位數加一位數',
+                shortName: '➕ 二位數加一位數',
+                color: '#0284c7',
+                generateAll() {
+                    const list = [];
+                    for (let i = 10; i <= 99; i++) {
+                        for (let j = 1; j <= 9; j++) {
+                            list.push({ a: i, b: j, op: '+', ans: i + j, topicId: 'add2d1d' });
+                        }
+                    }
+                    return list;
+                }
+            },
+            sub1d: {
+                id: 'sub1d',
+                name: '一位數減一位數',
+                shortName: '➖ 一位數減一位數',
+                color: '#16a34a',
+                generateAll() {
+                    const list = [];
+                    for (let i = 1; i <= 9; i++) {
+                        for (let j = 1; j <= i; j++) {
+                            list.push({ a: i, b: j, op: '-', ans: i - j, topicId: 'sub1d' });
+                        }
+                    }
+                    return list;
+                }
+            },
             sub2d1d: {
                 id: 'sub2d1d',
                 name: '二位數減一位數',
@@ -684,8 +1163,34 @@
                     }
                     return list;
                 }
+            },
+            div2d1d: {
+                id: 'div2d1d',
+                name: '二位數除以一位數',
+                shortName: '➗ 二位數除以一位數',
+                color: '#7c3aed',
+                generateAll() {
+                    const list = [];
+                    for (let a = 10; a <= 99; a++) {
+                        for (let b = 2; b <= 9; b++) {
+                            if (a % b === 0) {
+                                list.push({ a, b, op: '÷', ans: a / b, topicId: 'div2d1d' });
+                            }
+                        }
+                    }
+                    return list;
+                }
             }
         };
+
+        // --- Platform Color Themes ---
+        const STAIR_STYLES = [
+            { body: '#d97706', top: '#fbbf24', edge: '#92400e', stripe: 'rgba(255,255,255,0.22)' }, // Warm wood
+            { body: '#0284c7', top: '#38bdf8', edge: '#075985', stripe: 'rgba(255,255,255,0.22)' }, // Sky blue
+            { body: '#16a34a', top: '#4ade80', edge: '#166534', stripe: 'rgba(255,255,255,0.22)' }, // Grass green
+            { body: '#e11d48', top: '#fb7185', edge: '#9f1239', stripe: 'rgba(255,255,255,0.2)'  }, // Berry coral
+            { body: '#7c3aed', top: '#a78bfa', edge: '#5b21b6', stripe: 'rgba(255,255,255,0.2)'  }  // Grape purple
+        ];
 
         // --- DOM Elements ---
         const setupPage = document.getElementById('setupPage');
@@ -694,20 +1199,40 @@
         const topicCards = Array.from(topicList.querySelectorAll('.topic-card'));
         const selectedCountLabel = document.getElementById('selectedCountLabel');
         const toggleAllButton = document.getElementById('toggleAllButton');
+        const timeOptionButtons = Array.from(document.querySelectorAll('.time-pill-btn'));
         const setupError = document.getElementById('setupError');
         const enterGameButton = document.getElementById('enterGameButton');
-        const setupUploadButton = document.getElementById('setupUploadButton');
 
+        // Avatar & Camera DOM
+        const avatarPreviewCanvas = document.getElementById('avatarPreviewCanvas');
+        const previewCtx = avatarPreviewCanvas.getContext('2d');
+        const avatarStatusTag = document.getElementById('avatarStatusTag');
+        const cameraButton = document.getElementById('cameraButton');
+        const setupUploadButton = document.getElementById('setupUploadButton');
+        const resetPhotoButton = document.getElementById('resetPhotoButton');
+        const imageInput = document.getElementById('imageInput');
+        const cameraFileInput = document.getElementById('cameraFileInput');
+
+        const cameraModal = document.getElementById('cameraModal');
+        const cameraVideo = document.getElementById('cameraVideo');
+        const capturePhotoButton = document.getElementById('capturePhotoButton');
+        const switchCameraButton = document.getElementById('switchCameraButton');
+        const closeCameraButton = document.getElementById('closeCameraButton');
+        const nativeCameraFallbackBtn = document.getElementById('nativeCameraFallbackBtn');
+
+        // Game DOM
         const activeTopicsBar = document.getElementById('activeTopicsBar');
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         const scoreDisplay = document.getElementById('scoreDisplay');
+        const timerBadge = document.getElementById('timerBadge');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const speedDisplay = document.getElementById('speedDisplay');
         const highScoreDisplay = document.getElementById('highScoreDisplay');
         const startButton = document.getElementById('startButton');
         const pauseButton = document.getElementById('pauseButton');
         const uploadButton = document.getElementById('uploadButton');
         const backToSetupButton = document.getElementById('backToSetupButton');
-        const imageInput = document.getElementById('imageInput');
 
         // Overlays
         const messageOverlay = document.getElementById('messageOverlay');
@@ -719,29 +1244,46 @@
         const quizOverlay = document.getElementById('quizOverlay');
         const quizTopicBadge = document.getElementById('quizTopicBadge');
         const quizQuestion = document.getElementById('quizQuestion');
-        const quizInput = document.getElementById('quizInput');
+        const quizOptions = document.getElementById('quizOptions');
         const quizError = document.getElementById('quizError');
-        const submitQuizButton = document.getElementById('submitQuizButton');
 
         // Game Constants
-        const PLAYER_SIZE = 35;
-        const PLAYER_SPEED = 5;
-        const GRAVITY = 0.8;
+        const PLAYER_WIDTH = 38;
+        const PLAYER_HEIGHT = 48;
+        const PLAYER_SPEED = 5.2;
+        const GRAVITY = 0.78;
+        const CEILING_SPIKE_HEIGHT = 14;
         const OBSTACLE_HEIGHT = 20;
-        const OBSTACLE_GAP_MIN = 45;
-        const OBSTACLE_GAP_MAX = 75;
+        const OBSTACLE_GAP_MIN = 50;
+        const OBSTACLE_GAP_MAX = 82;
         const OBSTACLE_ROW_DISTANCE = 120;
-        const KNOWLEDGE_NODE_SIZE = 14;
+        const KNOWLEDGE_NODE_RADIUS = 13;
         const SPEED_START = 1.5;
-        const SPEED_INCREMENT = 0.3;
-        const SPEED_MAX = 6.0;
+        const SPEED_STEP_LAYERS = 15;
+        const SPEED_STEP_MULT = 0.2;
+        const SPEED_MAX_MULT = 4.0;
 
-        // Custom player image
-        const playerImage = new Image();
-        let playerImageLoaded = false;
-
-        let selectedTopics = ['add1d', 'sub2d1d', 'mul99'];
+        // Custom player photo (cropped square offscreen canvas for crisp circular rendering)
+        let customAvatarCanvas = null;
+        let selectedTopics = ['add1d', 'add2d1d', 'sub1d', 'sub2d1d', 'mul99', 'div2d1d'];
+        let selectedTimeSeconds = 120;
         let animationFrameId = null;
+        let lastFrameTimeMs = null;
+        let previewAnimId = null;
+        let previewPhase = 0;
+
+        // Camera stream state
+        let activeCameraStream = null;
+        let cameraFacingMode = 'user';
+
+        // Background clouds
+        const clouds = [
+            { x: 45, y: 90, scale: 0.9, speed: 0.18 },
+            { x: 255, y: 175, scale: 1.15, speed: 0.12 },
+            { x: 110, y: 310, scale: 0.8, speed: 0.22 },
+            { x: 295, y: 445, scale: 1.0, speed: 0.15 },
+            { x: 60, y: 530, scale: 0.75, speed: 0.2 }
+        ];
 
         let gameState = {
             isRunning: false,
@@ -749,17 +1291,32 @@
             isQuizActive: false,
             gameOver: false,
             score: 0,
+            correctCount: 0,
             highScore: loadLocalHighScore(),
+            timeLimitSeconds: 120,
+            remainingSeconds: 120,
+            speedMultiplier: 1.0,
+            lastSpeedTier: 0,
+            rowsSinceLastNode: 0,
+            worldScroll: 0,
+            frameCount: 0,
+            rowCounter: 0,
             player: {
-                x: canvas.width / 2 - PLAYER_SIZE / 2,
-                y: canvas.height - PLAYER_SIZE * 2,
+                x: canvas.width / 2 - PLAYER_WIDTH / 2,
+                y: canvas.height - PLAYER_HEIGHT * 2,
                 dx: 0,
                 dy: 0,
-                isJumping: false,
-                width: PLAYER_SIZE,
-                height: PLAYER_SIZE
+                facing: 1,
+                runPhase: 0,
+                isOnGround: false,
+                wasOnGround: false,
+                landSquash: 0,
+                width: PLAYER_WIDTH,
+                height: PLAYER_HEIGHT
             },
             obstacles: [],
+            particles: [],
+            floatingTexts: [],
             obstacleSpeed: SPEED_START,
             countedRows: new Set(),
             currentQuizNode: null,
@@ -849,6 +1406,465 @@
             }
         }
 
+        // --- Custom Photo Processing (Center Square Crop) ---
+        function setCustomAvatarFromSource(source, mirrorHorizontal = false) {
+            const srcW = source.videoWidth || source.naturalWidth || source.width;
+            const srcH = source.videoHeight || source.naturalHeight || source.height;
+            if (!srcW || !srcH) return;
+
+            const size = 160;
+            const off = document.createElement('canvas');
+            off.width = size;
+            off.height = size;
+            const octx = off.getContext('2d');
+
+            const cropSize = Math.min(srcW, srcH);
+            const sx = (srcW - cropSize) / 2;
+            const sy = (srcH - cropSize) / 2;
+
+            octx.save();
+            if (mirrorHorizontal) {
+                octx.translate(size, 0);
+                octx.scale(-1, 1);
+            }
+            octx.drawImage(source, sx, sy, cropSize, cropSize, 0, 0, size, size);
+            octx.restore();
+
+            customAvatarCanvas = off;
+            avatarStatusTag.textContent = '已套用你的照片 ✓';
+            avatarStatusTag.classList.add('custom');
+            resetPhotoButton.classList.add('visible');
+            uploadButton.textContent = '更換照片 ✓';
+
+            if (gamePage.classList.contains('active')) {
+                draw();
+            }
+        }
+
+        function resetCustomAvatar() {
+            customAvatarCanvas = null;
+            avatarStatusTag.textContent = '預設小朋友';
+            avatarStatusTag.classList.remove('custom');
+            resetPhotoButton.classList.remove('visible');
+            uploadButton.textContent = '更換照片';
+            imageInput.value = '';
+            cameraFileInput.value = '';
+            if (gamePage.classList.contains('active')) {
+                draw();
+            }
+        }
+
+        function handleImageFileSelected(file) {
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const img = new Image();
+                img.onload = () => setCustomAvatarFromSource(img, false);
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // --- Tablet Camera Modal (getUserMedia + native capture fallback) ---
+        function stopCameraStream() {
+            if (activeCameraStream) {
+                activeCameraStream.getTracks().forEach(track => track.stop());
+                activeCameraStream = null;
+            }
+            cameraVideo.srcObject = null;
+        }
+
+        function closeCameraModal() {
+            stopCameraStream();
+            cameraModal.classList.remove('open');
+        }
+
+        async function startCameraStream(facingMode) {
+            stopCameraStream();
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                return false;
+            }
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: { ideal: facingMode },
+                        width: { ideal: 640 },
+                        height: { ideal: 640 }
+                    },
+                    audio: false
+                });
+                activeCameraStream = stream;
+                cameraVideo.srcObject = stream;
+                cameraVideo.classList.toggle('mirrored', facingMode === 'user');
+                await cameraVideo.play();
+                return true;
+            } catch (err) {
+                console.warn('Camera stream unavailable, falling back to system camera input:', err);
+                return false;
+            }
+        }
+
+        async function openTabletCamera() {
+            const started = await startCameraStream(cameraFacingMode);
+            if (started) {
+                cameraModal.classList.add('open');
+            } else {
+                // Fallback directly to native tablet camera picker (capture="user")
+                cameraFileInput.click();
+            }
+        }
+
+        cameraButton.addEventListener('click', openTabletCamera);
+
+        capturePhotoButton.addEventListener('click', () => {
+            if (cameraVideo.readyState >= 2) {
+                setCustomAvatarFromSource(cameraVideo, cameraFacingMode === 'user');
+            }
+            closeCameraModal();
+        });
+
+        switchCameraButton.addEventListener('click', async () => {
+            cameraFacingMode = cameraFacingMode === 'user' ? 'environment' : 'user';
+            const ok = await startCameraStream(cameraFacingMode);
+            if (!ok) {
+                cameraFacingMode = 'user';
+                await startCameraStream(cameraFacingMode);
+            }
+        });
+
+        closeCameraButton.addEventListener('click', closeCameraModal);
+        cameraModal.addEventListener('click', (e) => {
+            if (e.target === cameraModal) closeCameraModal();
+        });
+
+        nativeCameraFallbackBtn.addEventListener('click', () => {
+            closeCameraModal();
+            cameraFileInput.click();
+        });
+
+        setupUploadButton.addEventListener('click', () => imageInput.click());
+        uploadButton.addEventListener('click', () => imageInput.click());
+        resetPhotoButton.addEventListener('click', resetCustomAvatar);
+
+        imageInput.addEventListener('change', (e) => handleImageFileSelected(e.target.files[0]));
+        cameraFileInput.addEventListener('change', (e) => handleImageFileSelected(e.target.files[0]));
+
+        // --- Animated Running Kid Renderer (Used on BOTH Page 1 preview & Page 2 gameplay) ---
+        function drawRunningKid(targetCtx, cx, bottomY, options) {
+            const {
+                facing = 1,
+                runPhase = 0,
+                isMoving = true,
+                isFalling = false,
+                landSquash = 0,
+                scale = 1,
+                timeMs = 0
+            } = options;
+
+            const stride = isMoving ? Math.sin(runPhase) : 0;
+            const lift = isMoving ? Math.abs(Math.sin(runPhase)) : Math.sin(timeMs * 0.005) * 0.25 + 0.25;
+            const bounceY = isFalling ? 0 : -lift * 3.5;
+
+            const squashX = 1 + landSquash * 0.16;
+            const squashY = 1 - landSquash * 0.14;
+
+            targetCtx.save();
+            targetCtx.translate(cx, bottomY);
+            targetCtx.scale(scale, scale);
+
+            // Ground shadow when standing/running
+            if (!isFalling) {
+                targetCtx.fillStyle = 'rgba(15, 23, 42, 0.18)';
+                targetCtx.beginPath();
+                targetCtx.ellipse(0, -1, 13 - lift * 2, 3.5, 0, 0, Math.PI * 2);
+                targetCtx.fill();
+            }
+
+            targetCtx.translate(0, bounceY);
+            targetCtx.scale(facing * squashX, squashY);
+
+            // Slight forward lean while running
+            const leanAngle = isFalling ? -0.06 : (isMoving ? 0.13 : 0);
+            targetCtx.rotate(leanAngle);
+
+            // Helper for limb drawing
+            function drawLeg(hipX, hipY, angle, kneeBend, shoeColor, pantsColor) {
+                targetCtx.save();
+                targetCtx.translate(hipX, hipY);
+                targetCtx.rotate(angle);
+
+                // Thigh
+                targetCtx.strokeStyle = pantsColor;
+                targetCtx.lineWidth = 5.5;
+                targetCtx.lineCap = 'round';
+                targetCtx.beginPath();
+                targetCtx.moveTo(0, 0);
+                targetCtx.lineTo(0, 7.5);
+                targetCtx.stroke();
+
+                // Lower leg (knee bend)
+                targetCtx.translate(0, 7.5);
+                targetCtx.rotate(kneeBend);
+                targetCtx.strokeStyle = '#fcd5b5';
+                targetCtx.lineWidth = 4.6;
+                targetCtx.beginPath();
+                targetCtx.moveTo(0, 0);
+                targetCtx.lineTo(0, 6.5);
+                targetCtx.stroke();
+
+                // Sneaker
+                targetCtx.fillStyle = shoeColor;
+                targetCtx.beginPath();
+                targetCtx.roundRect(-2.5, 5, 9.5, 4.8, 2.5);
+                targetCtx.fill();
+                // White sole
+                targetCtx.fillStyle = '#ffffff';
+                targetCtx.fillRect(-2, 8.6, 8.5, 1.4);
+
+                targetCtx.restore();
+            }
+
+            function drawArm(shX, shY, angle, sleeveColor, handColor) {
+                targetCtx.save();
+                targetCtx.translate(shX, shY);
+                targetCtx.rotate(angle);
+
+                // Sleeve
+                targetCtx.strokeStyle = sleeveColor;
+                targetCtx.lineWidth = 5.2;
+                targetCtx.lineCap = 'round';
+                targetCtx.beginPath();
+                targetCtx.moveTo(0, 0);
+                targetCtx.lineTo(0, 6);
+                targetCtx.stroke();
+
+                // Forearm
+                targetCtx.translate(0, 6);
+                targetCtx.rotate(isFalling ? -0.35 : -0.75);
+                targetCtx.strokeStyle = handColor;
+                targetCtx.lineWidth = 4.2;
+                targetCtx.beginPath();
+                targetCtx.moveTo(0, 0);
+                targetCtx.lineTo(0, 6.2);
+                targetCtx.stroke();
+
+                // Hand
+                targetCtx.fillStyle = handColor;
+                targetCtx.beginPath();
+                targetCtx.arc(0, 6.8, 2.6, 0, Math.PI * 2);
+                targetCtx.fill();
+
+                targetCtx.restore();
+            }
+
+            // Limb angles
+            let backLegAngle, frontLegAngle, backKnee, frontKnee;
+            let backArmAngle, frontArmAngle;
+
+            if (isFalling) {
+                const kick = Math.sin(timeMs * 0.025) * 0.25;
+                backLegAngle = -0.35 + kick;
+                frontLegAngle = 0.35 - kick;
+                backKnee = 0.45;
+                frontKnee = 0.45;
+                backArmAngle = -2.35;
+                frontArmAngle = -2.55;
+            } else if (isMoving) {
+                frontLegAngle = stride * 0.85;
+                backLegAngle = -stride * 0.85;
+                frontKnee = stride > 0 ? 0.25 : 0.95;
+                backKnee = stride < 0 ? 0.25 : 0.95;
+                frontArmAngle = -stride * 0.95;
+                backArmAngle = stride * 0.95;
+            } else {
+                backLegAngle = -0.1;
+                frontLegAngle = 0.1;
+                backKnee = 0.05;
+                frontKnee = 0.05;
+                backArmAngle = 0.2;
+                frontArmAngle = -0.15;
+            }
+
+            // 1. Back arm & Back leg
+            drawArm(-2, -24, backArmAngle, '#dc2626', '#f3c29c');
+            drawLeg(-2, -14, backLegAngle, backKnee, '#1d4ed8', '#1e3a8a');
+
+            // 2. Cute school backpack
+            targetCtx.fillStyle = '#0ea5e9';
+            targetCtx.strokeStyle = '#0369a1';
+            targetCtx.lineWidth = 1.6;
+            targetCtx.beginPath();
+            targetCtx.roundRect(-13.5, -26, 8.5, 13, 3.5);
+            targetCtx.fill();
+            targetCtx.stroke();
+            // Backpack pocket
+            targetCtx.fillStyle = '#fde047';
+            targetCtx.beginPath();
+            targetCtx.roundRect(-12.5, -18.5, 6.2, 4.2, 1.5);
+            targetCtx.fill();
+
+            // 3. Torso (Sporty t-shirt + shorts)
+            targetCtx.fillStyle = '#ef4444';
+            targetCtx.strokeStyle = '#b91c1c';
+            targetCtx.lineWidth = 1.4;
+            targetCtx.beginPath();
+            targetCtx.roundRect(-7, -27, 14, 13.5, 5);
+            targetCtx.fill();
+            targetCtx.stroke();
+
+            // Yellow star/stripe on shirt
+            targetCtx.fillStyle = '#fde047';
+            targetCtx.beginPath();
+            targetCtx.arc(1.5, -20.5, 2.4, 0, Math.PI * 2);
+            targetCtx.fill();
+
+            // Shorts
+            targetCtx.fillStyle = '#1e40af';
+            targetCtx.beginPath();
+            targetCtx.roundRect(-6.5, -16, 13, 5.2, 2);
+            targetCtx.fill();
+
+            // 4. Front leg
+            drawLeg(2, -14, frontLegAngle, frontKnee, '#2563eb', '#1d4ed8');
+
+            // 5. Head (Default cute kid OR Student's circular photo)
+            const headX = 1;
+            const headY = -36;
+            const headR = 12.8;
+
+            if (customAvatarCanvas) {
+                // Draw custom student photo inside a bright circular frame!
+                targetCtx.save();
+                targetCtx.beginPath();
+                targetCtx.arc(headX, headY, headR + 1, 0, Math.PI * 2);
+                targetCtx.closePath();
+                targetCtx.clip();
+                // Keep student face un-flipped relative to photo when facing left if desired,
+                // or flip with character so it looks forward: keeping facing-aligned looks natural!
+                targetCtx.drawImage(
+                    customAvatarCanvas,
+                    headX - (headR + 1),
+                    headY - (headR + 1),
+                    (headR + 1) * 2,
+                    (headR + 1) * 2
+                );
+                targetCtx.restore();
+
+                // Crisp white + golden ring border
+                targetCtx.beginPath();
+                targetCtx.arc(headX, headY, headR + 1.2, 0, Math.PI * 2);
+                targetCtx.strokeStyle = '#ffffff';
+                targetCtx.lineWidth = 2.6;
+                targetCtx.stroke();
+
+                targetCtx.beginPath();
+                targetCtx.arc(headX, headY, headR + 2.2, 0, Math.PI * 2);
+                targetCtx.strokeStyle = '#f59e0b';
+                targetCtx.lineWidth = 1.6;
+                targetCtx.stroke();
+            } else {
+                // Face base
+                targetCtx.fillStyle = '#fed7aa';
+                targetCtx.strokeStyle = '#c2410c';
+                targetCtx.lineWidth = 1.4;
+                targetCtx.beginPath();
+                targetCtx.arc(headX, headY, headR, 0, Math.PI * 2);
+                targetCtx.fill();
+                targetCtx.stroke();
+
+                // Hair cap + bouncy bangs
+                targetCtx.fillStyle = '#451a03';
+                targetCtx.beginPath();
+                targetCtx.arc(headX - 1, headY - 2, headR, Math.PI * 0.95, Math.PI * 2.08);
+                targetCtx.quadraticCurveTo(headX + 6, headY - 8, headX - 2, headY - 9);
+                targetCtx.quadraticCurveTo(headX - 9, headY - 7, headX - headR, headY - 1);
+                targetCtx.closePath();
+                targetCtx.fill();
+
+                // Cute yellow baseball cap visor
+                targetCtx.fillStyle = '#f59e0b';
+                targetCtx.beginPath();
+                targetCtx.ellipse(headX + 8.5, headY - 7.5, 6.5, 2.5, -0.15, 0, Math.PI * 2);
+                targetCtx.fill();
+                targetCtx.fillStyle = '#fbbf24';
+                targetCtx.beginPath();
+                targetCtx.arc(headX, headY - 4.5, headR - 1, Math.PI * 1.05, Math.PI * 1.95);
+                targetCtx.fill();
+
+                // Eyes (blink every ~3.2s)
+                const isBlinking = (timeMs % 3200) > 3070 && !isFalling;
+                targetCtx.fillStyle = '#1e293b';
+                if (isBlinking) {
+                    targetCtx.strokeStyle = '#1e293b';
+                    targetCtx.lineWidth = 1.8;
+                    targetCtx.beginPath();
+                    targetCtx.moveTo(headX + 2, headY - 1.5);
+                    targetCtx.lineTo(headX + 6, headY - 1.5);
+                    targetCtx.stroke();
+                } else {
+                    targetCtx.beginPath();
+                    targetCtx.arc(headX + 4.2, headY - 1.5, 2.2, 0, Math.PI * 2);
+                    targetCtx.fill();
+                    // Eye sparkle
+                    targetCtx.fillStyle = '#ffffff';
+                    targetCtx.beginPath();
+                    targetCtx.arc(headX + 4.9, headY - 2.3, 0.85, 0, Math.PI * 2);
+                    targetCtx.fill();
+                }
+
+                // Rosy cheek
+                targetCtx.fillStyle = 'rgba(244, 63, 94, 0.38)';
+                targetCtx.beginPath();
+                targetCtx.ellipse(headX + 5.5, headY + 2.5, 2.7, 1.6, 0, 0, Math.PI * 2);
+                targetCtx.fill();
+
+                // Mouth (happy smile or surprised O when falling)
+                if (isFalling) {
+                    targetCtx.fillStyle = '#dc2626';
+                    targetCtx.beginPath();
+                    targetCtx.arc(headX + 4, headY + 5, 2.3, 0, Math.PI * 2);
+                    targetCtx.fill();
+                } else {
+                    targetCtx.strokeStyle = '#9a3412';
+                    targetCtx.lineWidth = 1.6;
+                    targetCtx.lineCap = 'round';
+                    targetCtx.beginPath();
+                    targetCtx.arc(headX + 3.2, headY + 3.2, 3.2, 0.15, Math.PI * 0.78);
+                    targetCtx.stroke();
+                }
+            }
+
+            // 6. Front arm (drawn over torso)
+            drawArm(1.5, -23.5, frontArmAngle, '#f87171', '#fed7aa');
+
+            targetCtx.restore();
+        }
+
+        // --- Page 1 Live Avatar Preview Loop ---
+        function animateAvatarPreview(now) {
+            if (setupPage.classList.contains('active')) {
+                previewPhase += 0.18;
+                previewCtx.clearRect(0, 0, avatarPreviewCanvas.width, avatarPreviewCanvas.height);
+
+                // Mini wooden floor in preview
+                previewCtx.fillStyle = '#d97706';
+                previewCtx.fillRect(0, 62, 72, 10);
+                previewCtx.fillStyle = '#fbbf24';
+                previewCtx.fillRect(0, 62, 72, 3);
+
+                drawRunningKid(previewCtx, 36, 62, {
+                    facing: 1,
+                    runPhase: previewPhase,
+                    isMoving: true,
+                    isFalling: false,
+                    landSquash: 0,
+                    scale: 0.98,
+                    timeMs: now || performance.now()
+                });
+            }
+            previewAnimId = requestAnimationFrame(animateAvatarPreview);
+        }
+
         // --- Page 1: Topic Selection Logic ---
         function getSelectedTopicsFromUI() {
             return topicCards
@@ -867,7 +1883,7 @@
 
             const count = selectedTopics.length;
             const allSelected = count === topicCards.length;
-            selectedCountLabel.textContent = `已選擇 ${count} 種題目`;
+            selectedCountLabel.textContent = `已選擇 ${count} 種題目（可複選）`;
             toggleAllButton.textContent = allSelected ? '取消全選' : '全部選取';
 
             if (count === 0) {
@@ -892,6 +1908,30 @@
             syncTopicSelectionUI();
         });
 
+        timeOptionButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                selectedTimeSeconds = parseInt(btn.dataset.seconds, 10) || 0;
+                timeOptionButtons.forEach(b => b.classList.toggle('active', b === btn));
+            });
+        });
+
+        function formatTime(seconds) {
+            const s = Math.max(0, Math.ceil(seconds));
+            const mins = Math.floor(s / 60);
+            const secs = s % 60;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function updateTimerDisplay() {
+            if (gameState.timeLimitSeconds <= 0) {
+                timerDisplay.textContent = '不限時';
+                timerBadge.classList.remove('timer-urgent');
+                return;
+            }
+            timerDisplay.textContent = formatTime(gameState.remainingSeconds);
+            timerBadge.classList.toggle('timer-urgent', gameState.remainingSeconds <= 10 && gameState.isRunning);
+        }
+
         function renderActiveTopicBadges() {
             activeTopicsBar.innerHTML = '';
             selectedTopics.forEach(topicId => {
@@ -909,6 +1949,7 @@
             syncTopicSelectionUI();
             if (selectedTopics.length === 0) return;
 
+            closeCameraModal();
             renderActiveTopicBadges();
             setupPage.classList.remove('active');
             gamePage.classList.add('active');
@@ -941,7 +1982,7 @@
             }
         }
 
-        // --- Helper: Balanced Multi-Topic Question Pool ---
+        // --- Balanced Multi-Topic Question Pool ---
         function shuffleArray(arr) {
             for (let i = arr.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
@@ -954,7 +1995,7 @@
             const activeIds = topicIds.filter(id => TOPIC_CONFIG[id]);
             if (activeIds.length === 0) return [];
 
-            const totalTarget = activeIds.length === 3 ? 12 : 10;
+            const totalTarget = Math.max(12, activeIds.length * 3);
             const basePerTopic = Math.floor(totalTarget / activeIds.length);
             const remainder = totalTarget % activeIds.length;
             const pool = [];
@@ -966,6 +2007,50 @@
             });
 
             return shuffleArray(pool);
+        }
+
+        // --- Particle & Floating Text Helpers ---
+        function spawnDust(x, y, count = 5) {
+            for (let i = 0; i < count; i++) {
+                gameState.particles.push({
+                    x: x + (Math.random() - 0.5) * 14,
+                    y: y - Math.random() * 3,
+                    vx: (Math.random() - 0.5) * 2.6,
+                    vy: -Math.random() * 1.8 - 0.4,
+                    radius: Math.random() * 3.5 + 2,
+                    color: 'rgba(255, 255, 255, 0.85)',
+                    life: 1,
+                    decay: 0.045 + Math.random() * 0.02
+                });
+            }
+        }
+
+        function spawnConfetti(x, y, count = 16) {
+            const colors = ['#fbbf24', '#38bdf8', '#4ade80', '#fb7185', '#a78bfa'];
+            for (let i = 0; i < count; i++) {
+                const angle = (Math.PI * 2 * i) / count + Math.random() * 0.3;
+                const spd = 2 + Math.random() * 3.2;
+                gameState.particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * spd,
+                    vy: Math.sin(angle) * spd - 1.5,
+                    radius: 3 + Math.random() * 2.5,
+                    color: colors[i % colors.length],
+                    life: 1,
+                    decay: 0.025 + Math.random() * 0.015
+                });
+            }
+        }
+
+        function spawnFloatingText(x, y, text, color = '#16a34a') {
+            gameState.floatingTexts.push({
+                x,
+                y,
+                text,
+                color,
+                life: 1
+            });
         }
 
         // --- Game Loop Management ---
@@ -981,6 +2066,31 @@
             animationFrameId = requestAnimationFrame(gameLoop);
         }
 
+        function updateSpeedDisplay() {
+            speedDisplay.textContent = `${gameState.speedMultiplier.toFixed(1)}x`;
+        }
+
+        function syncSpeedFromScore() {
+            const tier = Math.floor(gameState.score / SPEED_STEP_LAYERS);
+            const nextMult = Math.min(
+                Number((1.0 + tier * SPEED_STEP_MULT).toFixed(1)),
+                SPEED_MAX_MULT
+            );
+            gameState.speedMultiplier = nextMult;
+            gameState.obstacleSpeed = SPEED_START * nextMult;
+            updateSpeedDisplay();
+
+            if (tier > gameState.lastSpeedTier) {
+                gameState.lastSpeedTier = tier;
+                spawnFloatingText(
+                    canvas.width / 2,
+                    115,
+                    `🚀 速度提升至 ${nextMult.toFixed(1)}x！`,
+                    '#2563eb'
+                );
+            }
+        }
+
         function startGame() {
             stopGameLoop();
             hideMessage();
@@ -991,20 +2101,38 @@
             gameState.isPaused = false;
             gameState.isQuizActive = false;
             gameState.score = 0;
+            gameState.correctCount = 0;
+            gameState.timeLimitSeconds = selectedTimeSeconds;
+            gameState.remainingSeconds = selectedTimeSeconds;
+            gameState.speedMultiplier = 1.0;
+            gameState.lastSpeedTier = 0;
+            gameState.rowsSinceLastNode = 0;
+            gameState.worldScroll = 0;
+            gameState.frameCount = 0;
+            gameState.rowCounter = 0;
             gameState.countedRows = new Set();
             gameState.currentQuizNode = null;
+            gameState.particles = [];
+            gameState.floatingTexts = [];
             gameState.remainingQuestions = generateQuestionPool(selectedTopics);
+            lastFrameTimeMs = null;
 
-            gameState.player.x = canvas.width / 2 - PLAYER_SIZE / 2;
-            gameState.player.y = canvas.height - PLAYER_SIZE;
+            gameState.player.x = canvas.width / 2 - PLAYER_WIDTH / 2;
+            gameState.player.y = canvas.height - PLAYER_HEIGHT - 6;
             gameState.player.dx = 0;
             gameState.player.dy = 0;
-            gameState.player.isJumping = true;
+            gameState.player.facing = 1;
+            gameState.player.runPhase = 0;
+            gameState.player.isOnGround = true;
+            gameState.player.wasOnGround = true;
+            gameState.player.landSquash = 0;
 
             gameState.obstacles = [];
             gameState.obstacleSpeed = SPEED_START;
 
             scoreDisplay.textContent = '0';
+            updateSpeedDisplay();
+            updateTimerDisplay();
             startButton.textContent = '重新開始';
             startButton.disabled = false;
             pauseButton.disabled = false;
@@ -1015,7 +2143,7 @@
                 generateObstacleRow(canvas.height - i * OBSTACLE_ROW_DISTANCE - OBSTACLE_ROW_DISTANCE);
             }
 
-            draw();
+            draw(performance.now());
             scheduleNextFrame();
         }
 
@@ -1024,47 +2152,55 @@
 
             if (gameState.isPaused) {
                 gameState.isPaused = false;
+                lastFrameTimeMs = null;
                 pauseButton.textContent = '暫停';
                 scheduleNextFrame();
             } else {
                 gameState.isPaused = true;
                 stopGameLoop();
+                lastFrameTimeMs = null;
                 pauseButton.textContent = '繼續';
 
-                ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+                ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
                 ctx.fillRect(0, 0, canvas.width, canvas.height);
-                ctx.fillStyle = 'white';
+                ctx.fillStyle = '#ffffff';
                 ctx.font = 'bold 30px "Noto Sans TC", Inter, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
-                ctx.fillText('已暫停', canvas.width / 2, canvas.height / 2);
+                ctx.fillText('⏸ 已暫停', canvas.width / 2, canvas.height / 2);
             }
         }
 
-        function gameOver() {
+        function gameOver(reason = 'ceiling') {
             if (!gameState.isRunning) return;
 
             stopGameLoop();
+            lastFrameTimeMs = null;
             gameState.isRunning = false;
             gameState.gameOver = true;
             gameState.player.dx = 0;
             pauseButton.disabled = true;
+            timerBadge.classList.remove('timer-urgent');
 
             updateHighScore();
+            const title = reason === 'timeup' ? '⏰ 時間到！' : '遊戲結束！';
             showMessage(
-                '遊戲結束！',
-                `你獲得了 ${gameState.score} 分！<br>最高紀錄：${gameState.highScore} 分`
+                title,
+                `你成功下到了第 ${gameState.score} 層！<br>共答對 ${gameState.correctCount} 題數學題<br>最高紀錄：第 ${gameState.highScore} 層`
             );
         }
 
         function generateObstacleRow(y) {
             const rowId = crypto.randomUUID();
+            const styleIdx = gameState.rowCounter % STAIR_STYLES.length;
+            gameState.rowCounter += 1;
+
             let numGaps = 1;
             const r = Math.random();
             if (r > 0.6) numGaps = 2;
             if (r > 0.9) numGaps = 3;
 
-            const minPlatformWidth = 30;
+            const minPlatformWidth = 34;
             let platforms = [{ x: 0, width: canvas.width }];
 
             for (let i = 0; i < numGaps; i++) {
@@ -1088,41 +2224,126 @@
 
             platforms.sort((a, b) => a.x - b.x);
 
-            platforms.forEach((p, index) => {
-                const obs = {
-                    x: p.x,
-                    y: y,
-                    width: p.width,
-                    height: OBSTACLE_HEIGHT,
-                    rowId: rowId,
-                    hasNode: false,
-                    question: null
-                };
+            const rowObs = platforms.map(p => ({
+                x: p.x,
+                y: y,
+                width: p.width,
+                height: OBSTACLE_HEIGHT,
+                rowId: rowId,
+                styleIdx: styleIdx,
+                hasNode: false,
+                nodeX: 0,
+                question: null
+            }));
 
+            // 盡量將「?」題目球放在小朋友會移動經過的位置（靠近小朋友目前位置或下樓缺口旁）
+            gameState.rowsSinceLastNode += 1;
+            const shouldSpawnNode = gameState.rowsSinceLastNode >= 3 || (gameState.rowsSinceLastNode >= 2 && Math.random() < 0.45);
+
+            if (shouldSpawnNode) {
                 if (gameState.remainingQuestions.length === 0) {
                     gameState.remainingQuestions = generateQuestionPool(selectedTopics);
                 }
 
-                if (gameState.remainingQuestions.length > 0 && p.width > 40 && Math.random() < 0.11) {
-                    obs.hasNode = true;
-                    obs.question = gameState.remainingQuestions[Math.floor(Math.random() * gameState.remainingQuestions.length)];
+                const eligible = rowObs.filter(o => o.width >= 44);
+                if (eligible.length > 0 && gameState.remainingQuestions.length > 0) {
+                    const playerCenterX = gameState.player.x + gameState.player.width / 2;
 
-                    let placeNear = 'center';
-                    if (index === 0) placeNear = 'right';
-                    else if (index === platforms.length - 1) placeNear = 'left';
-                    else placeNear = Math.random() < 0.5 ? 'left' : 'right';
+                    // 挑選離小朋友水平位置最近的階梯
+                    let bestObs = eligible[0];
+                    let bestDist = Infinity;
+                    for (const o of eligible) {
+                        const clampedX = Math.min(Math.max(playerCenterX, o.x + 22), o.x + o.width - 22);
+                        const dist = Math.abs(playerCenterX - clampedX);
+                        if (dist < bestDist) {
+                            bestDist = dist;
+                            bestObs = o;
+                        }
+                    }
 
-                    const offset = 25;
-                    if (placeNear === 'right') obs.nodeX = obs.x + obs.width - offset;
-                    else if (placeNear === 'left') obs.nodeX = obs.x + offset;
-                    else obs.nodeX = obs.x + obs.width / 2;
+                    // 在該階梯上，優先放在靠近小朋友落點或靠近缺口的位置
+                    let targetNodeX = Math.min(Math.max(playerCenterX, bestObs.x + 22), bestObs.x + bestObs.width - 22);
+                    const obsIdx = rowObs.indexOf(bestObs);
+                    if (bestObs.width >= 90) {
+                        // 往最近的缺口方向微調，讓小朋友走去缺口下樓時正好會經過
+                        const gapEdgeX = obsIdx === 0
+                            ? bestObs.x + bestObs.width - 28
+                            : (obsIdx === rowObs.length - 1
+                                ? bestObs.x + 28
+                                : (Math.abs(playerCenterX - (bestObs.x + 28)) < Math.abs(playerCenterX - (bestObs.x + bestObs.width - 28))
+                                    ? bestObs.x + 28
+                                    : bestObs.x + bestObs.width - 28));
+                        targetNodeX = targetNodeX * 0.55 + gapEdgeX * 0.45;
+                    }
 
-                    if (obs.nodeX < obs.x + 10) obs.nodeX = obs.x + 10;
-                    if (obs.nodeX > obs.x + obs.width - 10) obs.nodeX = obs.x + obs.width - 10;
+                    bestObs.hasNode = true;
+                    bestObs.nodeX = Math.min(Math.max(targetNodeX, bestObs.x + 20), bestObs.x + bestObs.width - 20);
+                    bestObs.question = gameState.remainingQuestions[Math.floor(Math.random() * gameState.remainingQuestions.length)];
+                    gameState.rowsSinceLastNode = 0;
                 }
-                gameState.obstacles.push(obs);
-            });
+            }
+
+            rowObs.forEach(obs => gameState.obstacles.push(obs));
         }
+
+        function generateQuizChoices(q) {
+            const ans = q.ans;
+            const candidates = new Set();
+
+            if (q.topicId === 'mul99') {
+                [
+                    (q.a + 1) * q.b,
+                    Math.max(1, q.a - 1) * q.b,
+                    q.a * (q.b + 1),
+                    q.a * Math.max(1, q.b - 1),
+                    ans + 1, ans - 1, ans + 2, ans - 2, ans + 10, ans - 10
+                ].forEach(v => {
+                    if (v > 0 && v !== ans) candidates.add(v);
+                });
+            } else if (q.topicId === 'div2d1d') {
+                [
+                    ans + 1, ans - 1, ans + 2, ans - 2,
+                    ans + 3, ans - 3, ans + 10, ans - 10
+                ].forEach(v => {
+                    if (v >= 1 && v !== ans) candidates.add(v);
+                });
+            } else if (q.topicId === 'sub2d1d' || q.topicId === 'add2d1d') {
+                [
+                    ans + 1, ans - 1, ans + 2, ans - 2,
+                    ans + 10, ans - 10, ans + 3, ans - 3
+                ].forEach(v => {
+                    if (v >= 0 && v !== ans) candidates.add(v);
+                });
+            } else if (q.topicId === 'sub1d') {
+                [
+                    ans + 1, ans - 1, ans + 2, ans - 2,
+                    ans + 3, ans - 3, ans + 4
+                ].forEach(v => {
+                    if (v >= 0 && v <= 9 && v !== ans) candidates.add(v);
+                });
+            } else {
+                [
+                    ans + 1, ans - 1, ans + 2, ans - 2,
+                    ans + 3, ans - 3, ans + 4
+                ].forEach(v => {
+                    if (v >= 1 && v !== ans) candidates.add(v);
+                });
+            }
+
+            const distractors = shuffleArray(Array.from(candidates)).slice(0, 3);
+            let fallbackDelta = 1;
+            while (distractors.length < 3) {
+                const candidate = ans + fallbackDelta;
+                if (candidate >= 0 && candidate !== ans && !distractors.includes(candidate)) {
+                    distractors.push(candidate);
+                }
+                fallbackDelta = fallbackDelta > 0 ? -fallbackDelta : -fallbackDelta + 1;
+            }
+
+            return shuffleArray([ans, ...distractors]);
+        }
+
+        let quizLocked = false;
 
         function triggerQuiz(obstacle) {
             stopGameLoop();
@@ -1130,6 +2351,7 @@
             gameState.isQuizActive = true;
             gameState.player.dx = 0;
             gameState.currentQuizNode = obstacle;
+            quizLocked = false;
 
             const q = obstacle.question;
             const cfg = TOPIC_CONFIG[q.topicId];
@@ -1137,98 +2359,162 @@
             quizTopicBadge.style.backgroundColor = cfg ? cfg.color : '#4f46e5';
 
             quizQuestion.textContent = `${q.a} ${q.op} ${q.b} = ?`;
-            quizInput.value = '';
             quizError.style.display = 'none';
+
+            const choices = generateQuizChoices(q);
+            const letters = ['A', 'B', 'C', 'D'];
+            quizOptions.innerHTML = '';
+
+            choices.forEach((choiceVal, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'quiz-option-btn';
+                btn.dataset.value = String(choiceVal);
+                btn.innerHTML = `<span class="quiz-opt-letter">${letters[idx]}</span><span class="answer">${choiceVal}</span>`;
+                btn.addEventListener('click', () => handleQuizChoice(choiceVal, btn));
+                quizOptions.appendChild(btn);
+            });
+
             quizOverlay.style.display = 'flex';
-            setTimeout(() => quizInput.focus(), 100);
         }
 
-        function checkQuizAnswer() {
-            if (!gameState.isQuizActive || !gameState.currentQuizNode) return;
-
-            const answer = parseInt(quizInput.value.trim(), 10);
-            if (isNaN(answer)) {
-                quizError.textContent = '請輸入數字！';
-                quizError.style.display = 'block';
-                return;
-            }
+        function handleQuizChoice(selectedValue, btnEl) {
+            if (!gameState.isQuizActive || !gameState.currentQuizNode || quizLocked) return;
 
             const correctAnswer = gameState.currentQuizNode.question.ans;
 
-            if (answer === correctAnswer) {
-                quizOverlay.style.display = 'none';
-                gameState.currentQuizNode.hasNode = false;
+            if (selectedValue === correctAnswer) {
+                quizLocked = true;
+                btnEl.classList.add('correct');
+                quizError.style.display = 'none';
 
-                const qIndex = gameState.remainingQuestions.indexOf(gameState.currentQuizNode.question);
-                if (qIndex > -1) {
-                    gameState.remainingQuestions.splice(qIndex, 1);
-                }
+                const allBtns = quizOptions.querySelectorAll('.quiz-option-btn');
+                allBtns.forEach(b => { b.disabled = true; });
 
-                gameState.obstacleSpeed = Math.min(gameState.obstacleSpeed + SPEED_INCREMENT, SPEED_MAX);
-                gameState.currentQuizNode = null;
-                gameState.isQuizActive = false;
-                gameState.isPaused = false;
-                scheduleNextFrame();
+                const targetNode = gameState.currentQuizNode;
+                setTimeout(() => {
+                    if (!gameState.isQuizActive || gameState.currentQuizNode !== targetNode) return;
+                    quizOverlay.style.display = 'none';
+                    const nodeX = targetNode.nodeX;
+                    const nodeY = targetNode.y - 12;
+                    targetNode.hasNode = false;
+
+                    spawnConfetti(nodeX, nodeY, 18);
+                    spawnFloatingText(
+                        Math.min(Math.max(nodeX, 65), canvas.width - 65),
+                        Math.max(nodeY, 55),
+                        '答對！太棒了 🎉',
+                        '#16a34a'
+                    );
+
+                    gameState.correctCount += 1;
+
+                    const qIndex = gameState.remainingQuestions.indexOf(targetNode.question);
+                    if (qIndex > -1) {
+                        gameState.remainingQuestions.splice(qIndex, 1);
+                    }
+
+                    gameState.currentQuizNode = null;
+                    gameState.isQuizActive = false;
+                    gameState.isPaused = false;
+                    quizLocked = false;
+                    lastFrameTimeMs = null;
+                    scheduleNextFrame();
+                }, 220);
             } else {
+                btnEl.classList.add('wrong');
+                btnEl.disabled = true;
                 quizError.textContent = '答案不正確，請再試一次！';
                 quizError.style.display = 'block';
-                quizInput.value = '';
-                quizInput.focus();
             }
         }
 
         function update() {
             if (!gameState.isRunning || gameState.isPaused || gameState.isQuizActive) return;
 
-            gameState.player.dy += GRAVITY;
-            gameState.player.y += gameState.player.dy;
-            gameState.player.x += gameState.player.dx;
+            gameState.frameCount += 1;
+            const p = gameState.player;
+            p.wasOnGround = p.isOnGround;
 
-            if (gameState.player.x < 0) gameState.player.x = 0;
-            if (gameState.player.x + PLAYER_SIZE > canvas.width) gameState.player.x = canvas.width - PLAYER_SIZE;
+            p.dy += GRAVITY;
+            p.y += p.dy;
+            p.x += p.dx;
+
+            if (p.dx > 0) p.facing = 1;
+            else if (p.dx < 0) p.facing = -1;
+
+            if (p.x < 4) p.x = 4;
+            if (p.x + p.width > canvas.width - 4) p.x = canvas.width - 4 - p.width;
 
             let onPlatform = false;
-            if (gameState.player.y + PLAYER_SIZE > canvas.height) {
-                gameState.player.y = canvas.height - PLAYER_SIZE;
-                gameState.player.dy = 0;
-                gameState.player.isJumping = false;
+            if (p.y + p.height > canvas.height) {
+                p.y = canvas.height - p.height;
+                p.dy = 0;
                 onPlatform = true;
             }
 
             for (const obstacle of gameState.obstacles) {
-                if (gameState.player.dy >= 0 && checkLanding(gameState.player, obstacle)) {
-                    gameState.player.y = obstacle.y - PLAYER_SIZE;
-                    gameState.player.dy = 0;
-                    gameState.player.isJumping = false;
+                if (p.dy >= 0 && checkLanding(p, obstacle)) {
+                    p.y = obstacle.y - p.height;
+                    p.dy = 0;
                     onPlatform = true;
                 }
                 if (obstacle.hasNode && !gameState.isQuizActive) {
-                    const playerCenterX = gameState.player.x + PLAYER_SIZE / 2;
-                    const playerCenterY = gameState.player.y + PLAYER_SIZE / 2;
-                    const nodeY = obstacle.y + OBSTACLE_HEIGHT / 2;
+                    const playerCenterX = p.x + p.width / 2;
+                    const playerCenterY = p.y + p.height / 2;
+                    const nodeY = obstacle.y - 12;
                     const dist = Math.hypot(playerCenterX - obstacle.nodeX, playerCenterY - nodeY);
-                    if (dist < PLAYER_SIZE + KNOWLEDGE_NODE_SIZE) {
+                    if (dist < p.width * 0.55 + KNOWLEDGE_NODE_RADIUS + 4) {
                         triggerQuiz(obstacle);
                         return;
                     }
                 }
             }
 
-            if (onPlatform) {
-                gameState.player.isJumping = false;
-            } else if (gameState.player.dy === 0) {
-                gameState.player.isJumping = true;
+            p.isOnGround = onPlatform;
+
+            // Landing squash & dust puffs
+            if (p.isOnGround && !p.wasOnGround) {
+                p.landSquash = 1;
+                spawnDust(p.x + p.width / 2, p.y + p.height, 6);
             }
+            if (p.landSquash > 0) {
+                p.landSquash = Math.max(0, p.landSquash - 0.14);
+            }
+
+            // Running animation cycle & subtle footstep dust
+            if (p.isOnGround && p.dx !== 0) {
+                p.runPhase += 0.32;
+                if (gameState.frameCount % 8 === 0) {
+                    spawnDust(p.x + p.width / 2 - p.facing * 6, p.y + p.height, 1);
+                }
+            } else if (!p.isOnGround) {
+                p.runPhase += 0.12;
+            }
+
+            // Scroll world & obstacles
+            const platformSpeed = gameState.obstacleSpeed;
+            gameState.worldScroll += platformSpeed;
+
+            // Drift clouds
+            clouds.forEach(c => {
+                c.x += c.speed;
+                c.y -= platformSpeed * 0.16;
+                if (c.x > canvas.width + 60) c.x = -60;
+                if (c.y < -40) {
+                    c.y = canvas.height + 40;
+                    c.x = Math.random() * canvas.width;
+                }
+            });
 
             const newObstacles = [];
             const rowsPassedAndUnscored = new Set();
-            const platformSpeed = gameState.obstacleSpeed;
 
             for (let i = 0; i < gameState.obstacles.length; i++) {
                 const obstacle = gameState.obstacles[i];
                 obstacle.y -= platformSpeed;
 
-                if (obstacle.y + OBSTACLE_HEIGHT < -10) {
+                if (obstacle.y + OBSTACLE_HEIGHT < CEILING_SPIKE_HEIGHT) {
                     if (!gameState.countedRows.has(obstacle.rowId)) {
                         rowsPassedAndUnscored.add(obstacle.rowId);
                     }
@@ -1242,6 +2528,7 @@
                 gameState.score += 1;
                 scoreDisplay.textContent = gameState.score;
                 gameState.countedRows.add(rowId);
+                syncSpeedFromScore();
             });
 
             gameState.obstacles = newObstacles;
@@ -1251,65 +2538,260 @@
                 generateObstacleRow(canvas.height);
             }
 
-            if (gameState.player.y < 0) {
+            // Update particles
+            gameState.particles = gameState.particles.filter(pt => {
+                pt.x += pt.vx;
+                pt.y += pt.vy;
+                pt.vy += 0.08;
+                pt.life -= pt.decay;
+                return pt.life > 0;
+            });
+
+            // Update floating texts
+            gameState.floatingTexts = gameState.floatingTexts.filter(ft => {
+                ft.y -= 1.2;
+                ft.life -= 0.022;
+                return ft.life > 0;
+            });
+
+            // Ceiling spike collision
+            if (p.y < CEILING_SPIKE_HEIGHT - 2) {
                 gameOver();
             }
         }
 
         function checkLanding(player, platform) {
-            return player.x < platform.x + platform.width &&
-                   player.x + player.width > platform.x &&
+            const footLeft = player.x + 6;
+            const footRight = player.x + player.width - 6;
+            return footLeft < platform.x + platform.width &&
+                   footRight > platform.x &&
                    player.y + player.height >= platform.y &&
-                   player.y + player.height <= platform.y + platform.height &&
+                   player.y + player.height <= platform.y + platform.height + 6 &&
                    player.dy >= 0;
         }
 
-        function draw() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = '#e2e8f0';
+        function drawBackground(timeMs) {
+            // Dynamic sky gradient shifting gently every ~15 floors
+            const cycle = (gameState.score % 45) / 45;
+            const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            if (cycle < 0.33) {
+                // Bright sunny sky
+                grad.addColorStop(0, '#7dd3fc');
+                grad.addColorStop(0.55, '#e0f2fe');
+                grad.addColorStop(1, '#fef9c3');
+            } else if (cycle < 0.66) {
+                // Warm golden sunset
+                grad.addColorStop(0, '#fda4af');
+                grad.addColorStop(0.5, '#fed7aa');
+                grad.addColorStop(1, '#fef08a');
+            } else {
+                // Minty magic twilight
+                grad.addColorStop(0, '#818cf8');
+                grad.addColorStop(0.55, '#c7d2fe');
+                grad.addColorStop(1, '#e0f2fe');
+            }
+            ctx.fillStyle = grad;
             ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-            gameState.obstacles.forEach(obstacle => {
-                ctx.fillStyle = '#1e293b';
-                ctx.fillRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height);
-
-                if (obstacle.hasNode) {
-                    ctx.beginPath();
-                    ctx.arc(obstacle.nodeX, obstacle.y + OBSTACLE_HEIGHT / 2, KNOWLEDGE_NODE_SIZE / 2, 0, Math.PI * 2);
-                    ctx.fillStyle = '#fbbf24';
-                    ctx.fill();
-                    ctx.shadowBlur = 10;
-                    ctx.shadowColor = '#f59e0b';
-                    ctx.strokeStyle = '#92400e';
-                    ctx.stroke();
-                    ctx.shadowBlur = 0;
-
-                    ctx.fillStyle = '#000';
-                    ctx.font = 'bold 10px Arial';
-                    ctx.textAlign = 'center';
-                    ctx.textBaseline = 'middle';
-                    ctx.fillText('?', obstacle.nodeX, obstacle.y + OBSTACLE_HEIGHT / 2);
-                }
+            // Subtle decorative drifting clouds
+            clouds.forEach(c => {
+                ctx.save();
+                ctx.translate(c.x, c.y);
+                ctx.scale(c.scale, c.scale);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.58)';
+                ctx.beginPath();
+                ctx.arc(0, 0, 16, 0, Math.PI * 2);
+                ctx.arc(16, -4, 20, 0, Math.PI * 2);
+                ctx.arc(34, 0, 15, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
             });
 
-            if (playerImageLoaded) {
-                ctx.drawImage(playerImage, gameState.player.x, gameState.player.y, PLAYER_SIZE, PLAYER_SIZE);
-            } else {
-                ctx.fillStyle = '#ef4444';
-                ctx.fillRect(gameState.player.x, gameState.player.y, gameState.player.width, gameState.player.height);
-                ctx.font = `${PLAYER_SIZE * 0.85}px sans-serif`;
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText('🏃', gameState.player.x + PLAYER_SIZE / 2, gameState.player.y + PLAYER_SIZE / 2);
+            // Subtle stairwell wall ruler ticks on left & right edges
+            const tickSpacing = 60;
+            const offset = gameState.worldScroll % tickSpacing;
+            ctx.fillStyle = 'rgba(51, 65, 85, 0.14)';
+            for (let y = -offset; y < canvas.height; y += tickSpacing) {
+                ctx.fillRect(0, y, 6, 3);
+                ctx.fillRect(canvas.width - 6, y, 6, 3);
             }
         }
 
-        function gameLoop() {
+        function drawCeilingSpikes() {
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(0, 0, canvas.width, 5);
+
+            const spikeW = 19;
+            const count = Math.ceil(canvas.width / spikeW);
+            for (let i = 0; i < count; i++) {
+                const x = i * spikeW;
+                ctx.beginPath();
+                ctx.moveTo(x, 4);
+                ctx.lineTo(x + spikeW / 2, CEILING_SPIKE_HEIGHT);
+                ctx.lineTo(x + spikeW, 4);
+                ctx.closePath();
+                ctx.fillStyle = i % 2 === 0 ? '#ef4444' : '#dc2626';
+                ctx.fill();
+                ctx.strokeStyle = '#7f1d1d';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+        }
+
+        function drawPlatform(obstacle, timeMs) {
+            const st = STAIR_STYLES[obstacle.styleIdx || 0];
+
+            // Soft drop shadow
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+            ctx.beginPath();
+            ctx.roundRect(obstacle.x + 2, obstacle.y + 4, obstacle.width, obstacle.height, 7);
+            ctx.fill();
+
+            // Main platform body
+            ctx.fillStyle = st.body;
+            ctx.beginPath();
+            ctx.roundRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height, 7);
+            ctx.fill();
+
+            // Bright top bevel strip
+            ctx.fillStyle = st.top;
+            ctx.beginPath();
+            ctx.roundRect(obstacle.x + 1, obstacle.y + 1, Math.max(0, obstacle.width - 2), 6, [6, 6, 2, 2]);
+            ctx.fill();
+
+            // Cute highlight dots/rivets on wide platforms
+            if (obstacle.width > 56) {
+                ctx.fillStyle = st.stripe;
+                ctx.beginPath();
+                ctx.arc(obstacle.x + 10, obstacle.y + 13, 2.2, 0, Math.PI * 2);
+                ctx.arc(obstacle.x + obstacle.width - 10, obstacle.y + 13, 2.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Outline
+            ctx.strokeStyle = st.edge;
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.roundRect(obstacle.x, obstacle.y, obstacle.width, obstacle.height, 7);
+            ctx.stroke();
+
+            // Glowing bobbing '?' Math Orb floating above platform
+            if (obstacle.hasNode) {
+                const bob = Math.sin(timeMs * 0.006 + obstacle.nodeX * 0.1) * 3;
+                const nx = obstacle.nodeX;
+                const ny = obstacle.y - 14 + bob;
+                const pulse = 1 + Math.sin(timeMs * 0.008) * 0.08;
+
+                ctx.save();
+                ctx.translate(nx, ny);
+                ctx.scale(pulse, pulse);
+
+                // Outer warm halo
+                ctx.beginPath();
+                ctx.arc(0, 0, KNOWLEDGE_NODE_RADIUS + 4, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(251, 191, 36, 0.32)';
+                ctx.fill();
+
+                // Main gold coin orb
+                const orbGrad = ctx.createRadialGradient(-4, -4, 2, 0, 0, KNOWLEDGE_NODE_RADIUS);
+                orbGrad.addColorStop(0, '#fef08a');
+                orbGrad.addColorStop(0.55, '#fbbf24');
+                orbGrad.addColorStop(1, '#d97706');
+                ctx.beginPath();
+                ctx.arc(0, 0, KNOWLEDGE_NODE_RADIUS, 0, Math.PI * 2);
+                ctx.fillStyle = orbGrad;
+                ctx.fill();
+                ctx.strokeStyle = '#92400e';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+
+                // Glossy shine
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+                ctx.beginPath();
+                ctx.ellipse(-4, -5, 3.5, 2, -0.5, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Question mark
+                ctx.fillStyle = '#78350f';
+                ctx.font = '900 15px "Noto Sans TC", Arial, sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('?', 0, 1);
+
+                ctx.restore();
+            }
+        }
+
+        function draw(timeMs = performance.now()) {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            drawBackground(timeMs);
+
+            gameState.obstacles.forEach(obstacle => drawPlatform(obstacle, timeMs));
+
+            // Draw particles
+            gameState.particles.forEach(pt => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, pt.life);
+                ctx.fillStyle = pt.color;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // Draw animated running kid
+            const p = gameState.player;
+            drawRunningKid(ctx, p.x + p.width / 2, p.y + p.height, {
+                facing: p.facing,
+                runPhase: p.runPhase,
+                isMoving: p.dx !== 0,
+                isFalling: !p.isOnGround && p.dy > 1.5,
+                landSquash: p.landSquash,
+                scale: 1,
+                timeMs
+            });
+
+            // Draw floating feedback text
+            gameState.floatingTexts.forEach(ft => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.life);
+                ctx.font = '900 18px "Noto Sans TC", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 4;
+                ctx.strokeText(ft.text, ft.x, ft.y);
+                ctx.fillStyle = ft.color;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            });
+
+            // Draw ceiling spikes on top
+            drawCeilingSpikes();
+        }
+
+        function gameLoop(timeMs) {
             animationFrameId = null;
             if (!gameState.isRunning) return;
 
+            if (gameState.timeLimitSeconds > 0 && !gameState.isPaused && !gameState.isQuizActive) {
+                if (lastFrameTimeMs !== null) {
+                    const dtSec = Math.min((timeMs - lastFrameTimeMs) / 1000, 0.25);
+                    gameState.remainingSeconds = Math.max(0, gameState.remainingSeconds - dtSec);
+                    updateTimerDisplay();
+                    if (gameState.remainingSeconds <= 0) {
+                        draw(timeMs);
+                        gameOver('timeup');
+                        return;
+                    }
+                }
+                lastFrameTimeMs = timeMs;
+            } else {
+                lastFrameTimeMs = null;
+            }
+
             update();
-            draw();
+            draw(timeMs);
 
             if (gameState.isRunning && !gameState.isPaused && !gameState.isQuizActive) {
                 scheduleNextFrame();
@@ -1317,6 +2799,17 @@
         }
 
         function handleKeyDown(e) {
+            if (gameState.isQuizActive && !quizLocked) {
+                const idx = ['1', '2', '3', '4'].indexOf(e.key);
+                if (idx !== -1) {
+                    const btns = quizOptions.querySelectorAll('.quiz-option-btn');
+                    if (btns[idx] && !btns[idx].disabled) {
+                        e.preventDefault();
+                        btns[idx].click();
+                    }
+                }
+                return;
+            }
             if (!gameState.isRunning || gameState.isPaused || gameState.isQuizActive) return;
             if (e.key === 'ArrowLeft') {
                 e.preventDefault();
@@ -1328,7 +2821,9 @@
         }
 
         function handleKeyUp(e) {
-            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+            if (e.key === 'ArrowLeft' && gameState.player.dx < 0) {
+                gameState.player.dx = 0;
+            } else if (e.key === 'ArrowRight' && gameState.player.dx > 0) {
                 gameState.player.dx = 0;
             }
         }
@@ -1352,33 +2847,6 @@
             messageOverlay.style.display = 'none';
         }
 
-        // --- Image Upload Handling ---
-        function triggerImageUpload() {
-            imageInput.click();
-        }
-
-        setupUploadButton.addEventListener('click', triggerImageUpload);
-        uploadButton.addEventListener('click', triggerImageUpload);
-
-        imageInput.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (file) {
-                const reader = new FileReader();
-                reader.onload = function (event) {
-                    playerImage.src = event.target.result;
-                    playerImage.onload = () => {
-                        playerImageLoaded = true;
-                        setupUploadButton.textContent = '已更換角色圖片 ✓';
-                        uploadButton.textContent = '已更換角色圖片 ✓';
-                        if (gamePage.classList.contains('active')) {
-                            draw();
-                        }
-                    };
-                };
-                reader.readAsDataURL(file);
-            }
-        });
-
         // --- Event Listeners ---
         enterGameButton.addEventListener('click', goToGamePage);
         backToSetupButton.addEventListener('click', goToSetupPage);
@@ -1386,11 +2854,6 @@
         playAgainButton.addEventListener('click', startGame);
         startButton.addEventListener('click', startGame);
         pauseButton.addEventListener('click', togglePause);
-
-        submitQuizButton.addEventListener('click', checkQuizAnswer);
-        quizInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') checkQuizAnswer();
-        });
 
         document.addEventListener('keydown', handleKeyDown);
         document.addEventListener('keyup', handleKeyUp);
@@ -1413,7 +2876,8 @@
         // Initialize
         syncTopicSelectionUI();
         initializeFirebase();
-        draw();
+        draw(performance.now());
+        animateAvatarPreview(performance.now());
     </script>
 
 <!-- Page QR Code Widget (Top-Right First Page) -->
