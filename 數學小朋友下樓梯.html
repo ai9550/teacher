@@ -548,6 +548,22 @@
             background-color: #475569;
         }
 
+        .btn-sound {
+            background-color: #0ea5e9;
+        }
+
+        .btn-sound:hover:not(:disabled) {
+            background-color: #0284c7;
+        }
+
+        .btn-sound.muted {
+            background-color: #94a3b8;
+        }
+
+        .btn-sound.muted:hover:not(:disabled) {
+            background-color: #64748b;
+        }
+
         /* Mobile / Tablet Touch Controls - 左右分開方便雙手大拇指操作 */
         .mobile-controls {
             display: none;
@@ -1017,6 +1033,7 @@
                 <div class="action-buttons">
                     <button type="button" id="startButton">重新開始</button>
                     <button type="button" id="pauseButton" disabled>暫停</button>
+                    <button type="button" id="soundToggleButton" class="btn-sound">🔊 音效開</button>
                     <button type="button" id="uploadButton" class="btn-upload">更換照片</button>
                     <button type="button" id="backToSetupButton" class="btn-back">返回選題</button>
                 </div>
@@ -1231,8 +1248,135 @@
         const highScoreDisplay = document.getElementById('highScoreDisplay');
         const startButton = document.getElementById('startButton');
         const pauseButton = document.getElementById('pauseButton');
+        const soundToggleButton = document.getElementById('soundToggleButton');
         const uploadButton = document.getElementById('uploadButton');
         const backToSetupButton = document.getElementById('backToSetupButton');
+
+        // --- Web Audio API Sound Effects Engine (Offline, iPad/Tablet Friendly) ---
+        const SOUND_PREF_KEY = 'math_stairs_sound_enabled_v1';
+        const SoundFX = (() => {
+            let audioCtx = null;
+            let enabled = true;
+            try {
+                const saved = localStorage.getItem(SOUND_PREF_KEY);
+                if (saved === 'false') enabled = false;
+            } catch (e) {}
+
+            function getCtx() {
+                if (!enabled) return null;
+                if (!audioCtx) {
+                    const Ctx = window.AudioContext || window.webkitAudioContext;
+                    if (!Ctx) return null;
+                    audioCtx = new Ctx();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume().catch(() => {});
+                }
+                return audioCtx;
+            }
+
+            function tone(freq, duration, options = {}) {
+                const ctx = getCtx();
+                if (!ctx) return;
+                const {
+                    type = 'sine',
+                    volume = 0.16,
+                    delay = 0,
+                    freqEnd = null
+                } = options;
+                const start = ctx.currentTime + delay;
+                const end = start + duration;
+
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, start);
+                if (freqEnd !== null) {
+                    osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), end);
+                }
+
+                gain.gain.setValueAtTime(0.0001, start);
+                gain.gain.linearRampToValueAtTime(volume, start + 0.012);
+                gain.gain.exponentialRampToValueAtTime(0.0001, end);
+
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(start);
+                osc.stop(end + 0.02);
+            }
+
+            return {
+                isEnabled: () => enabled,
+                unlock: () => { getCtx(); },
+                setEnabled(val) {
+                    enabled = Boolean(val);
+                    try { localStorage.setItem(SOUND_PREF_KEY, String(enabled)); } catch (e) {}
+                    if (enabled) this.playPickupQuiz();
+                },
+                playStart() {
+                    tone(523.25, 0.11, { type: 'triangle', volume: 0.16, delay: 0 });
+                    tone(659.25, 0.11, { type: 'triangle', volume: 0.16, delay: 0.08 });
+                    tone(783.99, 0.12, { type: 'triangle', volume: 0.16, delay: 0.16 });
+                    tone(1046.5, 0.22, { type: 'triangle', volume: 0.18, delay: 0.24 });
+                },
+                playStep() {
+                    tone(160 + Math.random() * 35, 0.045, { type: 'triangle', volume: 0.055, freqEnd: 95 });
+                },
+                playLand() {
+                    tone(210, 0.085, { type: 'sine', volume: 0.13, freqEnd: 350 });
+                },
+                playPickupQuiz() {
+                    tone(987.77, 0.09, { type: 'sine', volume: 0.18, delay: 0 });
+                    tone(1318.51, 0.2, { type: 'sine', volume: 0.18, delay: 0.075 });
+                },
+                playCorrect() {
+                    tone(523.25, 0.1, { type: 'triangle', volume: 0.18, delay: 0 });
+                    tone(659.25, 0.1, { type: 'triangle', volume: 0.18, delay: 0.07 });
+                    tone(783.99, 0.11, { type: 'triangle', volume: 0.18, delay: 0.14 });
+                    tone(1046.5, 0.26, { type: 'sine', volume: 0.2, delay: 0.21 });
+                },
+                playWrong() {
+                    tone(270, 0.13, { type: 'triangle', volume: 0.17, delay: 0, freqEnd: 210 });
+                    tone(205, 0.18, { type: 'triangle', volume: 0.17, delay: 0.11, freqEnd: 150 });
+                },
+                playLevelUp() {
+                    tone(783.99, 0.09, { type: 'square', volume: 0.08, delay: 0 });
+                    tone(880.0, 0.09, { type: 'square', volume: 0.08, delay: 0.08 });
+                    tone(987.77, 0.09, { type: 'square', volume: 0.08, delay: 0.16 });
+                    tone(1174.66, 0.24, { type: 'triangle', volume: 0.18, delay: 0.24 });
+                },
+                playCountdownTick() {
+                    tone(880, 0.07, { type: 'sine', volume: 0.13 });
+                },
+                playGameOver() {
+                    tone(440, 0.16, { type: 'triangle', volume: 0.17, delay: 0, freqEnd: 370 });
+                    tone(349.23, 0.16, { type: 'triangle', volume: 0.17, delay: 0.14, freqEnd: 293.66 });
+                    tone(261.63, 0.34, { type: 'triangle', volume: 0.18, delay: 0.28, freqEnd: 175 });
+                },
+                playTimeUp() {
+                    tone(783.99, 0.12, { type: 'triangle', volume: 0.18, delay: 0 });
+                    tone(1046.5, 0.14, { type: 'triangle', volume: 0.18, delay: 0.12 });
+                    tone(783.99, 0.12, { type: 'triangle', volume: 0.18, delay: 0.26 });
+                    tone(1046.5, 0.3, { type: 'sine', volume: 0.2, delay: 0.38 });
+                },
+                playShutter() {
+                    tone(1200, 0.04, { type: 'square', volume: 0.09, freqEnd: 300 });
+                    tone(700, 0.05, { type: 'triangle', volume: 0.11, delay: 0.045, freqEnd: 220 });
+                }
+            };
+        })();
+
+        function syncSoundButtonUI() {
+            const on = SoundFX.isEnabled();
+            soundToggleButton.textContent = on ? '🔊 音效開' : '🔇 靜音';
+            soundToggleButton.classList.toggle('muted', !on);
+        }
+        syncSoundButtonUI();
+
+        soundToggleButton.addEventListener('click', () => {
+            SoundFX.setEnabled(!SoundFX.isEnabled());
+            syncSoundButtonUI();
+        });
 
         // Overlays
         const messageOverlay = document.getElementById('messageOverlay');
@@ -1518,6 +1662,7 @@
 
         capturePhotoButton.addEventListener('click', () => {
             if (cameraVideo.readyState >= 2) {
+                SoundFX.playShutter();
                 setCustomAvatarFromSource(cameraVideo, cameraFacingMode === 'user');
             }
             closeCameraModal();
@@ -2082,6 +2227,7 @@
 
             if (tier > gameState.lastSpeedTier) {
                 gameState.lastSpeedTier = tier;
+                SoundFX.playLevelUp();
                 spawnFloatingText(
                     canvas.width / 2,
                     115,
@@ -2091,10 +2237,15 @@
             }
         }
 
+        let lastCountdownSecond = null;
+
         function startGame() {
             stopGameLoop();
             hideMessage();
             quizOverlay.style.display = 'none';
+            SoundFX.unlock();
+            SoundFX.playStart();
+            lastCountdownSecond = null;
 
             gameState.gameOver = false;
             gameState.isRunning = true;
@@ -2183,6 +2334,11 @@
             timerBadge.classList.remove('timer-urgent');
 
             updateHighScore();
+            if (reason === 'timeup') {
+                SoundFX.playTimeUp();
+            } else {
+                SoundFX.playGameOver();
+            }
             const title = reason === 'timeup' ? '⏰ 時間到！' : '遊戲結束！';
             showMessage(
                 title,
@@ -2376,6 +2532,7 @@
             });
 
             quizOverlay.style.display = 'flex';
+            SoundFX.playPickupQuiz();
         }
 
         function handleQuizChoice(selectedValue, btnEl) {
@@ -2385,6 +2542,7 @@
 
             if (selectedValue === correctAnswer) {
                 quizLocked = true;
+                SoundFX.playCorrect();
                 btnEl.classList.add('correct');
                 quizError.style.display = 'none';
 
@@ -2422,6 +2580,7 @@
                     scheduleNextFrame();
                 }, 220);
             } else {
+                SoundFX.playWrong();
                 btnEl.classList.add('wrong');
                 btnEl.disabled = true;
                 quizError.textContent = '答案不正確，請再試一次！';
@@ -2477,6 +2636,7 @@
             if (p.isOnGround && !p.wasOnGround) {
                 p.landSquash = 1;
                 spawnDust(p.x + p.width / 2, p.y + p.height, 6);
+                SoundFX.playLand();
             }
             if (p.landSquash > 0) {
                 p.landSquash = Math.max(0, p.landSquash - 0.14);
@@ -2487,6 +2647,9 @@
                 p.runPhase += 0.32;
                 if (gameState.frameCount % 8 === 0) {
                     spawnDust(p.x + p.width / 2 - p.facing * 6, p.y + p.height, 1);
+                }
+                if (gameState.frameCount % 10 === 0) {
+                    SoundFX.playStep();
                 }
             } else if (!p.isOnGround) {
                 p.runPhase += 0.12;
@@ -2779,6 +2942,11 @@
                     const dtSec = Math.min((timeMs - lastFrameTimeMs) / 1000, 0.25);
                     gameState.remainingSeconds = Math.max(0, gameState.remainingSeconds - dtSec);
                     updateTimerDisplay();
+                    const wholeSec = Math.ceil(gameState.remainingSeconds);
+                    if (wholeSec > 0 && wholeSec <= 5 && wholeSec !== lastCountdownSecond) {
+                        lastCountdownSecond = wholeSec;
+                        SoundFX.playCountdownTick();
+                    }
                     if (gameState.remainingSeconds <= 0) {
                         draw(timeMs);
                         gameOver('timeup');
