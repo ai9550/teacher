@@ -120,7 +120,7 @@ details.bk textarea{min-height:110px;font:13px/1.5 ui-monospace,Consolas,monospa
 .test h3{margin:0 0 6px;font:700 17px/1.2 "LXGW WenKai TC",serif}
 .test h3 small{font:400 12px "Noto Sans TC",sans-serif;color:var(--soft);margin-left:8px}
 .tgrid{display:flex;flex-wrap:wrap;gap:8px 10px}
-.titem{--cell:var(--tc);display:grid;grid-template-columns:auto var(--tc);gap:4px;align-items:center}
+.titem{--cell:var(--tc);display:grid;grid-template-columns:var(--tc) auto;gap:4px;align-items:center}
 .titem svg{display:block;width:100%;height:auto}
 .say{border:0;background:none;padding:0;min-height:0;cursor:pointer;color:var(--ink)}
 .say:hover{background:none}
@@ -507,7 +507,7 @@ function renderMem(c, head, per) {
       ${roundBoxes(w.ch, f1, teach, ghost)}<div class="sep"></div>${roundBoxes(w.ch, f2, teach, ghost)}
     </section>`).join('');
     const test = (t, zy, seed) => `<div class="test"><h3>後測${t}<small>${zy ? '看注音寫國字' : '看部件寫國字'}，點提示可以聽讀音</small></h3><div class="tgrid">${
-      shuffle(chunk, seed).map(({w, i}) => `<div class="titem">${cueHtml(w, i, zy)}${grid(teach ? glyphF(w.ch, [['an','ALL']], 0) : '')}</div>`).join('')}</div></div>`;
+      shuffle(chunk, seed).map(({w, i}) => `<div class="titem">${grid(teach ? glyphF(w.ch, [['an','ALL']], 0) : '')}${cueHtml(w, i, zy)}</div>`).join('')}</div></div>`;
     pages.push(`${hd}${rows}<div class="fold2">沿紅線往後折，蓋住上面再做後測</div>${test('一', z1, 101 + s)}${test('二', z2, 977 + s * 7)}`);
   }
   $('pages').innerHTML = pages.map((b, p) => `<article class="sheet mem" style="--cell:${cell}px;--tc:${tc}px">${head}${b}
