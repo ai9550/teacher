@@ -11,6 +11,7 @@
         :root {
             --cat-chinese: #e15b4f;
             --cat-math: #3b8fd9;
+            --cat-strategy: #0d9488;
             --cat-interactive: #43a06f;
             --cat-puzzle: #d9922e;
             --cat-exam: #7b5ea7;
@@ -448,6 +449,7 @@
         const CATEGORIES = [
             { id: 'chinese',     name: '國語',     icon: '📖', color: 'var(--cat-chinese)',     keywords: ['國語', '生字', '語詞'] },
             { id: 'math',        name: '數學',     icon: '🔢', color: 'var(--cat-math)',        keywords: ['數學', '加法', '減法', '乘法', '除法'] },
+            { id: 'strategy',    name: '學習策略', icon: '🧠', color: 'var(--cat-strategy)',    keywords: ['學習策略', '上學任務大冒險'] },
             { id: 'interactive', name: '課堂互動', icon: '🎮', color: 'var(--cat-interactive)', keywords: ['多人', '文字雲'] },
             { id: 'puzzle',      name: '益智遊戲', icon: '🧩', color: 'var(--cat-puzzle)',      keywords: ['猜謎', '猜猜看', '舒爾特', '專注力'] },
             { id: 'exam',        name: '考試評量', icon: '📝', color: 'var(--cat-exam)',        keywords: ['考試', '評量', '測驗', '練習卷', '考卷'] },
@@ -574,7 +576,8 @@
             "考試儀表板可上傳.html",
             "自訂國語生字多寶遊戲.html",
             "自訂圖片9宮格猜謎.html",
-            "大豐國小3D校園安全探險.html"
+            "大豐國小3D校園安全探險.html",
+            "上學任務大冒險記憶遊戲.html"
         ];
 
         async function fetchFileList() {

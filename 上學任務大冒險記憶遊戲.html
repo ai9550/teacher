@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>上學任務大冒險記憶遊戲｜學習策略 3D 合作桌遊</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./上學任務大冒險記憶遊戲_assets/style.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- ==================== 第一頁：遊戲設定與規則說明 ==================== -->
+  <section id="setup-screen" class="screen active">
+    <div class="setup-bg-clouds"></div>
+    <div class="setup-container">
+      <header class="setup-header">
+        <div class="badge-pill">🏫 學習策略 × 3D 合作記憶桌遊</div>
+        <h1>上學任務大冒險記憶遊戲</h1>
+        <p class="subtitle">合作記住學習策略語詞卡，在小狗追上之前，一起平安走到學校大門口！</p>
+      </header>
+
+      <div class="setup-grid">
+        <!-- 左欄：玩家與難度設定 -->
+        <div class="setup-card config-panel">
+          <h2>🎮 遊戲設定</h2>
+
+          <!-- 選擇人數 -->
+          <div class="form-group">
+            <label class="form-label">1. 選擇遊戲人數（1～6 人）</label>
+            <div class="count-selector" id="player-count-selector">
+              <button type="button" class="count-btn" data-count="1">1 人</button>
+              <button type="button" class="count-btn active" data-count="2">2 人</button>
+              <button type="button" class="count-btn" data-count="3">3 人</button>
+              <button type="button" class="count-btn" data-count="4">4 人</button>
+              <button type="button" class="count-btn" data-count="5">5 人</button>
+              <button type="button" class="count-btn" data-count="6">6 人</button>
+            </div>
+          </div>
+
+          <!-- 選擇難易度（卡片數量 10-18 張） -->
+          <div class="form-group">
+            <div class="label-row">
+              <label class="form-label" for="card-count-slider">2. 選擇難易度（記憶語詞卡數量）</label>
+              <span class="difficulty-badge" id="card-count-label">14 張（標準）</span>
+            </div>
+            <div class="slider-wrap">
+              <span class="slider-bound">10 張</span>
+              <input type="range" id="card-count-slider" min="10" max="18" value="14" step="1" />
+              <span class="slider-bound">18 張</span>
+            </div>
+            <div class="quick-diff-btns">
+              <button type="button" class="mini-pill" data-cards="10">🌱 10 張輕鬆</button>
+              <button type="button" class="mini-pill active" data-cards="14">⭐ 14 張標準</button>
+              <button type="button" class="mini-pill" data-cards="18">🔥 18 張全套</button>
+            </div>
+          </div>
+
+          <!-- 玩家名稱與 3D 棋子選擇 -->
+          <div class="form-group">
+            <label class="form-label">3. 玩家名稱與 3D 立體棋子造型</label>
+            <div class="players-list" id="players-config-list">
+              <!-- 由 app.js 動態生成 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 右欄：遊戲規則與開始按鈕 -->
+        <div class="setup-card rules-panel">
+          <h2>📖 遊戲規則說明</h2>
+          <ol class="rules-list">
+            <li>
+              <span class="rule-icon">🏫</span>
+              <div>
+                <strong>合作上學目標</strong>
+                <p>所有小朋友從起點出發，目標是一起走進終點「學校大門口」。只要全部小朋友都到校、沒被小狗追到，就全體勝利！</p>
+              </div>
+            </li>
+            <li>
+              <span class="rule-icon">🎲</span>
+              <div>
+                <strong>按下抽卡按鈕（取代骰子）</strong>
+                <p>輪到你時，點擊右側「隨機抽 3 張語詞卡」按鈕，系統會從棋盤現有的語詞卡中抽出 <strong>3 張不重複</strong> 的目標卡。</p>
+              </div>
+            </li>
+            <li>
+              <span class="rule-icon">🃏</span>
+              <div>
+                <strong>翻開棋盤上蓋起來的語詞卡</strong>
+                <p>憑記憶點擊棋盤上的卡片：<strong>翻對一張就前進 1 格</strong>並可繼續翻下一張（最多連進 3 格）；若<strong>翻錯則立刻結束回合</strong>，卡片會<strong>停留 5 秒</strong>讓大家記憶位置，再換下一位玩家。</p>
+              </div>
+            </li>
+            <li>
+              <span class="rule-icon">⭐</span>
+              <div>
+                <strong>正中央 6 張機會卡</strong>
+                <p>棋盤中央共有 6 張發亮的機會卡，全隊共用。每次點擊機會卡，可指定任一位還沒到校的小朋友<strong>立刻前進 1 格</strong>！</p>
+              </div>
+            </li>
+            <li>
+              <span class="rule-icon">🐶</span>
+              <div>
+                <strong>小狗追趕與加速</strong>
+                <p>每當所有玩家完成一輪後，後面的小狗會自動前進 <strong>1 格</strong>；<strong>第 3 輪之後</strong>，小狗會加速改成每次前進 <strong>2 格</strong>！只要小狗追上任一位還沒到校的小朋友，挑戰就失敗囉。</p>
+              </div>
+            </li>
+          </ol>
+
+          <div class="start-action-area">
+            <button type="button" id="start-game-btn" class="primary-start-btn">
+              🎒 開始上學大冒險！
+            </button>
+            <p class="hint-text">提示：進入 3D 棋盤後可用滑鼠拖曳旋轉視角、滾輪縮放</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== 第二頁：3D 遊戲主畫面 ==================== -->
+  <section id="game-screen" class="screen">
+    <!-- 3D 渲染畫布容器 -->
+    <div id="canvas-container"></div>
+
+    <!-- 頂部資訊列 -->
+    <header class="game-top-bar">
+      <div class="top-left-group">
+        <button type="button" id="back-setup-btn" class="hud-btn" title="返回設定頁">🏠 返回設定</button>
+        <div class="hud-chip round-chip">
+          <span>🔔</span>
+          <span id="hud-round-text">第 1 輪</span>
+        </div>
+        <div class="hud-chip dog-chip" id="hud-dog-chip">
+          <span>🐶</span>
+          <span id="hud-dog-speed-text">本輪結束小狗 +1 格</span>
+        </div>
+        <div class="hud-chip chance-chip">
+          <span>⭐</span>
+          <span id="hud-chance-text">機會卡 6 / 6</span>
+        </div>
+      </div>
+      <div class="top-right-group">
+        <button type="button" id="reset-camera-btn" class="hud-btn" title="重置 3D 視角">🎥 重置視角</button>
+        <button type="button" id="toggle-sound-btn" class="hud-btn" title="音效開關">🔊 音效開</button>
+        <button type="button" id="show-rules-btn" class="hud-btn" title="查看規則">❓ 規則</button>
+      </div>
+    </header>
+
+    <!-- 中央上方事件提示條（如：答對前進！、5秒記憶倒數！、小狗出動！） -->
+    <div id="toast-banner" class="toast-banner hidden">
+      <span id="toast-icon">✨</span>
+      <span id="toast-text">準備出發！</span>
+    </div>
+
+    <!-- 右側操作面板 -->
+    <aside class="side-panel">
+      <!-- 當前玩家回合卡片 -->
+      <div class="panel-section current-turn-box" id="current-turn-box">
+        <div class="turn-header">
+          <img id="current-player-avatar" class="turn-avatar" alt="玩家棋子" />
+          <div class="turn-meta">
+            <div class="turn-label">目前輪到</div>
+            <div class="turn-name" id="current-player-name">小宇</div>
+            <div class="turn-pos" id="current-player-pos">第 3 / 15 格</div>
+          </div>
+        </div>
+        <div class="turn-subnote hidden" id="helper-mode-note">
+          🎉 已平安到校！本回合翻對將幫落後隊友前進
+        </div>
+      </div>
+
+      <!-- 隨機抽三張語詞卡按鈕 -->
+      <div class="panel-section draw-section">
+        <button type="button" id="draw-cards-btn" class="draw-btn">
+          <span class="draw-btn-icon">🎲</span>
+          <span class="draw-btn-label">隨機抽 3 張語詞卡</span>
+        </button>
+
+        <div class="target-cards-header">
+          <span>本回合目標語詞卡</span>
+          <span id="target-progress-text" class="target-progress">0 / 3</span>
+        </div>
+        <div class="target-cards-grid" id="target-cards-grid">
+          <div class="target-placeholder">請先按下上方按鈕<br />抽出 3 張語詞卡！</div>
+        </div>
+      </div>
+
+      <!-- 玩家與小狗進度條 -->
+      <div class="panel-section progress-section">
+        <div class="section-title-row">
+          <span>🏃 上學進度（終點第 15 格）</span>
+          <span id="safe-count-text">0/2 到校</span>
+        </div>
+        <div class="progress-list" id="progress-list">
+          <!-- 由 app.js 動態渲染 -->
+        </div>
+      </div>
+    </aside>
+
+    <!-- 底部提示列 -->
+    <div class="bottom-hint-bar" id="bottom-hint-bar">
+      💡 點擊右側「隨機抽 3 張語詞卡」開始回合，或點擊棋盤正中央的「⭐ 機會卡」讓指定小朋友前進 1 格！
+    </div>
+
+    <!-- 機會卡選擇目標玩家彈窗 -->
+    <div id="chance-modal" class="modal-backdrop hidden">
+      <div class="modal-box chance-modal-box">
+        <h3>⭐ 使用機會卡！</h3>
+        <p>請選擇一位還沒到校的小朋友，讓他立刻前進 <strong>1 格</strong>：</p>
+        <div id="chance-player-options" class="chance-options-grid"></div>
+        <button type="button" id="chance-cancel-btn" class="secondary-btn">先取消</button>
+      </div>
+    </div>
+
+    <!-- 規則快速查看彈窗 -->
+    <div id="rules-modal" class="modal-backdrop hidden">
+      <div class="modal-box rules-modal-box">
+        <h3>📖 遊戲規則快速提示</h3>
+        <ul class="quick-rules-ul">
+          <li><strong>抽卡</strong>：輪到時按右側按鈕隨機抽出 3 張不重複語詞卡。</li>
+          <li><strong>翻牌</strong>：點選棋盤上蓋起來的卡片；翻對前進 1 格並可繼續翻，翻錯立刻結束回合並停留 5 秒給大家記憶。</li>
+          <li><strong>機會卡</strong>：點選棋盤正中央的 6 張機會卡，每張可指定一位小朋友前進 1 格。</li>
+          <li><strong>小狗追趕</strong>：每輪所有玩家結束後，小狗前進 1 格；第 3 輪之後加速為前進 2 格。</li>
+          <li><strong>勝負條件</strong>：全部小朋友到達終點（學校門口）即勝利；任一小朋友被小狗追上則失敗。</li>
+        </ul>
+        <button type="button" id="close-rules-btn" class="primary-btn">知道了！</button>
+      </div>
+    </div>
+
+    <!-- 勝負結算彈窗 -->
+    <div id="gameover-modal" class="modal-backdrop hidden">
+      <div class="modal-box gameover-box">
+        <div id="gameover-emoji" class="gameover-emoji">🎉</div>
+        <h2 id="gameover-title">全體平安到校，合作勝利！</h2>
+        <p id="gameover-desc">太棒了！大家發揮超強記憶力與團隊合作，成功甩開小狗抵達學校大門口！</p>
+        <div id="gameover-stats" class="gameover-stats"></div>
+        <div class="gameover-actions">
+          <button type="button" id="play-again-btn" class="primary-btn">🔄 同設定再玩一次</button>
+          <button type="button" id="gameover-setup-btn" class="secondary-btn">⚙️ 回到設定頁</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="./上學任務大冒險記憶遊戲_assets/app.js"></script>
+</body>
+</html>
