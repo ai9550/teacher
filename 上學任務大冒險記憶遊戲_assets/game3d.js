@@ -474,6 +474,267 @@ function createTree(scale = 1) {
   return g;
 }
 
+/** 繪製版圖「道路街景」高解析底圖紋理（柏油馬路、虛線、斑馬線、紅磚人行道、中央社區廣場） */
+function createStreetBoardTexture() {
+  const W = 1860;
+  const H = 1300;
+  const boardW = 18.6;
+  const boardH = 13.0;
+  const toX = (wx) => ((wx + boardW / 2) / boardW) * W;
+  const toY = (wz) => ((wz + boardH / 2) / boardH) * H;
+
+  return makeCanvasTexture(W, H, (ctx) => {
+    // 1. 溫暖人行道紅磚底色
+    ctx.fillStyle = '#efe2cf';
+    ctx.fillRect(0, 0, W, H);
+
+    // 細緻人行道磚格線
+    ctx.strokeStyle = 'rgba(180, 140, 100, 0.22)';
+    ctx.lineWidth = 2;
+    for (let x = 0; x <= W; x += 44) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, H);
+      ctx.stroke();
+    }
+    for (let y = 0; y <= H; y += 44) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(W, y);
+      ctx.stroke();
+    }
+
+    // 2. 沿著上學路徑繪製寬敞柏油馬路（含路緣與綠色通學道邊條）
+    const drawRoadPath = () => {
+      ctx.beginPath();
+      ctx.moveTo(toX(-8.6), toY(4.9));
+      PATH_POINTS.forEach((pt) => ctx.lineTo(toX(pt.x), toY(pt.z)));
+      ctx.lineTo(toX(-4.0), toY(-6.3));
+    };
+
+    // 綠色通學步道外緣
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#6ee7b7';
+    ctx.lineWidth = 265;
+    drawRoadPath();
+    ctx.stroke();
+
+    // 白色路緣石線
+    ctx.strokeStyle = '#f8fafc';
+    ctx.lineWidth = 228;
+    drawRoadPath();
+    ctx.stroke();
+
+    // 柏油路面主體
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 208;
+    drawRoadPath();
+    ctx.stroke();
+
+    // 馬路中央黃色雙虛線
+    ctx.save();
+    ctx.strokeStyle = '#fde047';
+    ctx.lineWidth = 10;
+    ctx.setLineDash([34, 28]);
+    drawRoadPath();
+    ctx.stroke();
+    ctx.restore();
+
+    // 3. 繪製四處白色斑馬線（路口與學校大門前）
+    const drawCrosswalk = (cx, cy, vertical) => {
+      ctx.save();
+      ctx.translate(toX(cx), toY(cy));
+      if (vertical) ctx.rotate(Math.PI / 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+      for (let i = -3; i <= 3; i++) {
+        ctx.fillRect(-38, i * 26 - 8, 76, 15);
+      }
+      ctx.restore();
+    };
+    drawCrosswalk(-1.6, 5.2, false);  // 出發點前斑馬線
+    drawCrosswalk(7.85, 1.5, true);   // 右側道路斑馬線
+    drawCrosswalk(2.4, -5.4, false);  // 後方路口斑馬線
+    drawCrosswalk(-2.6, -5.4, false); // 學校大門前斑馬線
+
+    // 4. 中央「社區街心廣場」（擺放 18 張語詞卡與中央機會卡，乾淨明亮好辨識）
+    const px = toX(-6.65);
+    const py = toY(-3.65);
+    const pw = toX(6.55) - px;
+    const ph = toY(3.65) - py;
+
+    // 廣場綠意花圃邊框
+    ctx.fillStyle = '#86efac';
+    ctx.beginPath();
+    ctx.roundRect(px - 22, py - 22, pw + 44, ph + 44, 42);
+    ctx.fill();
+
+    // 廣場淺灰米白地磚
+    ctx.fillStyle = '#f1f5f9';
+    ctx.beginPath();
+    ctx.roundRect(px, py, pw, ph, 28);
+    ctx.fill();
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 6;
+    ctx.stroke();
+
+    // 廣場地磚格紋
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(px, py, pw, ph, 28);
+    ctx.clip();
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+    ctx.lineWidth = 2;
+    for (let x = px; x <= px + pw; x += 68) {
+      ctx.beginPath();
+      ctx.moveTo(x, py);
+      ctx.lineTo(x, py + ph);
+      ctx.stroke();
+    }
+    for (let y = py; y <= py + ph; y += 68) {
+      ctx.beginPath();
+      ctx.moveTo(px, y);
+      ctx.lineTo(px + pw, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 左上角街角小公園草坪（學校大門左側）
+    ctx.fillStyle = '#86efac';
+    ctx.beginPath();
+    ctx.roundRect(toX(-9.0), toY(-6.2), 340, 620, 32);
+    ctx.fill();
+    ctx.strokeStyle = '#fef3c7';
+    ctx.lineWidth = 8;
+    ctx.stroke();
+  });
+}
+
+/** 建立 3D 街道紅綠燈 */
+function createTrafficLight() {
+  const g = new THREE.Group();
+  const poleMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.4, metalness: 0.5 });
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 2.3, 10), poleMat);
+  pole.position.y = 1.15;
+  pole.castShadow = true;
+  g.add(pole);
+
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.78, 0.26), poleMat);
+  box.position.set(0, 2.1, 0);
+  box.castShadow = true;
+  g.add(box);
+
+  [
+    { y: 2.32, color: '#ef4444' },
+    { y: 2.1, color: '#facc15' },
+    { y: 1.88, color: '#22c55e' },
+  ].forEach((light) => {
+    const bulb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.075, 10, 10),
+      new THREE.MeshBasicMaterial({ color: light.color })
+    );
+    bulb.position.set(0, light.y, 0.12);
+    g.add(bulb);
+  });
+  return g;
+}
+
+/** 建立 3D 人行道路燈 */
+function createStreetLamp() {
+  const g = new THREE.Group();
+  const poleMat = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.4, metalness: 0.5 });
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 2.1, 10), poleMat);
+  pole.position.y = 1.05;
+  pole.castShadow = true;
+  g.add(pole);
+
+  const bulb = new THREE.Mesh(
+    new THREE.SphereGeometry(0.16, 12, 12),
+    new THREE.MeshBasicMaterial({ color: '#fef08a' })
+  );
+  bulb.position.y = 2.18;
+  g.add(bulb);
+  return g;
+}
+
+/** 建立 3D 可愛街邊小店 / 社區房屋 */
+function createShopBuilding({ w = 2.1, h = 2.0, d = 1.8, wall = '#fef3c7', roof = '#f97316', awning = '#38bdf8' }) {
+  const g = new THREE.Group();
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(w, h, d),
+    new THREE.MeshStandardMaterial({ color: wall, roughness: 0.65 })
+  );
+  body.position.y = h / 2;
+  body.castShadow = true;
+  body.receiveShadow = true;
+  g.add(body);
+
+  const roofMesh = new THREE.Mesh(
+    new THREE.ConeGeometry(Math.max(w, d) * 0.78, 0.9, 4),
+    new THREE.MeshStandardMaterial({ color: roof, roughness: 0.6 })
+  );
+  roofMesh.rotation.y = Math.PI / 4;
+  roofMesh.position.y = h + 0.44;
+  roofMesh.castShadow = true;
+  g.add(roofMesh);
+
+  // 彩色遮雨棚
+  const awningMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(w * 0.85, 0.16, 0.42),
+    new THREE.MeshStandardMaterial({ color: awning, roughness: 0.5 })
+  );
+  awningMesh.position.set(0, h * 0.52, d / 2 + 0.18);
+  awningMesh.rotation.x = 0.25;
+  g.add(awningMesh);
+
+  // 可愛窗戶與小門
+  const winMat = new THREE.MeshStandardMaterial({ color: '#bae6fd', roughness: 0.2 });
+  [-w * 0.26, w * 0.26].forEach((wx) => {
+    const win = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.06), winMat);
+    win.position.set(wx, h * 0.72, d / 2 + 0.01);
+    g.add(win);
+  });
+  const door = new THREE.Mesh(
+    new THREE.BoxGeometry(0.46, 0.72, 0.06),
+    new THREE.MeshStandardMaterial({ color: '#92400e', roughness: 0.7 })
+  );
+  door.position.set(0, 0.36, d / 2 + 0.01);
+  g.add(door);
+
+  return g;
+}
+
+/** 建立 3D 通學路標（公車站牌 / 當心兒童） */
+function createStreetSign(type = 'bus') {
+  const g = new THREE.Group();
+  const pole = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.04, 0.05, 1.5, 8),
+    new THREE.MeshStandardMaterial({ color: '#64748b', metalness: 0.4, roughness: 0.4 })
+  );
+  pole.position.y = 0.75;
+  pole.castShadow = true;
+  g.add(pole);
+
+  if (type === 'bus') {
+    const board = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.28, 0.28, 0.08, 16),
+      new THREE.MeshStandardMaterial({ color: '#2563eb', roughness: 0.4 })
+    );
+    board.rotation.x = Math.PI / 2;
+    board.position.y = 1.55;
+    g.add(board);
+  } else {
+    const board = new THREE.Mesh(
+      new THREE.BoxGeometry(0.44, 0.44, 0.06),
+      new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.4 })
+    );
+    board.rotation.z = Math.PI / 4;
+    board.position.y = 1.55;
+    g.add(board);
+  }
+  return g;
+}
+
 /** 建立 3D 語詞卡背面紋理（附編號方便同學合作報位） */
 function createCardBackTexture(num) {
   return makeCanvasTexture(300, 400, (ctx, w, h) => {
@@ -624,30 +885,33 @@ export class BoardGame3D {
   }
 
   _buildEnvironment() {
-    // 遠景大草地
+    // 遠景城市街區地面
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(80, 80),
-      new THREE.MeshStandardMaterial({ color: '#86efac', roughness: 0.9 })
+      new THREE.PlaneGeometry(90, 90),
+      new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.92 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.55;
     ground.receiveShadow = true;
     this.scene.add(ground);
 
-    // 木質立體棋盤外框
+    // 道路街景立體路緣外框（溫暖石材灰褐）
     const frame = new THREE.Mesh(
       new THREE.BoxGeometry(19.4, 0.55, 13.8),
-      new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.7 })
+      new THREE.MeshStandardMaterial({ color: '#64748b', roughness: 0.75 })
     );
     frame.position.set(0, -0.28, 0);
     frame.receiveShadow = true;
     frame.castShadow = true;
     this.scene.add(frame);
 
-    // 棋盤草皮桌面
+    // 道路街景棋盤桌面（柏油馬路、斑馬線、人行道、中央廣場）
+    const streetTex = createStreetBoardTexture();
+    const sideMatBoard = new THREE.MeshStandardMaterial({ color: '#94a3b8', roughness: 0.7 });
+    const topMatBoard = new THREE.MeshStandardMaterial({ map: streetTex, roughness: 0.78 });
     const boardTop = new THREE.Mesh(
       new THREE.BoxGeometry(18.6, 0.14, 13.0),
-      new THREE.MeshStandardMaterial({ color: '#bbf7d0', roughness: 0.85 })
+      [sideMatBoard, sideMatBoard, topMatBoard, sideMatBoard, sideMatBoard, sideMatBoard]
     );
     boardTop.position.set(0, 0, 0);
     boardTop.receiveShadow = true;
@@ -662,8 +926,8 @@ export class BoardGame3D {
     chanceMatMesh.receiveShadow = true;
     this.scene.add(chanceMatMesh);
 
-    // 建立 16 格立體上學步道
-    const tileColors = ['#fef9c3', '#e0f2fe', '#fce7f3', '#dcfce7'];
+    // 建立 16 格立體上學道路格
+    const tileColors = ['#fffbeb', '#f0f9ff', '#fef2f2', '#f0fdf4'];
     PATH_POINTS.forEach((pt, idx) => {
       const isDogStart = idx === 0;
       const isStudentStart = idx === 3;
@@ -672,40 +936,27 @@ export class BoardGame3D {
       const labelTex = makeCanvasTexture(128, 128, (ctx, w, h) => {
         ctx.fillStyle = isGoal ? '#fca5a5' : isStudentStart ? '#86efac' : isDogStart ? '#fed7aa' : tileColors[idx % tileColors.length];
         ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = isGoal ? '#dc2626' : '#ffffff';
-        ctx.lineWidth = 10;
-        ctx.strokeRect(5, 5, w - 10, h - 10);
-        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = isGoal ? '#dc2626' : '#334155';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(6, 6, w - 12, h - 12);
+        ctx.fillStyle = '#1e293b';
         ctx.font = 'bold 42px "Noto Sans TC", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText(isGoal ? '終點' : isStudentStart ? '出發' : isDogStart ? '🐶' : String(idx), w / 2, h / 2 + 2);
       });
 
-      const sideMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.7 });
+      const sideMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.65 });
       const topMat = new THREE.MeshStandardMaterial({ map: labelTex, roughness: 0.55 });
-      const tileSize = isGoal ? 1.75 : 1.45;
+      const tileSize = isGoal ? 1.72 : 1.38;
       const tile = new THREE.Mesh(
-        new THREE.BoxGeometry(tileSize, 0.18, tileSize),
+        new THREE.BoxGeometry(tileSize, 0.16, tileSize),
         [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]
       );
-      tile.position.set(pt.x, 0.14, pt.z);
+      tile.position.set(pt.x, 0.13, pt.z);
       tile.receiveShadow = true;
       tile.castShadow = true;
       this.scene.add(tile);
-
-      // 步道相鄰格之間的連結小石子
-      if (idx < PATH_POINTS.length - 1) {
-        const next = PATH_POINTS[idx + 1];
-        const midX = (pt.x + next.x) / 2;
-        const midZ = (pt.z + next.z) / 2;
-        const dot = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.14, 0.16, 0.08, 12),
-          new THREE.MeshStandardMaterial({ color: '#fde68a', roughness: 0.6 })
-        );
-        dot.position.set(midX, 0.1, midZ);
-        this.scene.add(dot);
-      }
     });
 
     // 終點：3D 學校大門
@@ -734,12 +985,58 @@ export class BoardGame3D {
     dogHouse.position.set(-8.9, 0.08, 4.9);
     this.scene.add(dogHouse);
 
-    // 周圍裝飾小樹
+    // 3D 街道紅綠燈（轉角路口）
+    [
+      [8.95, 5.75, -Math.PI / 4],
+      [8.95, -5.85, -Math.PI * 0.75],
+    ].forEach(([x, z, rotY]) => {
+      const tl = createTrafficLight();
+      tl.position.set(x, 0.08, z);
+      tl.rotation.y = rotY;
+      this.scene.add(tl);
+    });
+
+    // 3D 公車站牌（小朋友出發點旁）與當心兒童路標（學校路口旁）
+    const busStop = createStreetSign('bus');
+    busStop.position.set(-0.4, 0.08, 6.25);
+    this.scene.add(busStop);
+
+    const warnSign = createStreetSign('school');
+    warnSign.position.set(-1.3, 0.08, -6.25);
+    this.scene.add(warnSign);
+
+    // 3D 人行道路燈
+    [
+      [-6.5, 6.2], [3.2, 6.2], [9.0, 0.4], [4.8, -6.2], [-7.2, -1.5],
+    ].forEach(([x, z]) => {
+      const lamp = createStreetLamp();
+      lamp.position.set(x, 0.08, z);
+      this.scene.add(lamp);
+    });
+
+    // 3D 街邊可愛商店與社區建築（圍繞在棋盤道路外側，營造溫馨上學街景）
+    const shops = [
+      { x: -11.4, z: -4.4, rotY: Math.PI / 2, w: 2.3, h: 2.2, d: 1.9, wall: '#fef3c7', roof: '#f97316', awning: '#38bdf8' },
+      { x: -11.4, z: -0.6, rotY: Math.PI / 2, w: 2.1, h: 1.8, d: 1.8, wall: '#e0f2fe', roof: '#2563eb', awning: '#facc15' },
+      { x: -11.4, z: 3.1, rotY: Math.PI / 2, w: 2.0, h: 2.0, d: 1.8, wall: '#fce7f3', roof: '#ec4899', awning: '#4ade80' },
+      { x: 11.4, z: -3.4, rotY: -Math.PI / 2, w: 2.2, h: 2.3, d: 1.9, wall: '#dcfce7', roof: '#16a34a', awning: '#fb923c' },
+      { x: 11.4, z: 1.2, rotY: -Math.PI / 2, w: 2.2, h: 1.9, d: 1.9, wall: '#ffedd5', roof: '#ea580c', awning: '#60a5fa' },
+      { x: 1.6, z: -8.4, rotY: 0, w: 2.5, h: 2.1, d: 1.9, wall: '#fef9c3', roof: '#dc2626', awning: '#34d399' },
+      { x: 5.5, z: -8.4, rotY: 0, w: 2.2, h: 2.4, d: 1.8, wall: '#ede9fe', roof: '#7c3aed', awning: '#fbbf24' },
+      { x: -8.6, z: -8.2, rotY: 0, w: 2.1, h: 1.9, d: 1.8, wall: '#e0f2fe', roof: '#0284c7', awning: '#f87171' },
+    ];
+    shops.forEach((s) => {
+      const b = createShopBuilding(s);
+      b.position.set(s.x, -0.5, s.z);
+      b.rotation.y = s.rotY;
+      this.scene.add(b);
+    });
+
+    // 街角行道樹（點綴在建築物與小公園旁）
     const treeCoords = [
-      [-10.4, -5.8, 1.15], [-8.8, -6.4, 0.9], [-7.5, -5.2, 0.85],
-      [9.8, -5.6, 1.1], [10.4, -1.2, 0.95], [10.2, 3.8, 1.05],
-      [-10.5, 1.2, 1.0], [-10.2, -2.5, 0.85], [7.2, -7.2, 1.1],
-      [2.2, -7.4, 0.9], [-1.2, -7.3, 0.85],
+      [-8.3, -4.6, 0.85], [-8.4, -2.5, 0.75],
+      [9.9, -6.3, 0.95], [10.4, 4.4, 0.9],
+      [-10.4, 5.4, 0.85], [8.3, -8.0, 0.95], [-1.0, -8.1, 0.85],
     ];
     treeCoords.forEach(([x, z, s]) => {
       const tree = createTree(s);
