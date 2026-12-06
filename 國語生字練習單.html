@@ -756,8 +756,12 @@ $('dlw').addEventListener('click', runDl('dlw', makeDocx, '.docx'));
 let voice = null;
 const pickVoice = () => {
   try {
+    // 優先台灣國語的自然語音：Edge「曉臻／曉雨／雲哲 Natural」、Chrome「Google 國語（臺灣）」、Apple「美佳」
     const vs = speechSynthesis.getVoices();
-    voice = vs.find(v => v.lang === 'zh-TW') || vs.find(v => /zh[-_]TW|Taiwan/i.test(v.lang + v.name)) || vs.find(v => /^zh/i.test(v.lang)) || null;
+    const tw = vs.filter(v => /zh[-_]TW/i.test(v.lang) || /Taiwan|臺灣|台灣/i.test(v.name));
+    const score = v => (/Natural|Online|Neural/i.test(v.name) ? 8 : 0) + (/HsiaoChen|HsiaoYu|曉臻|曉雨/i.test(v.name) ? 4 : 0)
+      + (/Google/i.test(v.name) ? 3 : 0) + (/Mei-?Jia|美佳/i.test(v.name) ? 2 : 0) + (/Yating/i.test(v.name) ? 2 : /Hanhan/i.test(v.name) ? 1 : 0) + (v.localService ? 0 : 1);
+    voice = tw.sort((x, y) => score(y) - score(x))[0] || vs.find(v => /^zh/i.test(v.lang)) || null;
   } catch (e) { voice = null; }
 };
 if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
@@ -766,7 +770,7 @@ $('pages').addEventListener('click', e => {
   if (!b || !('speechSynthesis' in window)) return;
   try {
     const u = new SpeechSynthesisUtterance(words[+b.dataset.i].ch);
-    u.lang = 'zh-TW'; u.rate = .8;
+    u.lang = 'zh-TW'; u.rate = .65; u.pitch = 1;
     if (voice) u.voice = voice;
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   } catch (err) {}
