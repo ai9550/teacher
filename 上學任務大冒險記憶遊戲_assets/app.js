@@ -361,7 +361,7 @@ function updateHUD() {
   // 底部提示
   const hint = document.getElementById('bottom-hint-bar');
   if (game.phase === 'awaitDraw') {
-    hint.textContent = `🎲 輪到「${cur.name}」：請按右側「隨機抽 3 張語詞卡」，或點擊正中央「⭐ 機會卡」幫助隊友前進！`;
+    hint.textContent = `🎲 輪到「${cur.name}」：請按右側「隨機抽 3 張語詞卡」，或點擊左下方「⭐ 機會卡疊」幫助隊友前進！`;
   } else if (game.phase === 'guessing') {
     hint.textContent = `🃏 請憑記憶點擊棋盤上蓋起來的語詞卡，找出右側這 3 張目標卡！`;
   }
@@ -604,21 +604,19 @@ function finishGame(isWin, caughtName = '') {
 
   modal.classList.remove('hidden');
 
-  // 非同步寫入 Cloudflare D1 紀錄（GitHub Pages 靜態託管時跳過）
-  if (!window.location.hostname.includes('github.io')) {
-    fetch('/api/records', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        result: isWin ? 'win' : 'lose',
-        playerCount: game.players.length,
-        players: game.players.map((p) => p.name),
-        cardCount: game.boardWords.length,
-        rounds: game.round,
-        chanceUsed,
-      }),
-    }).catch(() => {});
-  }
+  // 非同步寫入 Cloudflare D1 紀錄（若離線則自動忽略不影響遊玩）
+  if (!window.location.hostname.includes('github.io')) fetch('/api/records', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      result: isWin ? 'win' : 'lose',
+      playerCount: game.players.length,
+      players: game.players.map((p) => p.name),
+      cardCount: game.boardWords.length,
+      rounds: game.round,
+      chanceUsed,
+    }),
+  }).catch(() => {});
 }
 
 // ==================== 綁定控制按鈕 ====================

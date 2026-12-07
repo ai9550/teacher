@@ -474,7 +474,7 @@ function createTree(scale = 1) {
   return g;
 }
 
-/** 繪製版圖「道路街景」高解析底圖紋理（柏油馬路、虛線、斑馬線、紅磚人行道、中央社區廣場） */
+/** 繪製版圖「真實道路街景」高解析底圖紋理（寫實柏油質感、路標箭頭、停止線、人孔蓋、斑馬線、中央街區公園與巷弄設施） */
 function createStreetBoardTexture() {
   const W = 1860;
   const H = 1300;
@@ -484,27 +484,29 @@ function createStreetBoardTexture() {
   const toY = (wz) => ((wz + boardH / 2) / boardH) * H;
 
   return makeCanvasTexture(W, H, (ctx) => {
-    // 1. 溫暖人行道紅磚底色
-    ctx.fillStyle = '#efe2cf';
+    // 1. 溫暖歐風／台灣街區紅磚人行道底色
+    ctx.fillStyle = '#e7d5be';
     ctx.fillRect(0, 0, W, H);
 
-    // 細緻人行道磚格線
-    ctx.strokeStyle = 'rgba(180, 140, 100, 0.22)';
+    // 交錯人行道磚紋（比單調方格更有真實感）
+    ctx.strokeStyle = 'rgba(154, 114, 78, 0.22)';
     ctx.lineWidth = 2;
-    for (let x = 0; x <= W; x += 44) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, H);
-      ctx.stroke();
-    }
-    for (let y = 0; y <= H; y += 44) {
+    for (let row = 0; row * 28 < H; row++) {
+      const y = row * 28;
       ctx.beginPath();
       ctx.moveTo(0, y);
       ctx.lineTo(W, y);
       ctx.stroke();
+      const offset = (row % 2) * 26;
+      for (let x = offset; x < W; x += 52) {
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x, y + 28);
+        ctx.stroke();
+      }
     }
 
-    // 2. 沿著上學路徑繪製寬敞柏油馬路（含路緣與綠色通學道邊條）
+    // 2. 沿著上學路徑繪製真實柏油馬路
     const drawRoadPath = () => {
       ctx.beginPath();
       ctx.moveTo(toX(-8.6), toY(4.9));
@@ -512,102 +514,394 @@ function createStreetBoardTexture() {
       ctx.lineTo(toX(-4.0), toY(-6.3));
     };
 
-    // 綠色通學步道外緣
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
-    ctx.strokeStyle = '#6ee7b7';
-    ctx.lineWidth = 265;
+
+    // 綠色通學安全步道邊條
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 266;
     drawRoadPath();
     ctx.stroke();
 
     // 白色路緣石線
     ctx.strokeStyle = '#f8fafc';
-    ctx.lineWidth = 228;
+    ctx.lineWidth = 232;
     drawRoadPath();
     ctx.stroke();
 
-    // 柏油路面主體
-    ctx.strokeStyle = '#475569';
-    ctx.lineWidth = 208;
+    // 柏油路面主體（深灰帶微暖）
+    ctx.strokeStyle = '#3f4b5b';
+    ctx.lineWidth = 212;
     drawRoadPath();
     ctx.stroke();
 
-    // 馬路中央黃色雙虛線
+    // 柏油路面細緻顆粒感（點狀雜訊）
     ctx.save();
-    ctx.strokeStyle = '#fde047';
-    ctx.lineWidth = 10;
-    ctx.setLineDash([34, 28]);
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 180;
+    ctx.setLineDash([4, 14]);
     drawRoadPath();
     ctx.stroke();
     ctx.restore();
 
-    // 3. 繪製四處白色斑馬線（路口與學校大門前）
+    // 道路兩側白實線邊線
+    ctx.save();
+    ctx.strokeStyle = 'rgba(248, 250, 252, 0.72)';
+    ctx.lineWidth = 192;
+    drawRoadPath();
+    ctx.stroke();
+    ctx.strokeStyle = '#3f4b5b';
+    ctx.lineWidth = 178;
+    drawRoadPath();
+    ctx.stroke();
+    ctx.restore();
+
+    // 馬路中央黃色雙虛線
+    ctx.save();
+    ctx.strokeStyle = '#facc15';
+    ctx.lineWidth = 9;
+    ctx.setLineDash([34, 26]);
+    drawRoadPath();
+    ctx.stroke();
+    ctx.restore();
+
+    // 路面圓形鑄鐵人孔蓋
+    const drawManhole = (wx, wz) => {
+      const mx = toX(wx);
+      const my = toY(wz);
+      ctx.fillStyle = '#334155';
+      ctx.beginPath();
+      ctx.arc(mx, my, 18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(mx, my, 10, 0, Math.PI * 2);
+      ctx.stroke();
+    };
+    drawManhole(-4.0, 5.2);
+    drawManhole(5.5, 5.1);
+    drawManhole(7.85, -0.7);
+    drawManhole(4.8, -5.4);
+
+    // 路面白色前進箭頭標線
+    const drawRoadArrow = (wx, wz, angleRad) => {
+      ctx.save();
+      ctx.translate(toX(wx), toY(wz));
+      ctx.rotate(angleRad);
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.fillRect(-26, -6, 32, 12);
+      ctx.beginPath();
+      ctx.moveTo(6, -16);
+      ctx.lineTo(28, 0);
+      ctx.lineTo(6, 16);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    };
+    drawRoadArrow(0.8, 5.2, 0);
+    drawRoadArrow(7.9, -2.9, -Math.PI / 2);
+    drawRoadArrow(0.0, -5.4, Math.PI);
+
+    // 3. 四處白色斑馬線與停止線
     const drawCrosswalk = (cx, cy, vertical) => {
       ctx.save();
       ctx.translate(toX(cx), toY(cy));
       if (vertical) ctx.rotate(Math.PI / 2);
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
       for (let i = -3; i <= 3; i++) {
-        ctx.fillRect(-38, i * 26 - 8, 76, 15);
+        ctx.fillRect(-38, i * 25 - 7, 76, 14);
       }
       ctx.restore();
     };
-    drawCrosswalk(-1.6, 5.2, false);  // 出發點前斑馬線
-    drawCrosswalk(7.85, 1.5, true);   // 右側道路斑馬線
-    drawCrosswalk(2.4, -5.4, false);  // 後方路口斑馬線
-    drawCrosswalk(-2.6, -5.4, false); // 學校大門前斑馬線
+    drawCrosswalk(-1.6, 5.2, false);
+    drawCrosswalk(7.85, 1.5, true);
+    drawCrosswalk(2.4, -5.4, false);
+    drawCrosswalk(-2.6, -5.4, false);
 
-    // 4. 中央「社區街心廣場」（擺放 18 張語詞卡與中央機會卡，乾淨明亮好辨識）
-    const px = toX(-6.65);
-    const py = toY(-3.65);
-    const pw = toX(6.55) - px;
-    const ph = toY(3.65) - py;
-
-    // 廣場綠意花圃邊框
+    // 4. 中央「街區生活公園與社區巷弄」（取代單調方格！含曲徑步道、綠意草皮、水池、沙坑、花圃與小廣場）
+    // 先鋪一片有機圓角的社區綠地草坪
     ctx.fillStyle = '#86efac';
     ctx.beginPath();
-    ctx.roundRect(px - 22, py - 22, pw + 44, ph + 44, 42);
+    ctx.roundRect(toX(-6.75), toY(-3.9), toX(6.65) - toX(-6.75), toY(3.9) - toY(-3.9), 70);
     ctx.fill();
 
-    // 廣場淺灰米白地磚
-    ctx.fillStyle = '#f1f5f9';
+    // 草坪柔和深淺草紋色塊（增加層次感）
+    ctx.fillStyle = '#6ee7b7';
     ctx.beginPath();
-    ctx.roundRect(px, py, pw, ph, 28);
+    ctx.ellipse(toX(-3.8), toY(-1.8), 210, 130, -0.2, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.ellipse(toX(3.8), toY(1.9), 220, 120, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 公園彎曲石板小徑（S 形蜿蜒步道貫穿中央街區）
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const drawParkPath = () => {
+      ctx.beginPath();
+      ctx.moveTo(toX(-6.5), toY(-0.5));
+      ctx.bezierCurveTo(toX(-3.6), toY(-2.6), toX(-0.8), toY(2.2), toX(2.0), toY(-0.2));
+      ctx.bezierCurveTo(toX(4.2), toY(-2.0), toX(5.2), toY(1.8), toX(6.4), toY(0.4));
+    };
+    ctx.strokeStyle = '#d6c3a5';
+    ctx.lineWidth = 108;
+    drawParkPath();
     ctx.stroke();
 
-    // 廣場地磚格紋
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(px, py, pw, ph, 28);
-    ctx.clip();
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.22)';
-    ctx.lineWidth = 2;
-    for (let x = px; x <= px + pw; x += 68) {
-      ctx.beginPath();
-      ctx.moveTo(x, py);
-      ctx.lineTo(x, py + ph);
-      ctx.stroke();
-    }
-    for (let y = py; y <= py + ph; y += 68) {
-      ctx.beginPath();
-      ctx.moveTo(px, y);
-      ctx.lineTo(px + pw, y);
-      ctx.stroke();
-    }
+    ctx.strokeStyle = '#f5ebe0';
+    ctx.lineWidth = 88;
+    drawParkPath();
+    ctx.stroke();
+
+    // 小徑上的可愛踏步石板紋路
+    ctx.strokeStyle = 'rgba(180, 150, 115, 0.35)';
+    ctx.lineWidth = 68;
+    ctx.setLineDash([18, 22]);
+    drawParkPath();
+    ctx.stroke();
     ctx.restore();
 
-    // 左上角街角小公園草坪（學校大門左側）
-    ctx.fillStyle = '#86efac';
+    // 橫向分岔小巷（通往上下馬路斑馬線）
+    ctx.save();
+    ctx.strokeStyle = '#efe2cf';
+    ctx.lineWidth = 66;
     ctx.beginPath();
-    ctx.roundRect(toX(-9.0), toY(-6.2), 340, 620, 32);
+    ctx.moveTo(toX(-1.6), toY(3.8));
+    ctx.lineTo(toX(-1.6), toY(0.4));
+    ctx.moveTo(toX(2.4), toY(-3.8));
+    ctx.lineTo(toX(2.4), toY(-0.8));
+    ctx.stroke();
+    ctx.restore();
+
+    // 中央左側「社區小水池／噴水池」底圖
+    const pondX = toX(-1.5);
+    const pondY = toY(-0.35);
+    ctx.fillStyle = '#cbd5e1';
+    ctx.beginPath();
+    ctx.ellipse(pondX, pondY, 130, 95, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = '#fef3c7';
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.ellipse(pondX, pondY, 112, 78, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(pondX, pondY, 62, 42, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // 中央右側「兒童遊戲沙坑」底圖
+    const sandX = toX(1.75);
+    const sandY = toY(-0.25);
+    ctx.fillStyle = '#d97706';
+    ctx.beginPath();
+    ctx.roundRect(sandX - 118, sandY - 82, 236, 164, 34);
+    ctx.fill();
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath();
+    ctx.roundRect(sandX - 104, sandY - 68, 208, 136, 26);
+    ctx.fill();
+
+    // 公園各處彩色小花圃點綴
+    const flowerBeds = [
+      [-4.6, -2.0], [0.2, -1.7], [4.5, -1.9],
+      [-3.5, 1.9], [0.5, 1.8], [4.4, 1.8],
+    ];
+    const petalColors = ['#fb7185', '#facc15', '#c084fc', '#fb923c', '#ffffff'];
+    flowerBeds.forEach(([fx, fz], idx) => {
+      const cx = toX(fx);
+      const cy = toY(fz);
+      ctx.fillStyle = '#4ade80';
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 42, 28, (idx % 2 ? 0.3 : -0.3), 0, Math.PI * 2);
+      ctx.fill();
+      for (let k = 0; k < 5; k++) {
+        ctx.fillStyle = petalColors[(idx + k) % petalColors.length];
+        ctx.beginPath();
+        ctx.arc(cx + Math.cos(k * 1.3) * 20, cy + Math.sin(k * 1.3) * 11, 5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+
+    // 5. 左下方小狗上方「機會卡專屬木牌區」底墊
+    const deckX = toX(-7.6);
+    const deckY = toY(2.25);
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath();
+    ctx.roundRect(deckX - 86, deckY - 104, 172, 208, 22);
+    ctx.fill();
+    ctx.strokeStyle = '#f59e0b';
     ctx.lineWidth = 8;
     ctx.stroke();
+
+    // 左上角街角小花園
+    ctx.fillStyle = '#86efac';
+    ctx.beginPath();
+    ctx.roundRect(toX(-9.0), toY(-6.1), 240, 470, 32);
+    ctx.fill();
   });
+}
+
+/** 建立 3D 迷你公園噴水池（置於中央公園左側水池中） */
+function createParkFountain() {
+  const g = new THREE.Group();
+  const stoneMat = new THREE.MeshStandardMaterial({ color: '#e2e8f0', roughness: 0.65 });
+  const waterMat = new THREE.MeshStandardMaterial({ color: '#38bdf8', roughness: 0.2, metalness: 0.1 });
+
+  const basin = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.92, 0.22, 20), stoneMat);
+  basin.position.y = 0.11;
+  basin.receiveShadow = true;
+  basin.castShadow = true;
+  g.add(basin);
+
+  const water = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.24, 20), waterMat);
+  water.position.y = 0.12;
+  g.add(water);
+
+  const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.55, 12), stoneMat);
+  pillar.position.y = 0.38;
+  pillar.castShadow = true;
+  g.add(pillar);
+
+  const topBowl = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.16, 0.16, 14), stoneMat);
+  topBowl.position.y = 0.64;
+  topBowl.castShadow = true;
+  g.add(topBowl);
+
+  const spray = new THREE.Mesh(
+    new THREE.SphereGeometry(0.15, 10, 10),
+    new THREE.MeshBasicMaterial({ color: '#bae6fd' })
+  );
+  spray.scale.set(1, 1.5, 1);
+  spray.position.y = 0.85;
+  g.add(spray);
+  return g;
+}
+
+/** 建立 3D 迷你兒童溜滑梯（置於中央公園右側沙坑中） */
+function createMiniSlide() {
+  const g = new THREE.Group();
+  const frameMat = new THREE.MeshStandardMaterial({ color: '#2563eb', roughness: 0.5 });
+  const slideMat = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.35 });
+  const redMat = new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.5 });
+
+  // 平台柱子
+  [[-0.28, -0.24], [0.28, -0.24], [-0.28, 0.24], [0.28, 0.24]].forEach(([x, z]) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.72, 8), frameMat);
+    leg.position.set(x, 0.36, z);
+    leg.castShadow = true;
+    g.add(leg);
+  });
+
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.08, 0.6), redMat);
+  deck.position.set(0, 0.72, 0);
+  deck.castShadow = true;
+  g.add(deck);
+
+  // 滑道
+  const chute = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.07, 1.05), slideMat);
+  chute.position.set(0, 0.4, 0.68);
+  chute.rotation.x = 0.62;
+  chute.castShadow = true;
+  g.add(chute);
+
+  // 小屋頂遮陽棚
+  const canopy = new THREE.Mesh(new THREE.ConeGeometry(0.58, 0.36, 4), redMat);
+  canopy.rotation.y = Math.PI / 4;
+  canopy.position.set(0, 1.18, 0);
+  canopy.castShadow = true;
+  g.add(canopy);
+  return g;
+}
+
+/** 建立 3D 公園木頭長椅 */
+function createParkBench() {
+  const g = new THREE.Group();
+  const woodMat = new THREE.MeshStandardMaterial({ color: '#b45309', roughness: 0.75 });
+  const ironMat = new THREE.MeshStandardMaterial({ color: '#334155', roughness: 0.5 });
+
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.07, 0.34), woodMat);
+  seat.position.y = 0.26;
+  seat.castShadow = true;
+  g.add(seat);
+
+  const back = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.24, 0.06), woodMat);
+  back.position.set(0, 0.42, -0.14);
+  back.rotation.x = -0.15;
+  back.castShadow = true;
+  g.add(back);
+
+  [-0.36, 0.36].forEach((x) => {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.26, 0.3), ironMat);
+    leg.position.set(x, 0.13, 0);
+    g.add(leg);
+  });
+  return g;
+}
+
+/** 建立 3D 台灣紅綠雙色郵筒 */
+function createTaiwanMailboxes() {
+  const g = new THREE.Group();
+  const standMat = new THREE.MeshStandardMaterial({ color: '#475569', roughness: 0.5 });
+  [
+    { x: -0.14, color: '#dc2626' },
+    { x: 0.14, color: '#16a34a' },
+  ].forEach(({ x, color }) => {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.32, 8), standMat);
+    post.position.set(x, 0.16, 0);
+    g.add(post);
+
+    const box = new THREE.Mesh(
+      new THREE.BoxGeometry(0.22, 0.34, 0.18),
+      new THREE.MeshStandardMaterial({ color, roughness: 0.45 })
+    );
+    box.position.set(x, 0.46, 0);
+    box.castShadow = true;
+    g.add(box);
+  });
+  return g;
+}
+
+/** 建立 3D 可愛街邊黃色校車／小巴士 */
+function createMiniSchoolBus() {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({ color: '#facc15', roughness: 0.4 });
+  const winMat = new THREE.MeshStandardMaterial({ color: '#bae6fd', roughness: 0.2 });
+  const wheelMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.7 });
+  const stripeMat = new THREE.MeshStandardMaterial({ color: '#ef4444', roughness: 0.5 });
+
+  const body = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.85, 1.05), bodyMat);
+  body.position.y = 0.62;
+  body.castShadow = true;
+  g.add(body);
+
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(2.14, 0.12, 1.07), stripeMat);
+  stripe.position.y = 0.46;
+  g.add(stripe);
+
+  const windShield = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.36, 0.88), winMat);
+  windShield.position.set(1.03, 0.76, 0);
+  g.add(windShield);
+
+  [-0.55, 0, 0.55].forEach((wx) => {
+    [-0.53, 0.53].forEach((wz) => {
+      const win = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.3, 0.04), winMat);
+      win.position.set(wx, 0.76, wz);
+      g.add(win);
+    });
+  });
+
+  [[-0.62, -0.52], [0.62, -0.52], [-0.62, 0.52], [0.62, 0.52]].forEach(([x, z]) => {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.14, 14), wheelMat);
+    wheel.rotation.x = Math.PI / 2;
+    wheel.position.set(x, 0.22, z);
+    wheel.castShadow = true;
+    g.add(wheel);
+  });
+  return g;
 }
 
 /** 建立 3D 街道紅綠燈 */
@@ -824,6 +1118,7 @@ export class BoardGame3D {
 
     this.vocabCards = [];
     this.chanceCards = [];
+    this.chanceDeckBadge = null;
     this.pawns = [];
     this.puppy = null;
     this.puppyTile = 0;
@@ -917,14 +1212,31 @@ export class BoardGame3D {
     boardTop.receiveShadow = true;
     this.scene.add(boardTop);
 
-    // 正中央「機會卡專屬金色星墊」
-    const chanceMatMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(9.4, 0.06, 1.7),
-      new THREE.MeshStandardMaterial({ color: '#fef08a', roughness: 0.6 })
-    );
-    chanceMatMesh.position.set(0, 0.08, 0);
-    chanceMatMesh.receiveShadow = true;
-    this.scene.add(chanceMatMesh);
+    // 中央街區公園 3D 迷你設施（噴水池、兒童溜滑梯、長椅、台灣紅綠郵筒）
+    const fountain = createParkFountain();
+    fountain.position.set(-1.5, 0.08, -0.35);
+    this.scene.add(fountain);
+
+    const slide = createMiniSlide();
+    slide.position.set(1.75, 0.08, -0.35);
+    slide.rotation.y = -0.35;
+    this.scene.add(slide);
+
+    const bench1 = createParkBench();
+    bench1.position.set(-0.05, 0.08, 0.95);
+    bench1.rotation.y = 0.15;
+    this.scene.add(bench1);
+
+    const mailboxes = createTaiwanMailboxes();
+    mailboxes.position.set(-6.4, 0.08, 3.65);
+    mailboxes.rotation.y = 0.3;
+    this.scene.add(mailboxes);
+
+    // 街邊可愛 3D 黃色校車（停在學校大門左側街道旁，鏡頭一進來就看得到）
+    const schoolBus = createMiniSchoolBus();
+    schoolBus.position.set(-7.6, -0.45, -7.2);
+    schoolBus.rotation.y = 0.15;
+    this.scene.add(schoolBus);
 
     // 建立 16 格立體上學道路格
     const tileColors = ['#fffbeb', '#f0f9ff', '#fef2f2', '#f0fdf4'];
@@ -1063,17 +1375,35 @@ export class BoardGame3D {
   setupBoard({ players, boardWords, chanceCount = 6 }) {
     this._clearDynamicObjects();
 
-    // 1. 擺放 10~18 張 3D 語詞卡（上下兩排對稱置中）
-    const topCount = Math.ceil(boardWords.length / 2);
-    const botCount = boardWords.length - topCount;
-    const spacingX = 1.38;
+    // 1. 趣味散落擺放 10~18 張 3D 學習策略卡（圍繞中央公園噴水池、沙坑溜滑梯與曲徑，不整齊排成方格）
+    const scatteredSlots = [
+      { x: -5.4, z: -2.8, rot: -0.14 },
+      { x: -3.5, z: -3.0, rot: 0.11 },
+      { x: -1.5, z: -2.6, rot: -0.09 },
+      { x: 0.5, z: -3.0, rot: 0.13 },
+      { x: 2.5, z: -2.7, rot: -0.11 },
+      { x: 4.5, z: -2.9, rot: 0.15 },
+      { x: 5.7, z: -1.1, rot: -0.12 },
+      { x: 5.5, z: 0.9, rot: 0.10 },
+      { x: 5.2, z: 2.9, rot: -0.13 },
+      { x: 3.3, z: 2.6, rot: 0.11 },
+      { x: 1.4, z: 2.9, rot: -0.09 },
+      { x: -0.6, z: 2.6, rot: 0.14 },
+      { x: -2.6, z: 2.9, rot: -0.11 },
+      { x: -4.5, z: 2.5, rot: 0.10 },
+      { x: -5.6, z: 0.7, rot: -0.14 },
+      { x: -5.4, z: -1.1, rot: 0.09 },
+      { x: -3.7, z: 0.6, rot: 0.13 },
+      { x: 3.7, z: 0.7, rot: -0.12 },
+    ];
+    // 若少於 18 張，從 18 個趣味點位中均勻挑選並保持自然散落感
+    const pickedSlots = scatteredSlots.slice(0, boardWords.length);
 
     boardWords.forEach((word, i) => {
-      const isTop = i < topCount;
-      const rowCount = isTop ? topCount : botCount;
-      const colIdx = isTop ? i : i - topCount;
-      const x = (colIdx - (rowCount - 1) / 2) * spacingX;
-      const z = isTop ? -2.35 : 2.35;
+      const slot = pickedSlots[i];
+      const x = slot.x;
+      const z = slot.z;
+      const baseRotY = slot.rot;
 
       const backTex = createCardBackTexture(i + 1);
       const frontTex = this.textureLoader.load(`./上學任務大冒險記憶遊戲_assets/cards/${encodeURIComponent(word)}.jpg`);
@@ -1088,19 +1418,21 @@ export class BoardGame3D {
 
       // BoxGeometry faces: +x, -x, +y(top=背面蓋起), -y(bottom=正面語詞卡), +z, -z
       const cardMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(1.18, 0.08, 1.56),
+        new THREE.BoxGeometry(1.12, 0.08, 1.48),
         [edgeMat, edgeMat, backMat, frontMat, edgeMat, edgeMat]
       );
       cardMesh.position.set(x, 0.14, z);
+      cardMesh.rotation.y = baseRotY;
       cardMesh.castShadow = true;
       cardMesh.receiveShadow = true;
 
       // 底部發光指示框（答對綠光 / 答錯紅光 / 懸停金光）
       const glowRing = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.32, 1.7),
+        new THREE.PlaneGeometry(1.26, 1.62),
         new THREE.MeshBasicMaterial({ color: '#facc15', transparent: true, opacity: 0 })
       );
       glowRing.rotation.x = -Math.PI / 2;
+      glowRing.rotation.z = -baseRotY;
       glowRing.position.set(x, 0.09, z);
       this.scene.add(glowRing);
 
@@ -1109,21 +1441,22 @@ export class BoardGame3D {
         index: i,
         word,
         basePos: new THREE.Vector3(x, 0.14, z),
+        baseRotY,
         isFlipped: false,
         glowRing,
         targetRotZ: 0,
         targetRotX: 0,
+        targetRotY: baseRotY,
         targetY: 0.14,
       };
       this.scene.add(cardMesh);
       this.vocabCards.push(cardMesh);
     });
 
-    // 2. 擺放正中央 6 張 3D 機會卡
-    const chanceSpacing = 1.48;
+    // 2. 左下方小狗起點上方：6 張 3D 機會卡疊成一疊節省空間
+    const deckX = -7.6;
+    const deckZ = 2.25;
     for (let i = 0; i < chanceCount; i++) {
-      const x = (i - (chanceCount - 1) / 2) * chanceSpacing;
-      const z = 0;
       const activeTex = createChanceTexture(i + 1, false);
       const usedTex = createChanceTexture(i + 1, true);
       const edgeMat = new THREE.MeshStandardMaterial({ color: '#fbbf24', roughness: 0.3 });
@@ -1131,21 +1464,26 @@ export class BoardGame3D {
       const usedMat = new THREE.MeshStandardMaterial({ map: usedTex, roughness: 0.7 });
 
       const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(1.1, 0.1, 1.38),
+        new THREE.BoxGeometry(1.15, 0.06, 1.44),
         [edgeMat, edgeMat, topMat, usedMat, edgeMat, edgeMat]
       );
-      mesh.position.set(x, 0.2, z);
+      const baseY = 0.15 + i * 0.065;
+      mesh.position.set(deckX + (i % 2 === 0 ? -0.02 : 0.02), baseY, deckZ + (i % 3 - 1) * 0.015);
+      mesh.rotation.y = (i - 2.5) * 0.025;
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.userData = {
         type: 'chanceCard',
         index: i,
         used: false,
-        baseY: 0.2,
+        baseY,
       };
       this.scene.add(mesh);
       this.chanceCards.push(mesh);
     }
+
+    // 機會卡疊上方浮動剩餘張數標籤
+    this._updateChanceDeckBadge(chanceCount);
 
     // 3. 建立玩家 3D 立體棋子
     players.forEach((p, idx) => {
@@ -1177,12 +1515,17 @@ export class BoardGame3D {
       this.scene.remove(c);
     });
     this.chanceCards.forEach((c) => this.scene.remove(c));
+    if (this.chanceDeckBadge) {
+      this.scene.remove(this.chanceDeckBadge);
+      this.chanceDeckBadge = null;
+    }
     this.pawns.forEach((p) => this.scene.remove(p));
     if (this.puppy) this.scene.remove(this.puppy);
     this.confetti.forEach((c) => this.scene.remove(c));
 
     this.vocabCards = [];
     this.chanceCards = [];
+    this.chanceDeckBadge = null;
     this.pawns = [];
     this.puppy = null;
     this.confetti = [];
@@ -1292,10 +1635,11 @@ export class BoardGame3D {
     const card = this.vocabCards[index];
     if (!card) return;
     card.userData.isFlipped = flipped;
-    // 翻開時旋轉 180 度並抬高、稍微朝向鏡頭傾斜方便閱讀大字體
+    // 翻開時旋轉 180 度並抬高、擺正角度朝向鏡頭傾斜方便閱讀大字體
     card.userData.targetRotZ = flipped ? Math.PI : 0;
     card.userData.targetRotX = flipped ? 0.35 : 0;
-    card.userData.targetY = flipped ? 0.72 : 0.14;
+    card.userData.targetRotY = flipped ? 0 : card.userData.baseRotY;
+    card.userData.targetY = flipped ? 0.82 : 0.14;
 
     const ringMat = card.userData.glowRing.material;
     if (!flipped) {
@@ -1312,13 +1656,27 @@ export class BoardGame3D {
     }
   }
 
-  /** 標記中央機會卡已使用 */
+  /** 更新左下角機會卡疊的浮空剩餘張數標籤 */
+  _updateChanceDeckBadge(remaining) {
+    if (this.chanceDeckBadge) {
+      this.scene.remove(this.chanceDeckBadge);
+    }
+    const label = remaining > 0 ? `⭐ 機會卡 ${remaining}張` : '⭐ 機會卡 已用完';
+    const bg = remaining > 0 ? '#ea580c' : '#64748b';
+    this.chanceDeckBadge = createNameSprite(label, bg);
+    this.chanceDeckBadge.scale.set(1.85, 0.5, 1);
+    this.chanceDeckBadge.position.set(-7.6, 0.95 + remaining * 0.06, 2.25);
+    this.scene.add(this.chanceDeckBadge);
+  }
+
+  /** 標記機會卡疊最上方一張已使用（移出牌疊並更新張數） */
   markChanceCardUsed(index) {
     const card = this.chanceCards[index];
     if (!card) return;
     card.userData.used = true;
-    card.rotation.z = Math.PI;
-    card.position.y = 0.13;
+    card.visible = false;
+    const remaining = this.chanceCards.filter((c) => !c.userData.used).length;
+    this._updateChanceDeckBadge(remaining);
   }
 
   /** 勝利彩帶特效 */
@@ -1405,7 +1763,12 @@ export class BoardGame3D {
       if (obj.userData.type === 'vocabCard') {
         this.callbacks.onVocabCardClick?.(obj.userData.index);
       } else if (obj.userData.type === 'chanceCard' && !obj.userData.used) {
-        this.callbacks.onChanceCardClick?.(obj.userData.index);
+        // 疊成一疊時，點選牌疊一律取最上方尚未使用的那一張
+        const unused = this.chanceCards.filter((c) => !c.userData.used);
+        if (unused.length > 0) {
+          const topCard = unused[unused.length - 1];
+          this.callbacks.onChanceCardClick?.(topCard.userData.index);
+        }
       }
     });
 
@@ -1440,13 +1803,20 @@ export class BoardGame3D {
       card.position.y += (goalY - card.position.y) * Math.min(1, dt * 10);
       card.rotation.z += (ud.targetRotZ - card.rotation.z) * Math.min(1, dt * 10);
       card.rotation.x += (ud.targetRotX - card.rotation.x) * Math.min(1, dt * 10);
+      card.rotation.y += (ud.targetRotY - card.rotation.y) * Math.min(1, dt * 10);
     });
 
-    // 中央 6 張機會卡輕微漂浮光澤感
-    this.chanceCards.forEach((card, i) => {
+    // 左下角 6 張機會卡疊：最上方那張輕微漂浮提示可點擊
+    const unusedChance = this.chanceCards.filter((c) => !c.userData.used);
+    const topChance = unusedChance.length > 0 ? unusedChance[unusedChance.length - 1] : null;
+    this.chanceCards.forEach((card) => {
       if (!card.userData.used) {
-        const hoverBoost = this.hoveredObj === card ? 0.15 : 0;
-        card.position.y = card.userData.baseY + Math.sin(t * 2.5 + i * 0.7) * 0.04 + hoverBoost;
+        if (card === topChance) {
+          const isHover = this.hoveredObj && this.hoveredObj.userData.type === 'chanceCard';
+          card.position.y = card.userData.baseY + Math.sin(t * 3.0) * 0.035 + (isHover ? 0.14 : 0);
+        } else {
+          card.position.y = card.userData.baseY;
+        }
       }
     });
 
