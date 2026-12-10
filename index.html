@@ -14,6 +14,7 @@
             --cat-strategy: #0d9488;
             --cat-interactive: #43a06f;
             --cat-puzzle: #d9922e;
+            --cat-boardgame: #c96a2b;
             --cat-exam: #7b5ea7;
             --cat-examtool: #c2607a;
             --cat-other: #8b7bb0;
@@ -451,8 +452,9 @@
             { id: 'math',        name: '數學',     icon: '🔢', color: 'var(--cat-math)',        keywords: ['數學', '加法', '減法', '乘法', '除法'] },
             { id: 'strategy',    name: '學習策略', icon: '🧠', color: 'var(--cat-strategy)',    keywords: ['學習策略', '上學任務大冒險'] },
             { id: 'interactive', name: '課堂互動', icon: '🎮', color: 'var(--cat-interactive)', keywords: ['多人', '文字雲'] },
-            { id: 'puzzle',      name: '益智遊戲', icon: '🧩', color: 'var(--cat-puzzle)',      keywords: ['猜謎', '猜猜看', '舒爾特', '專注力'] },
-            { id: 'exam',        name: '考試評量', icon: '📝', color: 'var(--cat-exam)',        keywords: ['考試', '評量', '測驗', '練習卷', '考卷'] },
+            { id: 'puzzle',      name: '益智遊戲',     icon: '🧩', color: 'var(--cat-puzzle)',      keywords: ['猜謎', '猜猜看', '舒爾特', '專注力'] },
+            { id: 'boardgame',   name: '桌遊變化遊戲', icon: '🎲', color: 'var(--cat-boardgame)',   keywords: ['魔法照路'] },
+            { id: 'exam',        name: '考試評量',     icon: '📝', color: 'var(--cat-exam)',        keywords: ['考試', '評量', '測驗', '練習卷', '考卷'] },
             { id: 'examtool',    name: '測驗工具', icon: '🛠️', color: 'var(--cat-examtool)',    keywords: ['語音報讀', '報讀', '題庫', 'exam'] },
             { id: 'other',       name: '其他',     icon: '📁', color: 'var(--cat-other)',       keywords: [] }
         ];
@@ -486,6 +488,7 @@
         }
 
         function categorize(filename) {
+            if (filename === '康軒國語上學大冒險(魔法照路).html' || filename.includes('魔法照路')) return 'boardgame';
             if (filename.includes('大家來找碴') && !filename.includes('產生器')) return 'puzzle';
             if (filename === '2019閱讀理解測驗.html') return 'examtool';
             if (filename === 'exam語音報讀程式步驟一.html' || filename === 'exam語音報讀程式步驟二.html') return 'exam';
