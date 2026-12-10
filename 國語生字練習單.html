@@ -50,9 +50,11 @@ textarea{width:100%;min-height:170px;border:1px solid #b9b1a8;border-radius:6px;
 #pages{display:grid;gap:20px}
 .sheet{width:100%;max-width:794px;margin:0 auto;aspect-ratio:210/297;background:var(--paper);color:var(--ink);padding:34px 36px 40px;box-shadow:0 2px 0 rgba(0,0,0,.25);container-type:inline-size;display:flex;flex-direction:column}
 .shead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px 20px;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:6px}
+.shead.with-stu{flex-wrap:nowrap;justify-content:flex-start;gap:14px}
 .shead h2{margin:0;font:700 28px/1.1 "LXGW WenKai TC",serif;text-wrap:balance}
+.shead.with-stu h2{font-size:clamp(18px,3.85cqw,28px);text-wrap:initial;flex:0 1 auto}
 .shead h2 em{font-style:normal;color:var(--red);font-size:18px}
-.shead h2 .sname{display:inline-block;margin-left:.6em;font-size:1.5em;font-weight:400;line-height:1;color:var(--trace);letter-spacing:.15em;vertical-align:baseline}
+.shead.with-stu .sname{flex:0 0 auto;font:400 clamp(28px,5.8cqw,42px)/1 "LXGW WenKai TC",serif;color:var(--trace);letter-spacing:.15em;white-space:nowrap}
 .fill{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--soft)}
 .fill span{white-space:nowrap}
 .fill i{display:inline-block;width:5.5em;border-bottom:1px solid var(--soft);margin-left:4px;vertical-align:-2px}
@@ -507,7 +509,7 @@ const cueHtml = (w, i, zy) => {
 const STU_IDS = ['stu0', 'stu1', 'stu2'];
 const pickedStudents = () => STU_IDS.map(id => $(id)).filter(el => el && el.checked).map(el => el.value);
 const sheetHead = (title, tag, stu) => stu
-  ? `<div class="shead"><h2>${esc(title)}${tag}<span class="sname">${esc(stu)}</span></h2></div>`
+  ? `<div class="shead with-stu"><h2>${esc(title)}${tag}</h2><span class="sname">${esc(stu)}</span></div>`
   : `<div class="shead"><h2>${esc(title)}${tag}</h2>
     <div class="fill"><span>姓名<i></i></span><span>座號<i style="width:3em"></i></span><span>日期<i></i></span></div></div>`;
 
