@@ -726,15 +726,15 @@ function createStreetBoardTexture() {
       }
     });
 
-    // 5. 左下方小狗上方「機會卡專屬木牌區」底墊
+    // 5. 左下方小狗上方「機會卡專屬木牌區」底墊（配合放大一倍的機會卡）
     const deckX = toX(-7.6);
     const deckY = toY(2.25);
     ctx.fillStyle = '#fef08a';
     ctx.beginPath();
-    ctx.roundRect(deckX - 86, deckY - 104, 172, 208, 22);
+    ctx.roundRect(deckX - 127, deckY - 156, 254, 312, 26);
     ctx.fill();
     ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 8;
+    ctx.lineWidth = 10;
     ctx.stroke();
 
     // 左上角街角小花園
@@ -1029,9 +1029,12 @@ function createStreetSign(type = 'bus') {
   return g;
 }
 
-/** 建立 3D 語詞卡背面紋理（附編號方便同學合作報位） */
+/** 建立 3D 語詞卡背面紋理（附編號方便同學合作報位，高解析度配合放大一倍卡片） */
 function createCardBackTexture(num) {
-  return makeCanvasTexture(300, 400, (ctx, w, h) => {
+  return makeCanvasTexture(450, 600, (ctx) => {
+    ctx.scale(1.5, 1.5);
+    const w = 300;
+    const h = 400;
     const grad = ctx.createLinearGradient(0, 0, w, h);
     grad.addColorStop(0, '#38bdf8');
     grad.addColorStop(1, '#2563eb');
@@ -1064,9 +1067,12 @@ function createCardBackTexture(num) {
   });
 }
 
-/** 建立 3D 機會卡正面與已使用紋理 */
+/** 建立 3D 機會卡正面與已使用紋理（高解析度配合放大一倍機會卡） */
 function createChanceTexture(num, used = false) {
-  return makeCanvasTexture(260, 340, (ctx, w, h) => {
+  return makeCanvasTexture(390, 510, (ctx) => {
+    ctx.scale(1.5, 1.5);
+    const w = 260;
+    const h = 340;
     if (used) {
       ctx.fillStyle = '#cbd5e1';
       ctx.fillRect(0, 0, w, h);
@@ -1212,24 +1218,24 @@ export class BoardGame3D {
     boardTop.receiveShadow = true;
     this.scene.add(boardTop);
 
-    // 中央街區公園 3D 迷你設施（噴水池、兒童溜滑梯、長椅、台灣紅綠郵筒）
+    // 街區公園 3D 迷你設施（移至棋盤外側綠地與街邊，避免遮擋中央放大後的記憶卡）
     const fountain = createParkFountain();
-    fountain.position.set(-1.5, 0.08, -0.35);
+    fountain.position.set(-10.6, -0.5, -6.6);
     this.scene.add(fountain);
 
     const slide = createMiniSlide();
-    slide.position.set(1.75, 0.08, -0.35);
-    slide.rotation.y = -0.35;
+    slide.position.set(10.6, -0.5, 4.0);
+    slide.rotation.y = -0.55;
     this.scene.add(slide);
 
     const bench1 = createParkBench();
-    bench1.position.set(-0.05, 0.08, 0.95);
-    bench1.rotation.y = 0.15;
+    bench1.position.set(-6.1, 0.08, -6.0);
+    bench1.rotation.y = 0.08;
     this.scene.add(bench1);
 
     const mailboxes = createTaiwanMailboxes();
-    mailboxes.position.set(-6.4, 0.08, 3.65);
-    mailboxes.rotation.y = 0.3;
+    mailboxes.position.set(-5.8, 0.08, 6.2);
+    mailboxes.rotation.y = 0.25;
     this.scene.add(mailboxes);
 
     // 街邊可愛 3D 黃色校車（停在學校大門左側街道旁，鏡頭一進來就看得到）
@@ -1319,7 +1325,7 @@ export class BoardGame3D {
 
     // 3D 人行道路燈
     [
-      [-6.5, 6.2], [3.2, 6.2], [9.0, 0.4], [4.8, -6.2], [-7.2, -1.5],
+      [-6.5, 6.2], [3.2, 6.2], [9.0, 0.4], [4.8, -6.2], [-8.9, -0.8],
     ].forEach(([x, z]) => {
       const lamp = createStreetLamp();
       lamp.position.set(x, 0.08, z);
@@ -1344,10 +1350,10 @@ export class BoardGame3D {
       this.scene.add(b);
     });
 
-    // 街角行道樹（點綴在建築物與小公園旁）
+    // 街角行道樹（點綴在建築物與小公園旁，避開中央放大後的記憶卡區）
     const treeCoords = [
-      [-8.3, -4.6, 0.85], [-8.4, -2.5, 0.75],
-      [9.9, -6.3, 0.95], [10.4, 4.4, 0.9],
+      [-9.8, -4.8, 0.85], [-9.9, -2.3, 0.75],
+      [9.9, -6.3, 0.95], [10.4, 5.4, 0.9],
       [-10.4, 5.4, 0.85], [8.3, -8.0, 0.95], [-1.0, -8.1, 0.85],
     ];
     treeCoords.forEach(([x, z, s]) => {
@@ -1375,35 +1381,46 @@ export class BoardGame3D {
   setupBoard({ players, boardWords, chanceCount = 6 }) {
     this._clearDynamicObjects();
 
-    // 1. 趣味散落擺放 10~18 張 3D 學習策略卡（圍繞中央公園噴水池、沙坑溜滑梯與曲徑，不整齊排成方格）
+    // 1. 適度放大的 3D 學習策略記憶卡（1.85 x 2.44，約原尺寸 1.65 倍），自然散落擺放於中央區域並保留寬敞間距
+    // 依優先度排列（前 10 張均勻分散、再補 4 張為 14 張標準、最後 4 張為 18 張全套），選取後再依上至下、左至右編號方便報位
     const scatteredSlots = [
-      { x: -5.4, z: -2.8, rot: -0.14 },
-      { x: -3.5, z: -3.0, rot: 0.11 },
-      { x: -1.5, z: -2.6, rot: -0.09 },
-      { x: 0.5, z: -3.0, rot: 0.13 },
-      { x: 2.5, z: -2.7, rot: -0.11 },
-      { x: 4.5, z: -2.9, rot: 0.15 },
-      { x: 5.7, z: -1.1, rot: -0.12 },
-      { x: 5.5, z: 0.9, rot: 0.10 },
-      { x: 5.2, z: 2.9, rot: -0.13 },
-      { x: 3.3, z: 2.6, rot: 0.11 },
-      { x: 1.4, z: 2.9, rot: -0.09 },
-      { x: -0.6, z: 2.6, rot: 0.14 },
-      { x: -2.6, z: 2.9, rot: -0.11 },
-      { x: -4.5, z: 2.5, rot: 0.10 },
-      { x: -5.6, z: 0.7, rot: -0.14 },
-      { x: -5.4, z: -1.1, rot: 0.09 },
-      { x: -3.7, z: 0.6, rot: 0.13 },
-      { x: 3.7, z: 0.7, rot: -0.12 },
+      // 前 10 張（均勻涵蓋上、中、下區，帶自然散落感）
+      { x: -7.45, z: -3.05, rot: -0.13 },
+      { x: -2.95, z: -3.15, rot: -0.10 },
+      { x:  1.45, z: -3.10, rot: -0.12 },
+      { x:  5.75, z: -2.90, rot: -0.11 },
+      { x: -4.75, z: -0.12, rot:  0.12 },
+      { x: -0.40, z: -0.18, rot:  0.10 },
+      { x:  3.95, z: -0.14, rot:  0.11 },
+      { x: -4.55, z:  2.95, rot: -0.11 },
+      { x:  0.05, z:  2.78, rot: -0.09 },
+      { x:  4.65, z:  2.86, rot: -0.12 },
+      // 第 11~14 張（14 張標準模式）
+      { x: -5.20, z: -2.78, rot:  0.11 },
+      { x:  3.65, z: -2.78, rot:  0.10 },
+      { x:  1.75, z:  0.18, rot: -0.12 },
+      { x: -2.25, z:  3.08, rot:  0.12 },
+      // 第 15~18 張（18 張全套模式）
+      { x: -0.75, z: -2.76, rot:  0.12 },
+      { x: -2.60, z:  0.20, rot: -0.11 },
+      { x:  6.02, z:  0.15, rot: -0.10 },
+      { x:  2.35, z:  3.06, rot:  0.11 },
     ];
-    // 若少於 18 張，從 18 個趣味點位中均勻挑選並保持自然散落感
-    const pickedSlots = scatteredSlots.slice(0, boardWords.length);
+    // 取出對應張數並依區塊由上至下、由左至右排序，讓卡片編號自然好找
+    const pickedSlots = scatteredSlots
+      .slice(0, boardWords.length)
+      .sort((a, b) => {
+        const bandA = Math.round(a.z / 2.5);
+        const bandB = Math.round(b.z / 2.5);
+        return bandA !== bandB ? bandA - bandB : a.x - b.x;
+      });
 
     boardWords.forEach((word, i) => {
       const slot = pickedSlots[i];
       const x = slot.x;
       const z = slot.z;
       const baseRotY = slot.rot;
+      const baseY = 0.15 + (i % 3) * 0.008;
 
       const backTex = createCardBackTexture(i + 1);
       const frontTex = this.textureLoader.load(`./上學任務大冒險記憶遊戲_assets/cards/${encodeURIComponent(word)}.jpg`);
@@ -1417,18 +1434,19 @@ export class BoardGame3D {
       const frontMat = new THREE.MeshStandardMaterial({ map: frontTex, roughness: 0.35 });
 
       // BoxGeometry faces: +x, -x, +y(top=背面蓋起), -y(bottom=正面語詞卡), +z, -z
+      // 適度放大（約原尺寸 1.65 倍）：1.85 x 2.44，兼顧閱讀清晰度與棋盤間距
       const cardMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(1.12, 0.08, 1.48),
+        new THREE.BoxGeometry(1.85, 0.09, 2.44),
         [edgeMat, edgeMat, backMat, frontMat, edgeMat, edgeMat]
       );
-      cardMesh.position.set(x, 0.14, z);
+      cardMesh.position.set(x, baseY, z);
       cardMesh.rotation.y = baseRotY;
       cardMesh.castShadow = true;
       cardMesh.receiveShadow = true;
 
       // 底部發光指示框（答對綠光 / 答錯紅光 / 懸停金光）
       const glowRing = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.26, 1.62),
+        new THREE.PlaneGeometry(2.02, 2.62),
         new THREE.MeshBasicMaterial({ color: '#facc15', transparent: true, opacity: 0 })
       );
       glowRing.rotation.x = -Math.PI / 2;
@@ -1440,20 +1458,21 @@ export class BoardGame3D {
         type: 'vocabCard',
         index: i,
         word,
-        basePos: new THREE.Vector3(x, 0.14, z),
+        basePos: new THREE.Vector3(x, baseY, z),
+        baseY,
         baseRotY,
         isFlipped: false,
         glowRing,
         targetRotZ: 0,
         targetRotX: 0,
         targetRotY: baseRotY,
-        targetY: 0.14,
+        targetY: baseY,
       };
       this.scene.add(cardMesh);
       this.vocabCards.push(cardMesh);
     });
 
-    // 2. 左下方小狗起點上方：6 張 3D 機會卡疊成一疊節省空間
+    // 2. 左下方小狗起點上方（維持原位置 -7.6, 2.25）：6 張放大一倍的 3D 機會卡疊（2.30 x 2.88）
     const deckX = -7.6;
     const deckZ = 2.25;
     for (let i = 0; i < chanceCount; i++) {
@@ -1464,12 +1483,12 @@ export class BoardGame3D {
       const usedMat = new THREE.MeshStandardMaterial({ map: usedTex, roughness: 0.7 });
 
       const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(1.15, 0.06, 1.44),
+        new THREE.BoxGeometry(2.30, 0.08, 2.88),
         [edgeMat, edgeMat, topMat, usedMat, edgeMat, edgeMat]
       );
-      const baseY = 0.15 + i * 0.065;
-      mesh.position.set(deckX + (i % 2 === 0 ? -0.02 : 0.02), baseY, deckZ + (i % 3 - 1) * 0.015);
-      mesh.rotation.y = (i - 2.5) * 0.025;
+      const baseY = 0.16 + i * 0.085;
+      mesh.position.set(deckX + (i % 2 === 0 ? -0.025 : 0.025), baseY, deckZ + (i % 3 - 1) * 0.02);
+      mesh.rotation.y = (i - 2.5) * 0.022;
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.userData = {
@@ -1635,11 +1654,11 @@ export class BoardGame3D {
     const card = this.vocabCards[index];
     if (!card) return;
     card.userData.isFlipped = flipped;
-    // 翻開時旋轉 180 度並抬高、擺正角度朝向鏡頭傾斜方便閱讀大字體
+    // 翻開時旋轉 180 度並抬高至鄰近卡片上方、擺正並朝向鏡頭傾斜，讓所有玩家清楚看見翻開的記憶卡
     card.userData.targetRotZ = flipped ? Math.PI : 0;
-    card.userData.targetRotX = flipped ? 0.35 : 0;
+    card.userData.targetRotX = flipped ? 0.42 : 0;
     card.userData.targetRotY = flipped ? 0 : card.userData.baseRotY;
-    card.userData.targetY = flipped ? 0.82 : 0.14;
+    card.userData.targetY = flipped ? 1.18 : card.userData.baseY;
 
     const ringMat = card.userData.glowRing.material;
     if (!flipped) {
@@ -1664,8 +1683,8 @@ export class BoardGame3D {
     const label = remaining > 0 ? `⭐ 機會卡 ${remaining}張` : '⭐ 機會卡 已用完';
     const bg = remaining > 0 ? '#ea580c' : '#64748b';
     this.chanceDeckBadge = createNameSprite(label, bg);
-    this.chanceDeckBadge.scale.set(1.85, 0.5, 1);
-    this.chanceDeckBadge.position.set(-7.6, 0.95 + remaining * 0.06, 2.25);
+    this.chanceDeckBadge.scale.set(2.35, 0.64, 1);
+    this.chanceDeckBadge.position.set(-7.6, 0.95 + remaining * 0.085, 0.85);
     this.scene.add(this.chanceDeckBadge);
   }
 
