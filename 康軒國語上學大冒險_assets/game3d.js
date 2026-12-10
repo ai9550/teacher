@@ -726,15 +726,15 @@ function createStreetBoardTexture() {
       }
     });
 
-    // 5. 左下方小狗上方「機會卡專屬木牌區」底墊
+    // 5. 左下方小狗上方「機會卡專屬木牌區」底墊（配合機會卡放大 1.5 倍）
     const deckX = toX(-7.6);
     const deckY = toY(2.25);
     ctx.fillStyle = '#fef08a';
     ctx.beginPath();
-    ctx.roundRect(deckX - 86, deckY - 104, 172, 208, 22);
+    ctx.roundRect(deckX - 115, deckY - 135, 230, 270, 26);
     ctx.fill();
     ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 8;
+    ctx.lineWidth = 10;
     ctx.stroke();
 
     // 左上角街角小花園
@@ -1375,28 +1375,36 @@ export class BoardGame3D {
   setupBoard({ players, boardCards, chanceCount = 6 }) {
     this._clearDynamicObjects();
 
-    // 1. 趣味散落擺放 8~18 張 3D 國語語詞卡（圍繞中央公園噴水池、沙坑溜滑梯與曲徑，不整齊排成方格）
+    // 1. 放大 0.5 倍（1.5x）並趣味散落擺放 8~18 張 3D 國語語詞卡（圍繞中央公園設施，不整齊排成方格且互不重疊）
     const scatteredSlots = [
-      { x: -5.4, z: -2.8, rot: -0.14 },
-      { x: -3.5, z: -3.0, rot: 0.11 },
-      { x: -1.5, z: -2.6, rot: -0.09 },
-      { x: 0.5, z: -3.0, rot: 0.13 },
-      { x: 2.5, z: -2.7, rot: -0.11 },
-      { x: 4.5, z: -2.9, rot: 0.15 },
-      { x: 5.7, z: -1.1, rot: -0.12 },
-      { x: 5.5, z: 0.9, rot: 0.10 },
-      { x: 5.2, z: 2.9, rot: -0.13 },
-      { x: 3.3, z: 2.6, rot: 0.11 },
-      { x: 1.4, z: 2.9, rot: -0.09 },
-      { x: -0.6, z: 2.6, rot: 0.14 },
-      { x: -2.6, z: 2.9, rot: -0.11 },
-      { x: -4.5, z: 2.5, rot: 0.10 },
-      { x: -5.6, z: 0.7, rot: -0.14 },
-      { x: -5.4, z: -1.1, rot: 0.09 },
-      { x: -3.7, z: 0.6, rot: 0.13 },
-      { x: 3.7, z: 0.7, rot: -0.12 },
+      { x: -5.1, z: -2.45, rot: -0.10 },
+      { x: -3.1, z: -2.75, rot: 0.08 },
+      { x: -1.1, z: -2.45, rot: -0.07 },
+      { x: 0.9,  z: -2.75, rot: 0.09 },
+      { x: 2.9,  z: -2.45, rot: -0.08 },
+      { x: 4.9,  z: -2.65, rot: 0.10 },
+      { x: -4.9, z: 2.55,  rot: 0.09 },
+      { x: -2.9, z: 2.80,  rot: -0.08 },
+      { x: -0.9, z: 2.50,  rot: 0.10 },
+      { x: 1.1,  z: 2.80,  rot: -0.09 },
+      { x: 3.1,  z: 2.50,  rot: 0.08 },
+      { x: 5.0,  z: 2.70,  rot: -0.10 },
+      { x: -5.3, z: 0.05,  rot: -0.11 },
+      { x: 5.2,  z: 0.05,  rot: 0.11 },
+      { x: -3.3, z: -0.10, rot: 0.09 },
+      { x: 3.3,  z: 0.15,  rot: -0.09 },
+      { x: -1.3, z: 0.10,  rot: -0.08 },
+      { x: 1.3,  z: -0.05, rot: 0.08 },
     ];
-    const pickedSlots = scatteredSlots.slice(0, boardCards.length);
+    // 依張數從散落點位均勻挑選（8 張時均勻分布在上下兩側與公園周圍）
+    let pickedSlots;
+    if (boardCards.length === 8) {
+      pickedSlots = [0, 2, 4, 6, 8, 10, 12, 13].map((idx) => scatteredSlots[idx]);
+    } else if (boardCards.length === 12) {
+      pickedSlots = scatteredSlots.slice(0, 12);
+    } else {
+      pickedSlots = scatteredSlots.slice(0, boardCards.length);
+    }
 
     boardCards.forEach((cardItem, i) => {
       const slot = pickedSlots[i];
@@ -1431,19 +1439,19 @@ export class BoardGame3D {
       const edgeMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.4 });
       const backMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.45 });
 
-      // BoxGeometry faces: +x, -x, +y(top=背面蓋起), -y(bottom=正面語詞卡), +z, -z
+      // BoxGeometry faces: +x, -x, +y(top=背面蓋起), -y(bottom=正面語詞卡), +z, -z（放大 0.5 倍 -> 1.5x）
       const cardMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(1.12, 0.08, 1.48),
+        new THREE.BoxGeometry(1.68, 0.095, 2.22),
         [edgeMat, edgeMat, backMat, frontMat, edgeMat, edgeMat]
       );
-      cardMesh.position.set(x, 0.14, z);
+      cardMesh.position.set(x, 0.15, z);
       cardMesh.rotation.y = baseRotY;
       cardMesh.castShadow = true;
       cardMesh.receiveShadow = true;
 
       // 底部發光指示框（答對綠光 / 答錯紅光 / 懸停金光）
       const glowRing = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.26, 1.62),
+        new THREE.PlaneGeometry(1.84, 2.38),
         new THREE.MeshBasicMaterial({ color: '#facc15', transparent: true, opacity: 0 })
       );
       glowRing.rotation.x = -Math.PI / 2;
@@ -1468,7 +1476,7 @@ export class BoardGame3D {
       this.vocabCards.push(cardMesh);
     });
 
-    // 2. 左下方小狗起點上方：6 張 3D 機會卡疊成一疊節省空間
+    // 2. 左下方小狗起點上方：6 張 3D 機會卡疊成一疊（放大 0.5 倍 -> 1.5x，位置不變）
     const deckX = -7.6;
     const deckZ = 2.25;
     for (let i = 0; i < chanceCount; i++) {
@@ -1479,11 +1487,11 @@ export class BoardGame3D {
       const usedMat = new THREE.MeshStandardMaterial({ map: usedTex, roughness: 0.7 });
 
       const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(1.15, 0.06, 1.44),
+        new THREE.BoxGeometry(1.72, 0.075, 2.16),
         [edgeMat, edgeMat, topMat, usedMat, edgeMat, edgeMat]
       );
-      const baseY = 0.15 + i * 0.065;
-      mesh.position.set(deckX + (i % 2 === 0 ? -0.02 : 0.02), baseY, deckZ + (i % 3 - 1) * 0.015);
+      const baseY = 0.16 + i * 0.078;
+      mesh.position.set(deckX + (i % 2 === 0 ? -0.025 : 0.025), baseY, deckZ + (i % 3 - 1) * 0.02);
       mesh.rotation.y = (i - 2.5) * 0.025;
       mesh.castShadow = true;
       mesh.receiveShadow = true;
@@ -1679,8 +1687,8 @@ export class BoardGame3D {
     const label = remaining > 0 ? `⭐ 機會卡 ${remaining}張` : '⭐ 機會卡 已用完';
     const bg = remaining > 0 ? '#ea580c' : '#64748b';
     this.chanceDeckBadge = createNameSprite(label, bg);
-    this.chanceDeckBadge.scale.set(1.85, 0.5, 1);
-    this.chanceDeckBadge.position.set(-7.6, 0.95 + remaining * 0.06, 2.25);
+    this.chanceDeckBadge.scale.set(2.15, 0.58, 1);
+    this.chanceDeckBadge.position.set(-7.6, 1.15 + remaining * 0.075, 2.25);
     this.scene.add(this.chanceDeckBadge);
   }
 
