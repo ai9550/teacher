@@ -55,6 +55,7 @@ textarea{width:100%;min-height:170px;border:1px solid #b9b1a8;border-radius:6px;
 .fill{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--soft)}
 .fill span{white-space:nowrap}
 .fill i{display:inline-block;width:5.5em;border-bottom:1px solid var(--soft);margin-left:4px;vertical-align:-2px}
+.fill i.name{font-style:normal;color:var(--ink);font-weight:700;text-align:center;font-family:"LXGW WenKai TC","Noto Sans TC",sans-serif;vertical-align:baseline;padding:0 4px}
 .cols,.row{--cell:var(--fixcell,min(calc((100cqw - 62px) * .15),calc((141.4cqw - 100px) / var(--n) - 28px)));display:grid;grid-template-columns:minmax(0,1fr) 18px auto;column-gap:10px}
 .cols{font:500 13px/1.3 "Noto Sans TC",sans-serif;color:var(--soft);padding:10px 0 6px}
 .cols .r,.boxes{display:grid;grid-template-columns:repeat(4,var(--cell));gap:8px}
@@ -102,8 +103,10 @@ details.bk textarea{min-height:110px;font:13px/1.5 ui-monospace,Consolas,monospa
 .grp{display:contents}
 .grp[hidden]{display:none}
 .chks{display:flex;flex-wrap:wrap;gap:0 14px;flex-basis:100%}
-.chk{display:flex;align-items:center;gap:6px;min-height:44px;font-size:15px;color:var(--ink);cursor:pointer}
+.sel label.chk,.chk{display:flex;align-items:center;gap:6px;min-height:44px;font-size:15px;color:var(--ink);cursor:pointer}
 .chk input{width:20px;height:20px;accent-color:var(--bg);margin:0}
+.sel.stu{align-items:center;gap:4px 14px}
+.stulab{font-size:13px;color:var(--soft)}
 .gh{fill:#ece7e1}
 .mhead,.mrow{display:grid;grid-template-columns:calc(var(--cell) * 1.55) repeat(2,var(--cell)) 14px repeat(2,var(--cell));column-gap:8px;align-items:center}
 .mhead{font:500 13px/1.3 "Noto Sans TC",sans-serif;color:var(--soft);padding:10px 0 6px;text-align:center}
@@ -126,7 +129,7 @@ details.bk textarea{min-height:110px;font:13px/1.5 ui-monospace,Consolas,monospa
 .say:hover{background:none}
 .cue{display:flex;flex-direction:column;align-items:center;font:400 14px/1.1 "LXGW WenKai TC",serif;color:var(--soft);max-height:var(--tc);overflow:hidden}
 @media(max-width:600px){
-.sel label{flex:1 1 40%}
+.sel label:not(.chk){flex:1 1 40%}
 .sel select{width:100%}
 body:not(.exp) .sheet{aspect-ratio:auto;padding:22px 16px 28px}
 body:not(.exp) .cols{display:none}
@@ -215,6 +218,13 @@ body{background:#fff}
       </span>
       </span>
       <p class="hint" id="shint"></p>
+    </div>
+    <div class="sel stu">
+      <span class="stulab">學生姓名</span>
+      <label class="chk"><input type="checkbox" id="stu0" value="申隆">申隆</label>
+      <label class="chk"><input type="checkbox" id="stu1" value="姿鈞">姿鈞</label>
+      <label class="chk"><input type="checkbox" id="stu2" value="韻璇">韻璇</label>
+      <p class="hint">可複選，每人各出一份；未勾選則維持原空白填寫欄。</p>
     </div>
     <div class="sel dl">
       <button type="button" class="main" id="dlp">下載 PDF</button>
@@ -494,7 +504,12 @@ const cueHtml = (w, i, zy) => {
   const inner = zy && w.zy ? zyHtml(w) : `<span class="cue">${stack(w.parts.length ? w.parts.join('＋') : w.bs ? '部首' + w.bs : '？')}</span>`;
   return `<button class="say" type="button" data-i="${i}" aria-label="朗讀第 ${i + 1} 個字">${inner}</button>`;
 };
-function renderMem(c, head, per) {
+const STU_IDS = ['stu0', 'stu1', 'stu2'];
+const pickedStudents = () => STU_IDS.map(id => $(id)).filter(el => el && el.checked).map(el => el.value);
+const sheetHead = (title, tag, stu) => `<div class="shead"><h2>${esc(title)}${tag}</h2>
+    <div class="fill"><span>姓名${stu ? `<i class="name">${esc(stu)}</i>` : '<i></i>'}</span><span>座號<i style="width:3em"></i></span><span>日期<i></i></span></div></div>`;
+
+function renderMem(c, title, tag, per, list) {
   const f1 = RF[$('r1').value], f2 = RF[$('r2').value], teach = $('ans').checked, ghost = $('ghost').checked;
   const z1 = $('t1zy').checked, z2 = $('t2zy').checked;
   const cell = memCell(per), tc = Math.round(cell * .8);
@@ -510,11 +525,15 @@ function renderMem(c, head, per) {
       shuffle(chunk, seed).map(({w, i}) => `<div class="titem">${grid(teach ? glyphF(w.ch, [['an','ALL']], 0) : '')}${cueHtml(w, i, zy)}</div>`).join('')}</div></div>`;
     pages.push(`${hd}${rows}<div class="fold2">沿紅線往後折，蓋住上面再做後測</div>${test('一', z1, 101 + s)}${test('二', z2, 977 + s * 7)}`);
   }
-  $('pages').innerHTML = pages.map((b, p) => `<article class="sheet mem" style="--cell:${cell}px;--tc:${tc}px">${head}${b}
-    ${pages.length > 1 ? `<div class="pno">第 ${p + 1} / ${pages.length} 頁</div>` : ''}</article>`).join('');
+  $('pages').innerHTML = list.map(stu => {
+    const head = sheetHead(title, tag, stu);
+    return pages.map((b, p) => `<article class="sheet mem" style="--cell:${cell}px;--tc:${tc}px">${head}${b}
+      ${pages.length > 1 ? `<div class="pno">第 ${p + 1} / ${pages.length} 頁</div>` : ''}</article>`).join('');
+  }).join('');
 }
 
 function render() {
+  const stus = pickedStudents(), list = stus.length ? stus : [''];
   if ($('mode').value === '2') {
     const c = current();
     words = parse(c.text).words;
@@ -522,10 +541,8 @@ function render() {
     const n = $('les').value;
     const title = [lab(n), c.title, '生字記憶練習'].filter(Boolean).join('　');
     const tag = $('ans').checked ? '<em>（教師解答）</em>' : '';
-    const head = `<div class="shead"><h2>${esc(title)}${tag}</h2>
-      <div class="fill"><span>姓名<i></i></span><span>座號<i style="width:3em"></i></span><span>日期<i></i></span></div></div>`;
-    if (!words.length) { $('pages').innerHTML = `<article class="sheet">${head}<div class="empty"><strong>這一課還沒有生字</strong>打開上方「編輯本課生字」，貼上生字表後按「套用並儲存」。</div></article>`; return; }
-    return renderMem(c, head, +$('per2').value || 5);
+    if (!words.length) { $('pages').innerHTML = `<article class="sheet">${sheetHead(title, tag, list[0])}<div class="empty"><strong>這一課還沒有生字</strong>打開上方「編輯本課生字」，貼上生字表後按「套用並儲存」。</div></article>`; return; }
+    return renderMem(c, title, tag, +$('per2').value || 5, list);
   }
   const c = current(), st = STYLES[$('style').value], lv = $('lv').value;
   const per = +$('per').value || 6;
@@ -534,19 +551,20 @@ function render() {
   const n = $('les').value;
   const title = [lab(n), c.title, '生字練習單'].filter(Boolean).join('　');
   const tag = st.tag ? `<em>（${st.tag}）</em>` : '';
-  const head = `<div class="shead"><h2>${esc(title)}${tag}</h2>
-    <div class="fill"><span>姓名<i></i></span><span>座號<i style="width:3em"></i></span><span>日期<i></i></span></div></div>`;
   const cols = `<div class="cols" aria-hidden="true"><div>看＋拆</div><div class="fold"><i>向</i><i>後</i><i>折</i></div>
     <div class="r">${st.heads.map(h => `<span>${h}</span>`).join('')}</div></div>`;
   if (!words.length) {
-    $('pages').innerHTML = `<article class="sheet" style="--n:${per}">${head}<div class="empty"><strong>這一課還沒有生字</strong>打開上方「編輯本課生字」，貼上生字表後按「套用並儲存」。</div></article>`;
+    $('pages').innerHTML = `<article class="sheet" style="--n:${per}">${sheetHead(title, tag, list[0])}<div class="empty"><strong>這一課還沒有生字</strong>打開上方「編輯本課生字」，貼上生字表後按「套用並儲存」。</div></article>`;
     return;
   }
   const pages = [];
   for (let s = 0; s < words.length; s += per) pages.push(words.slice(s, s + per).map((w, j) => rowHtml(w, s + j, st, lv)).join(''));
   const fix = PRINT ? `;--fixcell:${Math.floor(Math.min(660 * .15, (722 * 1.4142 - 100) / per - 28))}px` : '';
-  $('pages').innerHTML = pages.map((rows, p) => `<article class="sheet" style="--n:${per}${fix}">${head}${cols}${rows}
-    ${pages.length > 1 ? `<div class="pno">第 ${p + 1} / ${pages.length} 頁</div>` : ''}</article>`).join('');
+  $('pages').innerHTML = list.map(stu => {
+    const head = sheetHead(title, tag, stu);
+    return pages.map((rows, p) => `<article class="sheet" style="--n:${per}${fix}">${head}${cols}${rows}
+      ${pages.length > 1 ? `<div class="pno">第 ${p + 1} / ${pages.length} 頁</div>` : ''}</article>`).join('');
+  }).join('');
 }
 
 const syncHint = () => {
@@ -557,7 +575,7 @@ const syncHint = () => {
   $('lv').disabled = !st.lv;
   $('shint').textContent = st.hint;
 };
-const PREFS = ['mode','style','lv','per','r1','r2','per2'], CHKS = ['t1zy','t2zy','ghost','ans'];
+const PREFS = ['mode','style','lv','per','r1','r2','per2'], CHKS = ['t1zy','t2zy','ghost','ans','stu0','stu1','stu2'];
 
 // ---- 選單 ----
 const fillLessons = () => {
@@ -684,7 +702,8 @@ const fileBase = () => {
   const m2 = $('mode').value === '2', st = STYLES[$('style').value];
   const kind = m2 ? '生字記憶練習' + ($('ans').checked ? '_教師解答' : '') : '生字練習單_' + $('style').selectedOptions[0].text;
   const b = $('book').value === '示範' ? '示範' : `${$('book').value}${$('grade').value}${$('sem').value}`;
-  return `${kind}_${b}_第${$('les').value}課`;
+  const stus = pickedStudents();
+  return `${kind}_${b}_第${$('les').value}課${stus.length ? '_' + stus.join('_') : ''}`;
 };
 const say = (t, cls) => { $('dmsg').textContent = t; $('dmsg').className = 'msg' + (cls ? ' ' + cls : ''); };
 
