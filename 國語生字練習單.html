@@ -52,10 +52,10 @@ textarea{width:100%;min-height:170px;border:1px solid #b9b1a8;border-radius:6px;
 .shead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:10px 20px;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:6px}
 .shead h2{margin:0;font:700 28px/1.1 "LXGW WenKai TC",serif;text-wrap:balance}
 .shead h2 em{font-style:normal;color:var(--red);font-size:18px}
+.shead h2 .sname{display:inline-block;margin-left:.6em;font-size:1.5em;font-weight:400;line-height:1;color:var(--trace);letter-spacing:.15em;vertical-align:baseline}
 .fill{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:var(--soft)}
 .fill span{white-space:nowrap}
 .fill i{display:inline-block;width:5.5em;border-bottom:1px solid var(--soft);margin-left:4px;vertical-align:-2px}
-.fill i.name{font-style:normal;color:var(--ink);font-weight:700;text-align:center;font-family:"LXGW WenKai TC","Noto Sans TC",sans-serif;vertical-align:baseline;padding:0 4px}
 .cols,.row{--cell:var(--fixcell,min(calc((100cqw - 62px) * .15),calc((141.4cqw - 100px) / var(--n) - 28px)));display:grid;grid-template-columns:minmax(0,1fr) 18px auto;column-gap:10px}
 .cols{font:500 13px/1.3 "Noto Sans TC",sans-serif;color:var(--soft);padding:10px 0 6px}
 .cols .r,.boxes{display:grid;grid-template-columns:repeat(4,var(--cell));gap:8px}
@@ -506,8 +506,10 @@ const cueHtml = (w, i, zy) => {
 };
 const STU_IDS = ['stu0', 'stu1', 'stu2'];
 const pickedStudents = () => STU_IDS.map(id => $(id)).filter(el => el && el.checked).map(el => el.value);
-const sheetHead = (title, tag, stu) => `<div class="shead"><h2>${esc(title)}${tag}</h2>
-    <div class="fill"><span>姓名${stu ? `<i class="name">${esc(stu)}</i>` : '<i></i>'}</span><span>座號<i style="width:3em"></i></span><span>日期<i></i></span></div></div>`;
+const sheetHead = (title, tag, stu) => stu
+  ? `<div class="shead"><h2>${esc(title)}${tag}<span class="sname">${esc(stu)}</span></h2></div>`
+  : `<div class="shead"><h2>${esc(title)}${tag}</h2>
+    <div class="fill"><span>姓名<i></i></span><span>座號<i style="width:3em"></i></span><span>日期<i></i></span></div></div>`;
 
 function renderMem(c, title, tag, per, list) {
   const f1 = RF[$('r1').value], f2 = RF[$('r2').value], teach = $('ans').checked, ghost = $('ghost').checked;
