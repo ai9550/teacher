@@ -496,14 +496,16 @@ function updateHUD() {
   });
 
   const hint = document.getElementById('bottom-hint-bar');
-  if (game.phase === 'openingPeek') {
-    hint.textContent = `👀 開局記憶時間：請先在棋盤上任選 3 張國語語詞卡打開記住位置（已選 ${game.openingPeeked.length} / 3 張），選滿後倒數 10 秒蓋牌！`;
-  } else if (game.phase === 'openingCountdown') {
-    hint.textContent = '🧠 記憶倒數中！請大家一起記住這 3 張語詞卡的位置，10 秒後將自動蓋起來開始遊戲！';
-  } else if (game.phase === 'awaitDraw') {
-    hint.textContent = `🎲 輪到「${cur.name}」：請按右側「隨機抽 3 張語詞卡」，或點擊左下方「⭐ 機會卡疊」幫助隊友前進！`;
-  } else if (game.phase === 'guessing') {
-    hint.textContent = '🃏 請憑記憶點擊棋盤上蓋起來的語詞卡，找出右側這 3 張目標卡！';
+  if (hint) {
+    if (game.phase === 'openingPeek') {
+      hint.textContent = `👀 開局記憶時間：請先在棋盤上任選 3 張國語語詞卡打開記住位置（已選 ${game.openingPeeked.length} / 3 張），選滿後倒數 10 秒蓋牌！`;
+    } else if (game.phase === 'openingCountdown') {
+      hint.textContent = '🧠 記憶倒數中！請大家一起記住這 3 張語詞卡的位置，10 秒後將自動蓋起來開始遊戲！';
+    } else if (game.phase === 'awaitDraw') {
+      hint.textContent = `🎲 輪到「${cur.name}」：請按右側「隨機抽 3 張語詞卡」，或點擊左下方「⭐ 機會卡疊」幫助隊友前進！`;
+    } else if (game.phase === 'guessing') {
+      hint.textContent = '🃏 請憑記憶點擊棋盤上蓋起來的語詞卡，找出右側這 3 張目標卡！';
+    }
   }
 }
 
