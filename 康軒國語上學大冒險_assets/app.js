@@ -2,8 +2,8 @@ import { BoardGame3D, PAWN_STYLES, PATH_POINTS, renderPawnPreviews } from './gam
 import { KANGXUAN_GRADES } from './kangxuan_data.js';
 
 const DEFAULT_NAMES = ['小宇', '小涵', '阿傑', '琪琪', '小樂', '米米'];
-const GOAL_TILE = PATH_POINTS.length - 1; // 15
-const STUDENT_START_TILE = 3;
+const GOAL_TILE = PATH_POINTS.length - 1; // 18
+const STUDENT_START_TILE = 4;
 const CHANCE_TOTAL = 6;
 
 /** 簡易 Web Audio 音效合成器 */

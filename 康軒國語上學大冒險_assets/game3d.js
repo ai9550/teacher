@@ -10,24 +10,27 @@ export const PAWN_STYLES = [
   { id: 'star', name: '星星太空帽', color: '#0ea5e9', accent: '#facc15', hat: 'star' },
 ];
 
-// 16 格上學步道座標（逆時針：左下小狗起點 0 -> 前方 -> 右側 -> 後方學校大門 15）
+// 19 格上學步道座標（0 為小狗起點，4 為小朋友起點，18 為終點學校大門）
 export const PATH_POINTS = [
-  { x: -7.5, z: 4.9 },  // 0: 小狗起點
-  { x: -5.2, z: 5.2 },  // 1
-  { x: -2.8, z: 5.2 },  // 2
-  { x: -0.4, z: 5.2 },  // 3: 小朋友出發點
-  { x: 2.0, z: 5.2 },   // 4
-  { x: 4.4, z: 5.2 },   // 5
-  { x: 6.8, z: 4.7 },   // 6
-  { x: 7.9, z: 2.6 },   // 7
-  { x: 7.9, z: 0.4 },   // 8
-  { x: 7.9, z: -1.8 },  // 9
-  { x: 7.7, z: -4.0 },  // 10
-  { x: 6.0, z: -5.4 },  // 11
-  { x: 3.6, z: -5.4 },  // 12
-  { x: 1.2, z: -5.4 },  // 13
-  { x: -1.2, z: -5.4 }, // 14
-  { x: -4.0, z: -5.4 }, // 15: 終點學校大門
+  { x: -7.8, z: 5.0 },  // 0: 小狗起點
+  { x: -5.8, z: 5.2 },  // 1
+  { x: -3.8, z: 5.2 },  // 2
+  { x: -1.8, z: 5.2 },  // 3
+  { x: 0.2,  z: 5.2 },  // 4: 小朋友出發點
+  { x: 2.2,  z: 5.2 },  // 5
+  { x: 4.2,  z: 5.2 },  // 6
+  { x: 6.2,  z: 5.0 },  // 7
+  { x: 7.9,  z: 3.3 },  // 8
+  { x: 7.9,  z: 1.4 },  // 9
+  { x: 7.9,  z: -0.5 }, // 10
+  { x: 7.9,  z: -2.4 }, // 11
+  { x: 7.7,  z: -4.3 }, // 12
+  { x: 6.0,  z: -5.4 }, // 13
+  { x: 4.0,  z: -5.4 }, // 14
+  { x: 2.0,  z: -5.4 }, // 15
+  { x: 0.0,  z: -5.4 }, // 16
+  { x: -2.0, z: -5.4 }, // 17
+  { x: -4.2, z: -5.4 }, // 18: 終點學校大門
 ];
 
 function makeCanvasTexture(width, height, drawFn) {
@@ -1238,11 +1241,11 @@ export class BoardGame3D {
     schoolBus.rotation.y = 0.15;
     this.scene.add(schoolBus);
 
-    // 建立 16 格立體上學道路格
+    // 建立 19 格立體上學道路格（0~18）
     const tileColors = ['#fffbeb', '#f0f9ff', '#fef2f2', '#f0fdf4'];
     PATH_POINTS.forEach((pt, idx) => {
       const isDogStart = idx === 0;
-      const isStudentStart = idx === 3;
+      const isStudentStart = idx === 4;
       const isGoal = idx === PATH_POINTS.length - 1;
 
       const labelTex = makeCanvasTexture(128, 128, (ctx, w, h) => {
@@ -1260,7 +1263,7 @@ export class BoardGame3D {
 
       const sideMat = new THREE.MeshStandardMaterial({ color: '#cbd5e1', roughness: 0.65 });
       const topMat = new THREE.MeshStandardMaterial({ map: labelTex, roughness: 0.55 });
-      const tileSize = isGoal ? 1.72 : 1.38;
+      const tileSize = isGoal ? 1.68 : 1.28;
       const tile = new THREE.Mesh(
         new THREE.BoxGeometry(tileSize, 0.16, tileSize),
         [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]
@@ -1653,16 +1656,24 @@ export class BoardGame3D {
     }
   }
 
-  /** 翻開或蓋回指定的 3D 語詞卡 */
+  /** 翻開或蓋回指定的 3D 語詞卡（翻開時顯示於最上層，不被任何 3D 裝飾物件遮擋） */
   setCardFlipped(index, flipped, status = 'neutral') {
     const card = this.vocabCards[index];
     if (!card) return;
     card.userData.isFlipped = flipped;
-    // 翻開時旋轉 180 度並抬高、擺正角度朝向鏡頭傾斜方便閱讀大字體
+    // 翻開時大幅抬高、擺正角度並設為最上層渲染（depthTest: false），確保不被噴水池／溜滑梯等 3D 物件遮擋
     card.userData.targetRotZ = flipped ? Math.PI : 0;
     card.userData.targetRotX = flipped ? 0.35 : 0;
     card.userData.targetRotY = flipped ? 0 : card.userData.baseRotY;
-    card.userData.targetY = flipped ? 0.82 : 0.14;
+    card.userData.targetY = flipped ? 1.65 : 0.15;
+
+    card.renderOrder = flipped ? 999 : 0;
+    const mats = Array.isArray(card.material) ? card.material : [card.material];
+    mats.forEach((m) => {
+      m.depthTest = !flipped;
+      m.depthWrite = !flipped;
+      m.needsUpdate = true;
+    });
 
     const ringMat = card.userData.glowRing.material;
     if (!flipped) {
