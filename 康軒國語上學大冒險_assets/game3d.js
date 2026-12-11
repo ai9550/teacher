@@ -1452,28 +1452,17 @@ export class BoardGame3D {
       cardMesh.castShadow = true;
       cardMesh.receiveShadow = true;
 
-      // 底部發光指示框（答對綠光 / 答錯紅光 / 懸停金光）
-      const glowRing = new THREE.Mesh(
-        new THREE.PlaneGeometry(1.84, 2.38),
-        new THREE.MeshBasicMaterial({ color: '#facc15', transparent: true, opacity: 0 })
-      );
-      glowRing.rotation.x = -Math.PI / 2;
-      glowRing.rotation.z = -baseRotY;
-      glowRing.position.set(x, 0.09, z);
-      this.scene.add(glowRing);
-
       cardMesh.userData = {
         type: 'vocabCard',
         index: i,
         word,
-        basePos: new THREE.Vector3(x, 0.14, z),
+        basePos: new THREE.Vector3(x, 0.15, z),
         baseRotY,
         isFlipped: false,
-        glowRing,
         targetRotZ: 0,
         targetRotX: 0,
         targetRotY: baseRotY,
-        targetY: 0.14,
+        targetY: 0.15,
       };
       this.scene.add(cardMesh);
       this.vocabCards.push(cardMesh);
@@ -1536,10 +1525,7 @@ export class BoardGame3D {
   }
 
   _clearDynamicObjects() {
-    this.vocabCards.forEach((c) => {
-      this.scene.remove(c.userData.glowRing);
-      this.scene.remove(c);
-    });
+    this.vocabCards.forEach((c) => this.scene.remove(c));
     this.chanceCards.forEach((c) => this.scene.remove(c));
     if (this.chanceDeckBadge) {
       this.scene.remove(this.chanceDeckBadge);
@@ -1674,20 +1660,6 @@ export class BoardGame3D {
       m.depthWrite = !flipped;
       m.needsUpdate = true;
     });
-
-    const ringMat = card.userData.glowRing.material;
-    if (!flipped) {
-      ringMat.opacity = 0;
-    } else if (status === 'correct') {
-      ringMat.color.set('#22c55e');
-      ringMat.opacity = 0.85;
-    } else if (status === 'wrong') {
-      ringMat.color.set('#ef4444');
-      ringMat.opacity = 0.9;
-    } else {
-      ringMat.color.set('#facc15');
-      ringMat.opacity = 0.6;
-    }
   }
 
   /** 更新左下角機會卡疊的浮空剩餘張數標籤 */
@@ -1756,17 +1728,9 @@ export class BoardGame3D {
       const hits = this.raycaster.intersectObjects(interactables, false);
       const hit = hits.length > 0 ? hits[0].object : null;
 
-      if (this.hoveredObj && this.hoveredObj !== hit) {
-        if (this.hoveredObj.userData.type === 'vocabCard' && !this.hoveredObj.userData.isFlipped) {
-          this.hoveredObj.userData.glowRing.material.opacity = 0;
-        }
-      }
-
       this.hoveredObj = hit;
       if (hit) {
         if (hit.userData.type === 'vocabCard' && !hit.userData.isFlipped) {
-          hit.userData.glowRing.material.color.set('#facc15');
-          hit.userData.glowRing.material.opacity = 0.65;
           dom.style.cursor = 'pointer';
         } else if (hit.userData.type === 'chanceCard' && !hit.userData.used) {
           dom.style.cursor = 'pointer';
