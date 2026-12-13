@@ -1,0 +1,2396 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>趣味學習迷宮｜繪本冒險版</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+    <style>
+        :root {
+            --ink: #5b3e31;
+            --ink-soft: #856454;
+            --cream: #fffaf0;
+            --paper: #fffdf8;
+            --sand: #f4e4c8;
+            --sand-dark: #e2c79e;
+            --leaf: #5bb365;
+            --leaf-dark: #3f8f49;
+            --leaf-light: #e5f7e6;
+            --honey: #ffcb57;
+            --honey-dark: #d99b1e;
+            --honey-light: #fff6dc;
+            --coral: #f27c7c;
+            --coral-dark: #d45555;
+            --coral-light: #ffecec;
+            --sky: #5ea8e5;
+            --sky-dark: #3b82c4;
+            --sky-light: #e9f5ff;
+            --berry: #e0667b;
+            --berry-dark: #bc455b;
+            --lavender: #8f7bd8;
+            --lavender-dark: #6d58b8;
+            --lavender-light: #f2efff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Zen Maru Gothic', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+            color: var(--ink);
+            min-height: 100vh;
+            background:
+                radial-gradient(circle at 12% 14%, rgba(255, 224, 150, 0.45) 0, transparent 32%),
+                radial-gradient(circle at 88% 12%, rgba(168, 222, 255, 0.38) 0, transparent 30%),
+                radial-gradient(circle at 50% 100%, rgba(183, 228, 199, 0.48) 0, transparent 48%),
+                repeating-radial-gradient(circle at 0 0, rgba(91, 62, 49, 0.025) 0, rgba(91, 62, 49, 0.025) 1px, transparent 1px, transparent 18px),
+                var(--cream);
+            overflow-x: hidden;
+            touch-action: manipulation;
+            position: relative;
+        }
+
+        /* 繪本背景雲朵與山丘裝飾 */
+        .bg-scene {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .cloud {
+            position: absolute;
+            opacity: 0.85;
+            animation: floatCloud 18s ease-in-out infinite;
+        }
+
+        .cloud-1 { top: 24px; left: 4%; width: 130px; animation-delay: 0s; }
+        .cloud-2 { top: 64px; right: 6%; width: 150px; animation-delay: -6s; }
+        .cloud-3 { top: 210px; left: 82%; width: 95px; opacity: 0.6; animation-delay: -11s; }
+
+        @keyframes floatCloud {
+            0%, 100% { transform: translateY(0px) translateX(0px); }
+            50% { transform: translateY(-8px) translateX(10px); }
+        }
+
+        .bottom-hills {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 120px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* 主容器 */
+        .app-shell {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 920px;
+            margin: 0 auto;
+            padding: 20px 16px 64px;
+        }
+
+        .page {
+            display: none;
+            animation: pageFade 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes pageFade {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 繪本卡片 */
+        .story-card {
+            background: var(--paper);
+            border: 3.5px solid var(--ink);
+            border-radius: 28px;
+            box-shadow: 0 8px 0 var(--sand-dark), 0 14px 28px rgba(91, 62, 49, 0.12);
+            position: relative;
+        }
+
+        .story-card-inner {
+            border: 2px dashed rgba(217, 178, 128, 0.65);
+            border-radius: 21px;
+            padding: 24px 22px;
+            margin: 6px;
+        }
+
+        /* 標題區 */
+        .hero-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .hero-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--honey-light);
+            border: 2.5px solid var(--ink);
+            color: var(--ink);
+            font-weight: 900;
+            font-size: 0.9rem;
+            padding: 5px 16px;
+            border-radius: 999px;
+            box-shadow: 0 3px 0 var(--honey-dark);
+            margin-bottom: 10px;
+        }
+
+        .hero-title {
+            font-size: clamp(2rem, 5vw, 2.75rem);
+            font-weight: 900;
+            color: var(--ink);
+            letter-spacing: 2px;
+            text-shadow: 0 3px 0 #ffffff, 0 5px 0 rgba(226, 199, 158, 0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .hero-sub {
+            margin-top: 6px;
+            color: var(--ink-soft);
+            font-size: 1rem;
+            font-weight: 700;
+        }
+
+        /* 設定區塊標題 */
+        .section-block {
+            margin-bottom: 22px;
+        }
+
+        .section-block:last-child {
+            margin-bottom: 0;
+        }
+
+        .section-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.08rem;
+            font-weight: 900;
+            color: var(--ink);
+            margin-bottom: 12px;
+        }
+
+        .step-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--honey);
+            border: 2.5px solid var(--ink);
+            font-size: 0.9rem;
+            font-weight: 900;
+            color: var(--ink);
+        }
+
+        /* 角色選擇卡片 */
+        .avatar-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+            gap: 10px;
+        }
+
+        .avatar-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 12px 6px;
+            border-radius: 20px;
+            border: 3px solid var(--sand-dark);
+            background: #fffcf5;
+            cursor: pointer;
+            transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+            box-shadow: 0 4px 0 var(--sand-dark);
+            position: relative;
+            font-family: inherit;
+        }
+
+        .avatar-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--ink);
+        }
+
+        .avatar-card.selected {
+            background: var(--honey-light);
+            border-color: var(--ink);
+            box-shadow: 0 5px 0 var(--honey-dark);
+            transform: translateY(-3px);
+        }
+
+        .avatar-card.selected::after {
+            content: '★';
+            position: absolute;
+            top: -8px;
+            right: -6px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--coral);
+            color: white;
+            border: 2px solid var(--ink);
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .avatar-emoji {
+            font-size: 2.1rem;
+            line-height: 1.1;
+            transition: transform 0.2s ease;
+        }
+
+        .avatar-card.selected .avatar-emoji {
+            transform: scale(1.12);
+        }
+
+        .avatar-name {
+            font-size: 0.88rem;
+            font-weight: 900;
+            color: var(--ink);
+        }
+
+        /* 難易度卡片 */
+        .diff-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+
+        @media (max-width: 640px) {
+            .diff-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .diff-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            padding: 12px 8px;
+            border-radius: 18px;
+            border: 3px solid var(--sand-dark);
+            background: #fffcf5;
+            cursor: pointer;
+            font-family: inherit;
+            box-shadow: 0 4px 0 var(--sand-dark);
+            transition: all 0.16s ease;
+        }
+
+        .diff-card:hover {
+            transform: translateY(-2px);
+            border-color: var(--ink);
+        }
+
+        .diff-card.selected {
+            background: var(--leaf-light);
+            border-color: var(--ink);
+            box-shadow: 0 5px 0 var(--leaf-dark);
+            transform: translateY(-3px);
+        }
+
+        .diff-title {
+            font-size: 1rem;
+            font-weight: 900;
+            color: var(--ink);
+        }
+
+        .diff-size {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--ink-soft);
+        }
+
+        .diff-stars {
+            font-size: 0.78rem;
+            letter-spacing: 1px;
+        }
+
+        /* 下拉選單與輸入框 */
+        .story-select,
+        .story-input,
+        .story-textarea {
+            width: 100%;
+            font-family: inherit;
+            font-weight: 700;
+            color: var(--ink);
+            background: #fffcf6;
+            border: 3px solid var(--ink);
+            border-radius: 16px;
+            padding: 12px 16px;
+            font-size: 1rem;
+            outline: none;
+            box-shadow: 0 4px 0 var(--sand-dark);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .story-select:focus,
+        .story-input:focus,
+        .story-textarea:focus {
+            background: #ffffff;
+            box-shadow: 0 4px 0 var(--leaf);
+        }
+
+        .story-textarea {
+            resize: vertical;
+            min-height: 70px;
+            font-size: 0.94rem;
+        }
+
+        /* 自訂題庫展開面板 */
+        .custom-panel {
+            margin-top: 14px;
+            background: var(--lavender-light);
+            border: 3px dashed var(--lavender);
+            border-radius: 20px;
+            padding: 18px;
+        }
+
+        .custom-panel.hidden {
+            display: none;
+        }
+
+        .custom-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        @media (max-width: 640px) {
+            .custom-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .field-label {
+            display: block;
+            font-size: 0.86rem;
+            font-weight: 900;
+            color: var(--ink);
+            margin-bottom: 6px;
+        }
+
+        .quick-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 10px;
+        }
+
+        .chip-btn {
+            border: 2px solid var(--ink);
+            background: #ffffff;
+            color: var(--ink);
+            border-radius: 999px;
+            padding: 4px 11px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.14s ease;
+        }
+
+        .chip-btn:hover {
+            background: var(--honey-light);
+            transform: translateY(-1px);
+        }
+
+        /* 計時開關 */
+        .timer-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: var(--sky-light);
+            border: 2.5px solid var(--ink);
+            border-radius: 18px;
+            padding: 12px 16px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .timer-row-text {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 900;
+            font-size: 0.98rem;
+        }
+
+        .toggle-switch {
+            position: relative;
+            width: 56px;
+            height: 30px;
+            flex-shrink: 0;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-track {
+            position: absolute;
+            inset: 0;
+            background: #d8d0c5;
+            border: 2.5px solid var(--ink);
+            border-radius: 999px;
+            transition: background 0.2s ease;
+        }
+
+        .toggle-track::after {
+            content: '';
+            position: absolute;
+            top: 2px;
+            left: 3px;
+            width: 21px;
+            height: 21px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 2px solid var(--ink);
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .toggle-switch input:checked + .toggle-track {
+            background: var(--leaf);
+        }
+
+        .toggle-switch input:checked + .toggle-track::after {
+            transform: translateX(25px);
+        }
+
+        /* 繪本立體按鈕 */
+        .btn-story {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-family: inherit;
+            font-weight: 900;
+            border: 3px solid var(--ink);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .btn-story:hover {
+            transform: translateY(-2px);
+            filter: brightness(1.03);
+        }
+
+        .btn-story:active {
+            transform: translateY(3px);
+        }
+
+        .btn-primary {
+            background: linear-gradient(180deg, #74cc7e 0%, var(--leaf) 100%);
+            color: #ffffff;
+            box-shadow: 0 6px 0 var(--leaf-dark);
+            text-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+        }
+
+        .btn-primary:active {
+            box-shadow: 0 2px 0 var(--leaf-dark);
+        }
+
+        .btn-honey {
+            background: linear-gradient(180deg, #ffe08a 0%, var(--honey) 100%);
+            color: var(--ink);
+            box-shadow: 0 5px 0 var(--honey-dark);
+        }
+
+        .btn-honey:active {
+            box-shadow: 0 2px 0 var(--honey-dark);
+        }
+
+        .btn-cream {
+            background: #fffdf8;
+            color: var(--ink);
+            box-shadow: 0 5px 0 var(--sand-dark);
+        }
+
+        .btn-cream:active {
+            box-shadow: 0 2px 0 var(--sand-dark);
+        }
+
+        .btn-lavender {
+            background: linear-gradient(180deg, #a794ea 0%, var(--lavender) 100%);
+            color: #ffffff;
+            box-shadow: 0 6px 0 var(--lavender-dark);
+            text-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+        }
+
+        .btn-lavender:active {
+            box-shadow: 0 2px 0 var(--lavender-dark);
+        }
+
+        .btn-word {
+            background: linear-gradient(180deg, #75b9f0 0%, var(--sky) 100%);
+            color: #ffffff;
+            box-shadow: 0 6px 0 var(--sky-dark);
+            text-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+        }
+
+        .btn-word:active {
+            box-shadow: 0 2px 0 var(--sky-dark);
+        }
+
+        .btn-pdf {
+            background: linear-gradient(180deg, #f38296 0%, var(--berry) 100%);
+            color: #ffffff;
+            box-shadow: 0 6px 0 var(--berry-dark);
+            text-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+        }
+
+        .btn-pdf:active {
+            box-shadow: 0 2px 0 var(--berry-dark);
+        }
+
+        .btn-start-big {
+            width: 100%;
+            padding: 16px 24px;
+            font-size: 1.32rem;
+            letter-spacing: 2px;
+            margin-top: 8px;
+        }
+
+        /* 第二頁：頂部工具列 */
+        .game-topbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .topbar-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .btn-sm {
+            padding: 9px 15px;
+            font-size: 0.92rem;
+            border-radius: 15px;
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            background: var(--paper);
+            border: 2.5px solid var(--ink);
+            font-weight: 900;
+            font-size: 0.9rem;
+            box-shadow: 0 3px 0 var(--sand-dark);
+        }
+
+        .status-pill.timer-pill {
+            background: var(--coral-light);
+            color: var(--coral-dark);
+            border-color: var(--coral-dark);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .status-pill.hidden {
+            display: none;
+        }
+
+        /* 任務橫幅 */
+        .mission-ribbon {
+            background: linear-gradient(180deg, #fff8de 0%, #ffefc0 100%);
+            border: 3px solid var(--ink);
+            border-radius: 22px;
+            padding: 14px 20px;
+            margin-bottom: 14px;
+            text-align: center;
+            box-shadow: 0 5px 0 var(--honey-dark);
+            position: relative;
+        }
+
+        .mission-text {
+            font-size: clamp(1.05rem, 2.8vw, 1.3rem);
+            font-weight: 900;
+            color: var(--ink);
+            line-height: 1.4;
+        }
+
+        .control-hint {
+            text-align: center;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--ink-soft);
+            margin-bottom: 12px;
+        }
+
+        /* 繪本迷宮外框與棋盤 */
+        .maze-stage {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .maze-frame {
+            background: linear-gradient(180deg, #a7dca0 0%, #86c97e 100%);
+            border: 4px solid var(--ink);
+            border-radius: 28px;
+            padding: 14px;
+            box-shadow: 0 9px 0 #5b9954, 0 16px 32px rgba(91, 62, 49, 0.18);
+            position: relative;
+            max-width: 100%;
+        }
+
+        .maze-container {
+            display: grid;
+            gap: 0;
+            background-color: #fffdf7;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 4px solid var(--ink);
+            position: relative;
+            margin: 0 auto;
+            box-shadow: inset 0 0 0 1px rgba(91, 62, 49, 0.08);
+        }
+
+        .maze-cell {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 900;
+            color: var(--ink);
+            background-color: #fffdf7;
+            transition: background-color 0.2s ease, transform 0.12s ease;
+            text-align: center;
+            line-height: 1.12;
+            padding: 2px;
+            overflow: hidden;
+            cursor: pointer;
+            user-select: none;
+            word-break: break-all;
+        }
+
+        .maze-cell:hover {
+            background-color: #fff4d6;
+        }
+
+        .maze-cell.visited-trail {
+            background-color: #fef3c7;
+        }
+
+        .maze-cell.start-cell {
+            background-color: #e6f9e8;
+        }
+
+        .maze-cell.end-cell {
+            background-color: #ffe8ec;
+        }
+
+        .maze-cell.bump-shake {
+            animation: bumpShake 0.28s ease;
+            background-color: #ffd9d9;
+        }
+
+        @keyframes bumpShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+
+        .player-emoji {
+            position: absolute;
+            z-index: 10;
+            pointer-events: none;
+            filter: drop-shadow(0 4px 3px rgba(91, 62, 49, 0.35));
+            transition: left 0.15s ease-out, top 0.15s ease-out;
+            animation: gentleBob 1.8s ease-in-out infinite;
+        }
+
+        @keyframes gentleBob {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-3px); }
+        }
+
+        @keyframes mazePop {
+            from { opacity: 0; transform: scale(0.97); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .maze-refreshing {
+            animation: mazePop 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        /* 第二頁遊戲下方：產生學習單區塊 */
+        .worksheet-bar {
+            background: var(--paper);
+            border: 3.5px solid var(--ink);
+            border-radius: 24px;
+            padding: 18px 22px;
+            box-shadow: 0 7px 0 var(--sand-dark), 0 12px 24px rgba(91, 62, 49, 0.1);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+
+        .worksheet-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .worksheet-icon-box {
+            width: 52px;
+            height: 52px;
+            border-radius: 18px;
+            background: var(--lavender-light);
+            border: 2.5px solid var(--ink);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.7rem;
+            flex-shrink: 0;
+        }
+
+        .worksheet-title {
+            font-size: 1.12rem;
+            font-weight: 900;
+            color: var(--ink);
+        }
+
+        .worksheet-desc {
+            font-size: 0.88rem;
+            font-weight: 700;
+            color: var(--ink-soft);
+            margin-top: 2px;
+        }
+
+        .worksheet-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-worksheet-main {
+            padding: 13px 24px;
+            font-size: 1.08rem;
+        }
+
+        /* 彈窗 Modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(58, 39, 28, 0.55);
+            backdrop-filter: blur(4px);
+            z-index: 60;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+
+        .modal-backdrop.hidden {
+            display: none;
+        }
+
+        .modal-card {
+            background: var(--paper);
+            border: 4px solid var(--ink);
+            border-radius: 30px;
+            box-shadow: 0 10px 0 var(--sand-dark), 0 24px 48px rgba(0, 0, 0, 0.28);
+            width: 100%;
+            max-width: 480px;
+            max-height: calc(100vh - 32px);
+            overflow-y: auto;
+            padding: 22px 22px;
+            text-align: center;
+            position: relative;
+            animation: modalPop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        @keyframes modalPop {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 14px;
+            right: 14px;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            border: 2.5px solid var(--ink);
+            background: var(--cream);
+            color: var(--ink);
+            font-size: 1.1rem;
+            font-weight: 900;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-close:hover {
+            background: var(--coral-light);
+        }
+
+        .format-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin: 18px 0 14px;
+        }
+
+        @media (max-width: 460px) {
+            .format-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .format-card-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            padding: 18px 14px;
+            border-radius: 22px;
+            font-size: 1.05rem;
+        }
+
+        .format-emoji {
+            font-size: 2.2rem;
+            line-height: 1;
+        }
+
+        .format-sub {
+            font-size: 0.78rem;
+            opacity: 0.92;
+            font-weight: 700;
+        }
+
+        .ws-option-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 18px;
+            flex-wrap: wrap;
+            background: var(--cream);
+            border: 2px dashed var(--sand-dark);
+            border-radius: 16px;
+            padding: 10px 14px;
+            margin-top: 12px;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .ws-option-row label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+        }
+
+        .ws-option-row input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--leaf);
+            cursor: pointer;
+        }
+
+        .ws-preview-wrap {
+            margin: 10px auto 0;
+            width: 120px;
+            border: 2.5px solid var(--ink);
+            border-radius: 12px;
+            overflow: hidden;
+            background: white;
+            box-shadow: 0 4px 10px rgba(91, 62, 49, 0.14);
+        }
+
+        .ws-preview-wrap img {
+            width: 100%;
+            display: block;
+        }
+
+        /* Toast 提示 */
+        #toast-container {
+            position: fixed;
+            top: 18px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 90;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toast-item {
+            padding: 10px 20px;
+            border-radius: 999px;
+            border: 2.5px solid var(--ink);
+            font-weight: 900;
+            font-size: 0.94rem;
+            color: #ffffff;
+            box-shadow: 0 4px 0 rgba(91, 62, 49, 0.35);
+            transition: all 0.25s ease;
+            opacity: 0;
+            transform: translateY(-14px);
+            white-space: pre-line;
+            text-align: center;
+        }
+
+        .toast-item.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .toast-success { background: var(--leaf); }
+        .toast-error { background: var(--coral); }
+        .toast-info { background: var(--sky); }
+
+        @media (max-width: 600px) {
+            .story-card-inner { padding: 18px 14px; }
+            .maze-frame { padding: 8px; border-radius: 22px; }
+            .worksheet-bar { justify-content: center; text-align: center; }
+            .worksheet-info { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 繪本背景裝飾 -->
+    <div class="bg-scene" aria-hidden="true">
+        <svg class="cloud cloud-1" viewBox="0 0 180 90" fill="none">
+            <path d="M35 72H145C161 72 172 61 172 47C172 34 162 24 149 23C144 10 131 2 115 2C98 2 84 12 79 26C75 24 70 23 65 23C49 23 36 35 35 50C24 51 16 59 16 68C16 70 25 72 35 72Z" fill="#FFFFFF" stroke="#E5D3B3" stroke-width="3"/>
+        </svg>
+        <svg class="cloud cloud-2" viewBox="0 0 180 90" fill="none">
+            <path d="M35 72H145C161 72 172 61 172 47C172 34 162 24 149 23C144 10 131 2 115 2C98 2 84 12 79 26C75 24 70 23 65 23C49 23 36 35 35 50C24 51 16 59 16 68C16 70 25 72 35 72Z" fill="#FFFFFF" stroke="#E5D3B3" stroke-width="3"/>
+        </svg>
+        <svg class="cloud cloud-3" viewBox="0 0 180 90" fill="none">
+            <path d="M35 72H145C161 72 172 61 172 47C172 34 162 24 149 23C144 10 131 2 115 2C98 2 84 12 79 26C75 24 70 23 65 23C49 23 36 35 35 50C24 51 16 59 16 68C16 70 25 72 35 72Z" fill="#FFFFFF" stroke="#E5D3B3" stroke-width="3"/>
+        </svg>
+        <svg class="bottom-hills" viewBox="0 0 1440 160" preserveAspectRatio="none">
+            <path d="M0 110 C 260 30, 520 40, 760 100 C 1020 155, 1240 45, 1440 85 L 1440 160 L 0 160 Z" fill="#D4F0C8" opacity="0.85"/>
+            <path d="M0 135 C 320 75, 640 145, 980 95 C 1180 65, 1340 115, 1440 120 L 1440 160 L 0 160 Z" fill="#B8E4A8" opacity="0.85"/>
+        </svg>
+    </div>
+
+    <div class="app-shell">
+        <!-- ==================== 第一頁：遊戲設定畫面 ==================== -->
+        <section id="page-setup" class="page active">
+            <header class="hero-header">
+                <div class="hero-pill">📖 繪本童話教室 ・ 互動迷宮學習單</div>
+                <h1 class="hero-title">
+                    <span>🧩</span>
+                    <span>趣味學習迷宮</span>
+                    <span>🌿</span>
+                </h1>
+                <p class="hero-sub">先選好可愛的小冒險家與題目主題，再一起出發闖關吧！</p>
+            </header>
+
+            <div class="story-card">
+                <div class="story-card-inner">
+                    <!-- 1. 選擇角色 -->
+                    <div class="section-block">
+                        <div class="section-label">
+                            <span class="step-badge">1</span>
+                            <span>選擇小冒險家角色</span>
+                        </div>
+                        <div id="avatarGrid" class="avatar-grid"></div>
+                    </div>
+
+                    <!-- 2. 難易度 -->
+                    <div class="section-block">
+                        <div class="section-label">
+                            <span class="step-badge">2</span>
+                            <span>選擇迷宮難易度</span>
+                        </div>
+                        <div id="diffGrid" class="diff-grid"></div>
+                    </div>
+
+                    <!-- 3. 選擇題型 / 主題 -->
+                    <div class="section-block">
+                        <div class="section-label">
+                            <span class="step-badge">3</span>
+                            <span>選擇題型 / 學習主題</span>
+                        </div>
+                        <select id="quizType" class="story-select" onchange="toggleCustomPanel()"></select>
+
+                        <!-- 自訂題庫展開區 -->
+                        <div id="customPanel" class="custom-panel hidden">
+                            <div style="font-weight:900; color:var(--lavender-dark); margin-bottom:10px; font-size:1rem;">
+                                🛠️ 自訂題庫魔法箱
+                            </div>
+                            <div class="custom-grid" style="margin-bottom:12px;">
+                                <div>
+                                    <label class="field-label" for="customThemeName">主題名稱（輸入後可點輔助產生）</label>
+                                    <div style="display:flex; gap:8px;">
+                                        <input type="text" id="customThemeName" class="story-input" placeholder="例如：昆蟲、恐龍、台灣小吃...">
+                                        <button type="button" onclick="autoFillCustomQuiz()" class="btn-story btn-lavender btn-sm">
+                                            🪄 輔助產生
+                                        </button>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="field-label" for="customInstruction">過關任務提示語</label>
+                                    <input type="text" id="customInstruction" class="story-input" placeholder="請找出所有的...">
+                                </div>
+                            </div>
+                            <div class="custom-grid">
+                                <div>
+                                    <label class="field-label" for="customCorrect">正確答案（用逗號 , 或 、 分隔）</label>
+                                    <textarea id="customCorrect" class="story-textarea" placeholder="蘋果, 香蕉, 橘子, 西瓜"></textarea>
+                                </div>
+                                <div>
+                                    <label class="field-label" for="customWrong">干擾選項（錯誤答案，用逗號分隔）</label>
+                                    <textarea id="customWrong" class="story-textarea" placeholder="汽車, 飛機, 船, 鉛筆"></textarea>
+                                </div>
+                            </div>
+                            <div style="margin-top:10px; font-size:0.82rem; font-weight:700; color:var(--ink-soft);">
+                                💡 快速點選內建主題填入：
+                                <div id="quickTopicChips" class="quick-chips"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4. 計時挑戰開關 -->
+                    <div class="section-block">
+                        <div class="section-label">
+                            <span class="step-badge">4</span>
+                            <span>挑戰模式設定</span>
+                        </div>
+                        <label class="timer-row" for="useTimer">
+                            <span class="timer-row-text">
+                                <span style="font-size:1.35rem;">⏱️</span>
+                                <span>開啟計時挑戰（走第一步自動開始計時）</span>
+                            </span>
+                            <span class="toggle-switch">
+                                <input type="checkbox" id="useTimer">
+                                <span class="toggle-track"></span>
+                            </span>
+                        </label>
+                    </div>
+
+                    <!-- 進入第二頁：開始遊戲 -->
+                    <button type="button" id="startGameBtn" onclick="startAdventure()" class="btn-story btn-primary btn-start-big">
+                        🚀 開始迷宮冒險！
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================== 第二頁：遊戲畫面 ==================== -->
+        <section id="page-game" class="page">
+            <!-- 頂部控制列 -->
+            <div class="game-topbar">
+                <div class="topbar-group">
+                    <button type="button" id="backToSetupBtn" onclick="goToSetupPage()" class="btn-story btn-cream btn-sm">
+                        ⬅️ 回設定畫面
+                    </button>
+                    <span id="gameMetaPill" class="status-pill">🦊 簡單 10×10</span>
+                </div>
+                <div class="topbar-group">
+                    <span id="stepDisplay" class="status-pill">🐾 0 步</span>
+                    <span id="timerDisplay" class="status-pill timer-pill hidden">⏱️ 00:00</span>
+                    <button type="button" id="soundToggleBtn" onclick="toggleSound()" class="btn-story btn-cream btn-sm" title="切換音效">
+                        🔊 音效
+                    </button>
+                    <button type="button" id="regenMazeBtn" onclick="initGame()" class="btn-story btn-honey btn-sm">
+                        🎲 換新迷宮
+                    </button>
+                </div>
+            </div>
+
+            <!-- 任務提示橫幅 -->
+            <div class="mission-ribbon">
+                <div id="instructionBanner" class="mission-text">🎯 任務準備中...</div>
+            </div>
+
+            <p class="control-hint">👆 直接點擊或觸控相鄰的格子，或使用鍵盤方向鍵 / WASD 移動！</p>
+
+            <!-- 繪本迷宮棋盤 -->
+            <div class="maze-stage">
+                <div class="maze-frame">
+                    <div id="maze-container" class="maze-container"></div>
+                </div>
+            </div>
+
+            <!-- 第二頁遊戲下方：產生學習單按鈕區 -->
+            <div class="worksheet-bar">
+                <div class="worksheet-info">
+                    <div class="worksheet-icon-box">📝</div>
+                    <div>
+                        <div class="worksheet-title">紙本學習單產生器</div>
+                        <div class="worksheet-desc">將目前這張迷宮匯出成 A4 學習單（含學生題目頁與教師解答頁），提供 Word 與 PDF 兩種格式！</div>
+                    </div>
+                </div>
+                <div class="worksheet-actions">
+                    <button type="button" id="openWorksheetBtn" onclick="openWorksheetModal()" class="btn-story btn-lavender btn-worksheet-main">
+                        📝 產生學習單（Word / PDF）
+                    </button>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Toast 提示區 -->
+    <div id="toast-container"></div>
+
+    <!-- ==================== 過關慶祝彈窗 ==================== -->
+    <div id="winModal" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <div style="font-size:4rem; line-height:1; margin-bottom:10px;">🏆</div>
+            <h2 style="font-size:1.8rem; font-weight:900; color:var(--ink); margin-bottom:8px;">太棒了！過關成功！</h2>
+            <p id="winSummaryText" style="font-size:1rem; font-weight:700; color:var(--ink-soft); margin-bottom:6px;">
+                你順利帶領小冒險家抵達溫暖小屋囉！
+            </p>
+            <p id="winTimeDisplay" style="font-size:1.15rem; font-weight:900; color:var(--coral-dark); margin-bottom:16px;" class="hidden"></p>
+            <div style="display:flex; flex-direction:column; gap:10px; margin-top:16px;">
+                <button type="button" onclick="closeWinModal(); initGame();" class="btn-story btn-primary" style="padding:13px 20px; font-size:1.05rem;">
+                    🎲 再挑戰一張新迷宮
+                </button>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    <button type="button" onclick="closeWinModal(); openWorksheetModal();" class="btn-story btn-lavender btn-sm">
+                        📝 產生學習單
+                    </button>
+                    <button type="button" onclick="closeWinModal(); goToSetupPage();" class="btn-story btn-cream btn-sm">
+                        ⚙️ 回設定畫面
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 產生學習單格式選擇彈窗 ==================== -->
+    <div id="worksheetModal" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <button type="button" class="modal-close" onclick="closeWorksheetModal()" aria-label="關閉">✕</button>
+            <div style="font-size:2.4rem; line-height:1; margin-bottom:6px;">📝</div>
+            <h2 style="font-size:1.45rem; font-weight:900; color:var(--ink);">產生學習單・選擇輸出格式</h2>
+            <p style="font-size:0.9rem; font-weight:700; color:var(--ink-soft); margin-top:4px;">
+                目前主題：<span id="wsThemeLabel" style="color:var(--lavender-dark);"></span>
+            </p>
+
+            <div class="ws-preview-wrap">
+                <img id="wsPreviewImg" alt="學習單預覽">
+            </div>
+
+            <div class="ws-option-row">
+                <label>
+                    <input type="checkbox" id="wsIncludeAnswer" checked>
+                    <span>附上第 2 頁「教師解答頁」</span>
+                </label>
+            </div>
+
+            <div class="format-grid">
+                <button type="button" id="exportWordBtn" onclick="downloadWord()" class="btn-story btn-word format-card-btn">
+                    <span class="format-emoji">📘</span>
+                    <span>Word 格式</span>
+                    <span class="format-sub">下載 .doc 可編輯檔</span>
+                </button>
+                <button type="button" id="exportPdfBtn" onclick="downloadPDF()" class="btn-story btn-pdf format-card-btn">
+                    <span class="format-emoji">📕</span>
+                    <span>PDF 格式</span>
+                    <span class="format-sub">下載 A4 清晰列印檔</span>
+                </button>
+            </div>
+
+            <button type="button" onclick="closeWorksheetModal()" class="btn-story btn-cream btn-sm" style="width:100%;">
+                稍後再下載
+            </button>
+        </div>
+    </div>
+
+    <script>
+        /* ==================== 題庫與設定資料 ==================== */
+        const AVATARS = [
+            { emoji: '🦊', name: '小狐狸' },
+            { emoji: '🐶', name: '小狗' },
+            { emoji: '🐱', name: '小貓' },
+            { emoji: '🐰', name: '小兔子' },
+            { emoji: '🦄', name: '獨角獸' },
+            { emoji: '🐼', name: '熊貓' },
+            { emoji: '🚗', name: '小汽車' },
+            { emoji: '✏️', name: '小鉛筆' },
+            { emoji: '🎒', name: '小書包' },
+            { emoji: '☂️', name: '小雨傘' },
+            { emoji: '⏰', name: '小鬧鐘' },
+            { emoji: '👟', name: '運動鞋' }
+        ];
+
+        const DIFFICULTIES = [
+            { size: 7,  label: '入門', icon: '🌱', stars: '⭐' },
+            { size: 10, label: '簡單', icon: '🌿', stars: '⭐⭐' },
+            { size: 14, label: '中等', icon: '🌳', stars: '⭐⭐⭐' },
+            { size: 18, label: '困難', icon: '🏔️', stars: '⭐⭐⭐⭐' }
+        ];
+
+        const KnowledgeDB = {
+            fruits: { name: "水果", items: ["蘋果", "香蕉", "橘子", "葡萄", "西瓜", "芒果", "草莓", "芭樂", "鳳梨", "水蜜桃"] },
+            animals: { name: "動物", items: ["狗", "貓", "獅子", "大象", "老虎", "長頸鹿", "猴子", "斑馬", "兔子", "熊貓"] },
+            vehicles: { name: "交通工具", items: ["汽車", "公車", "火車", "飛機", "船", "機車", "腳踏車", "高鐵", "計程車", "直升機"] },
+            stationery: { name: "文具", items: ["鉛筆", "橡皮擦", "尺", "剪刀", "膠水", "筆記本", "圓規", "螢光筆", "立可白", "釘書機"] },
+            colors: { name: "顏色", items: ["紅色", "藍色", "黃色", "綠色", "黑色", "白色", "紫色", "粉紅", "橘色", "棕色"] },
+            body_parts: { name: "身體部位", items: ["眼睛", "鼻子", "嘴巴", "耳朵", "手", "腳", "頭髮", "肩膀", "膝蓋", "脖子"] },
+            insects: { name: "昆蟲", items: ["蝴蝶", "蜜蜂", "螞蟻", "螳螂", "瓢蟲", "蜻蜓", "螢火蟲", "獨角仙", "蟬", "蚊子"] },
+            birds: { name: "鳥類", items: ["企鵝", "鴕鳥", "老鷹", "麻雀", "鴿子", "鸚鵡", "烏鴉", "天鵝", "啄木鳥", "燕子"] },
+            taiwan_cities: { name: "台灣縣市", items: ["台北", "新北", "桃園", "台中", "台南", "高雄", "基隆", "新竹", "嘉義", "屏東", "宜蘭", "花蓮", "台東"] },
+            countries: { name: "國家", items: ["日本", "韓國", "美國", "英國", "法國", "德國", "義大利", "澳洲", "加拿大", "泰國"] },
+            vegetables: { name: "蔬菜", items: ["高麗菜", "花椰菜", "紅蘿蔔", "白蘿蔔", "菠菜", "空心菜", "茄子", "青椒", "洋蔥", "番茄"] },
+            instruments: { name: "樂器", items: ["鋼琴", "小提琴", "吉他", "烏克麗麗", "爵士鼓", "直笛", "長笛", "薩克斯風", "木琴", "鈴鼓"] },
+            sports: { name: "運動", items: ["籃球", "棒球", "足球", "網球", "桌球", "羽球", "游泳", "跑步", "跳遠", "體操"] },
+            jobs: { name: "職業", items: ["警察", "消防員", "醫生", "護理師", "老師", "廚師", "工程師", "司機", "畫家", "歌手"] },
+            planets: { name: "星球", items: ["水星", "金星", "地球", "火星", "木星", "土星", "天王星", "海王星"] },
+            festivals: { name: "節慶", items: ["春節", "端午節", "中秋節", "清明節", "元宵節", "母親節", "父親節", "聖誕節", "萬聖節", "教師節"] },
+            dinosaurs: { name: "恐龍", items: ["暴龍", "三角龍", "劍龍", "翼龍", "雷龍", "迅猛龍", "腕龍", "甲龍", "副櫛龍", "偷蛋龍"] },
+            taiwan_snacks: { name: "台灣小吃", items: ["珍珠奶茶", "臭豆腐", "滷肉飯", "雞排", "蚵仔煎", "肉圓", "牛肉麵", "蔥油餅", "刈包", "豬血糕"] },
+            weather: { name: "天氣", items: ["晴天", "雨天", "陰天", "彩虹", "閃電", "打雷", "颱風", "下雪", "冰雹", "龍捲風"] }
+        };
+
+        const QuestionBank = {
+            pure_maze: {
+                name: "🟢 純迷宮 (無題目)",
+                shortName: "純迷宮",
+                instruction: "發揮方向感，請找出抵達溫暖小屋的路線！",
+                isSequential: false,
+                getCorrect: () => "",
+                getWrong: () => ""
+            },
+            ai_random_topic: {
+                name: "🤖 隨機主題挑戰 (每次不同)",
+                shortName: "隨機主題",
+                instruction: "準備中...",
+                isSequential: false,
+                currentCorrectKey: "",
+                currentWrongKeys: [],
+                init: function() {
+                    const keys = Object.keys(KnowledgeDB);
+                    this.currentCorrectKey = keys[Math.floor(Math.random() * keys.length)];
+                    this.currentWrongKeys = keys.filter(k => k !== this.currentCorrectKey);
+                    const topicName = KnowledgeDB[this.currentCorrectKey].name;
+                    this.shortName = topicName;
+                    this.instruction = `請沿著屬於『${topicName}』的詞彙走到終點！`;
+                },
+                getCorrect: function() {
+                    const items = KnowledgeDB[this.currentCorrectKey].items;
+                    return items[Math.floor(Math.random() * items.length)];
+                },
+                getWrong: function() {
+                    const randomWrongKey = this.currentWrongKeys[Math.floor(Math.random() * this.currentWrongKeys.length)];
+                    const items = KnowledgeDB[randomWrongKey].items;
+                    return items[Math.floor(Math.random() * items.length)];
+                }
+            },
+            math_add_10: {
+                name: "數學：10以內加法 (連貫)",
+                shortName: "10以內加法",
+                instruction: "請按照『算式 ➔ 答案』的順序走到終點！",
+                isSequential: true,
+                getSequencePair: () => {
+                    let a = Math.floor(Math.random() * 8) + 1;
+                    let b = Math.floor(Math.random() * (10 - a)) + 1;
+                    return { q: `${a}+${b}`, a: (a + b).toString() };
+                },
+                getWrong: () => {
+                    if (Math.random() > 0.5) return `${Math.floor(Math.random() * 8) + 1}+${Math.floor(Math.random() * 8) + 1}`;
+                    return (Math.floor(Math.random() * 10) + 1).toString();
+                }
+            },
+            math_sub_10: {
+                name: "數學：10以內減法 (連貫)",
+                shortName: "10以內減法",
+                instruction: "請按照『算式 ➔ 答案』的順序走到終點！",
+                isSequential: true,
+                getSequencePair: () => {
+                    let a = Math.floor(Math.random() * 9) + 2;
+                    let b = Math.floor(Math.random() * (a - 1)) + 1;
+                    return { q: `${a}-${b}`, a: (a - b).toString() };
+                },
+                getWrong: () => {
+                    if (Math.random() > 0.5) return `${Math.floor(Math.random() * 9) + 2}-${Math.floor(Math.random() * 5) + 1}`;
+                    return (Math.floor(Math.random() * 9) + 1).toString();
+                }
+            },
+            math_addition: {
+                name: "數學：進位加法練習 (連貫)",
+                shortName: "進位加法",
+                instruction: "請按照『算式 ➔ 答案』的順序走到終點！",
+                isSequential: true,
+                getSequencePair: () => {
+                    let a = Math.floor(Math.random() * 9) + 1;
+                    let b = Math.floor(Math.random() * 9) + 1;
+                    return { q: `${a}+${b}`, a: (a + b).toString() };
+                },
+                getWrong: () => (Math.floor(Math.random() * 18) + 1).toString()
+            },
+            math_multiplication: {
+                name: "數學：九九乘法 (連貫)",
+                shortName: "九九乘法",
+                instruction: "請按照『算式 ➔ 答案』的順序走到終點！",
+                isSequential: true,
+                getSequencePair: () => {
+                    let a = Math.floor(Math.random() * 8) + 2;
+                    let b = Math.floor(Math.random() * 8) + 2;
+                    return { q: `${a}×${b}`, a: (a * b).toString() };
+                },
+                getWrong: () => {
+                    let wrongAns = [12, 14, 16, 18, 24, 27, 28, 32, 36, 42, 45, 48, 54, 56, 63, 64, 72, 81];
+                    return wrongAns[Math.floor(Math.random() * wrongAns.length)].toString();
+                }
+            },
+            even_numbers: {
+                name: "數學：尋找偶數",
+                shortName: "尋找偶數",
+                instruction: "請沿著『偶數』的路線走到終點！",
+                isSequential: false,
+                getCorrect: () => { let n = Math.floor(Math.random() * 50) + 1; return String(n % 2 === 0 ? n : n + 1); },
+                getWrong: () => { let n = Math.floor(Math.random() * 50) + 1; return String(n % 2 !== 0 ? n : n + 1); }
+            },
+            odd_numbers: {
+                name: "數學：尋找奇數",
+                shortName: "尋找奇數",
+                instruction: "請沿著『奇數』的路線走到終點！",
+                isSequential: false,
+                getCorrect: () => { let n = Math.floor(Math.random() * 50) + 1; return String(n % 2 !== 0 ? n : n + 1); },
+                getWrong: () => { let n = Math.floor(Math.random() * 50) + 1; return String(n % 2 === 0 ? n : n + 1); }
+            },
+            words_water_radical: {
+                name: "國語：找水部 (氵)",
+                shortName: "找水部",
+                instruction: "請沿著含有『水部 (氵)』的國字走到終點！",
+                isSequential: false,
+                correctWords: ['海','河','湖','江','洗','泳','洋','汗','汁','浪','泥','深','淺','流','溫','渴','滿','清'],
+                wrongWords:   ['明','樹','跑','跳','山','火','日','月','草','花','車','馬','人','石','土','金','木','風'],
+                getCorrect: function() { return this.correctWords[Math.floor(Math.random() * this.correctWords.length)]; },
+                getWrong: function() { return this.wrongWords[Math.floor(Math.random() * this.wrongWords.length)]; }
+            },
+            words_grass_radical: {
+                name: "國語：找草部 (艹)",
+                shortName: "找草部",
+                instruction: "請沿著含有『草部 (艹)』的國字走到終點！",
+                isSequential: false,
+                correctWords: ['草','花','葉','苗','茶','菜','萬','落','芳','苦','蓉','菊','荷','藍','藝','蘋'],
+                wrongWords:   ['明','水','火','日','月','車','馬','人','石','土','金','木','風','雨','雲','鳥'],
+                getCorrect: function() { return this.correctWords[Math.floor(Math.random() * this.correctWords.length)]; },
+                getWrong: function() { return this.wrongWords[Math.floor(Math.random() * this.wrongWords.length)]; }
+            },
+            words_wood_radical: {
+                name: "國語：找木部 (木)",
+                shortName: "找木部",
+                instruction: "請沿著含有『木部 (木)』的國字走到終點！",
+                isSequential: false,
+                correctWords: ['樹','林','森','椅','桌','枝','根','橋','板','柱','杯','桃','梅','櫻','櫃','床'],
+                wrongWords:   ['明','水','火','日','月','車','馬','人','石','土','金','風','雨','雲','鳥','魚'],
+                getCorrect: function() { return this.correctWords[Math.floor(Math.random() * this.correctWords.length)]; },
+                getWrong: function() { return this.wrongWords[Math.floor(Math.random() * this.wrongWords.length)]; }
+            },
+            custom_topic: {
+                name: "✏️ 自訂題庫",
+                shortName: "自訂題庫",
+                instruction: "請沿著正確答案走到終點！",
+                isSequential: false,
+                getCorrect: () => "正確",
+                getWrong: () => "錯誤"
+            }
+        };
+
+        /* ==================== 遊戲狀態 ==================== */
+        let currentPage = 'setup';
+        let mazeSize = 10;
+        let currentAvatar = '🦊';
+        let currentQuizKey = 'ai_random_topic';
+        let grid = [];
+        let solutionPath = [];
+        let visitedCells = new Set();
+        let player = { x: 0, y: 0 };
+        let stepCount = 0;
+        const CELL_EMOJI_END = '🏠';
+        let isInputLocked = false;
+        let soundEnabled = true;
+
+        let timerInterval = null;
+        let timeElapsed = 0;
+        let isTimerRunning = false;
+        let audioCtx = null;
+
+        /* ==================== 溫柔繪本音效 (Web Audio API) ==================== */
+        function playTone(freq, duration = 0.09, type = 'sine', volume = 0.12) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (!AC) return;
+                    audioCtx = new AC();
+                }
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        function playStepSound() {
+            playTone(520 + Math.random() * 60, 0.08, 'triangle', 0.11);
+        }
+
+        function playBumpSound() {
+            playTone(170, 0.12, 'sawtooth', 0.07);
+        }
+
+        function playWinSound() {
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((n, idx) => {
+                setTimeout(() => playTone(n, 0.22, 'triangle', 0.14), idx * 110);
+            });
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const btn = document.getElementById('soundToggleBtn');
+            btn.innerText = soundEnabled ? '🔊 音效' : '🔇 靜音';
+            if (soundEnabled) playStepSound();
+        }
+
+        /* ==================== 初始化第一頁設定介面 ==================== */
+        window.addEventListener('DOMContentLoaded', () => {
+            renderAvatarPicker();
+            renderDifficultyPicker();
+            renderQuizSelector();
+            renderQuickTopicChips();
+        });
+
+        function renderAvatarPicker() {
+            const box = document.getElementById('avatarGrid');
+            box.innerHTML = '';
+            AVATARS.forEach(item => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `avatar-card${item.emoji === currentAvatar ? ' selected' : ''}`;
+                btn.innerHTML = `<span class="avatar-emoji">${item.emoji}</span><span class="avatar-name">${item.name}</span>`;
+                btn.onclick = () => {
+                    currentAvatar = item.emoji;
+                    renderAvatarPicker();
+                    playStepSound();
+                };
+                box.appendChild(btn);
+            });
+        }
+
+        function renderDifficultyPicker() {
+            const box = document.getElementById('diffGrid');
+            box.innerHTML = '';
+            DIFFICULTIES.forEach(d => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `diff-card${d.size === mazeSize ? ' selected' : ''}`;
+                btn.innerHTML = `
+                    <span class="diff-title">${d.icon} ${d.label}</span>
+                    <span class="diff-size">${d.size} × ${d.size} 格</span>
+                    <span class="diff-stars">${d.stars}</span>
+                `;
+                btn.onclick = () => {
+                    mazeSize = d.size;
+                    renderDifficultyPicker();
+                    playStepSound();
+                };
+                box.appendChild(btn);
+            });
+        }
+
+        function renderQuizSelector() {
+            const selectEl = document.getElementById('quizType');
+            selectEl.innerHTML = '';
+            for (const [key, data] of Object.entries(QuestionBank)) {
+                const option = document.createElement('option');
+                option.value = key;
+                option.innerText = data.name;
+                if (key === currentQuizKey) option.selected = true;
+                selectEl.appendChild(option);
+            }
+        }
+
+        function renderQuickTopicChips() {
+            const wrap = document.getElementById('quickTopicChips');
+            wrap.innerHTML = '';
+            for (const [key, data] of Object.entries(KnowledgeDB)) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'chip-btn';
+                btn.innerText = data.name;
+                btn.onclick = () => {
+                    document.getElementById('customThemeName').value = data.name;
+                    fillCustomFromKnowledgeKey(key);
+                };
+                wrap.appendChild(btn);
+            }
+        }
+
+        function toggleCustomPanel() {
+            currentQuizKey = document.getElementById('quizType').value;
+            const panel = document.getElementById('customPanel');
+            if (currentQuizKey === 'custom_topic') panel.classList.remove('hidden');
+            else panel.classList.add('hidden');
+        }
+
+        function fillCustomFromKnowledgeKey(foundKey) {
+            const correctItems = KnowledgeDB[foundKey].items;
+            document.getElementById('customCorrect').value = correctItems.join(', ');
+            document.getElementById('customInstruction').value = `請沿著屬於『${KnowledgeDB[foundKey].name}』的詞彙走到終點！`;
+
+            let wrongItems = [];
+            const allKeys = Object.keys(KnowledgeDB).filter(k => k !== foundKey);
+            for (let i = 0; i < 3; i++) {
+                const randomKey = allKeys[Math.floor(Math.random() * allKeys.length)];
+                wrongItems = wrongItems.concat(KnowledgeDB[randomKey].items.slice(0, 5));
+            }
+            wrongItems.sort(() => Math.random() - 0.5);
+            document.getElementById('customWrong').value = [...new Set(wrongItems)].slice(0, 12).join(', ');
+            showToast(`✅ 已自動填入「${KnowledgeDB[foundKey].name}」題庫！`, 'success');
+        }
+
+        function autoFillCustomQuiz() {
+            const themeInput = document.getElementById('customThemeName').value.trim();
+            if (!themeInput) {
+                showToast('請先輸入主題名稱，或直接點選下方內建主題標籤！', 'error');
+                return;
+            }
+            let foundKey = null;
+            for (const [key, data] of Object.entries(KnowledgeDB)) {
+                if (data.name.includes(themeInput) || themeInput.includes(data.name)) {
+                    foundKey = key;
+                    break;
+                }
+            }
+            if (foundKey) {
+                fillCustomFromKnowledgeKey(foundKey);
+            } else {
+                const hintTopics = Object.values(KnowledgeDB).map(d => d.name).slice(0, 8).join('、');
+                showToast(`內建暫無「${themeInput}」，請手動輸入詞彙，\n或點選內建主題：${hintTopics}...`, 'info');
+            }
+        }
+
+        function prepareCustomQuiz() {
+            if (currentQuizKey !== 'custom_topic') return;
+            const themeName = document.getElementById('customThemeName').value.trim();
+            let inst = document.getElementById('customInstruction').value.trim();
+            if (!inst && themeName) inst = `請沿著屬於『${themeName}』的詞彙走到終點！`;
+            else if (!inst) inst = '請沿著正確答案走到終點！';
+
+            let cWords = document.getElementById('customCorrect').value.split(/[,，、\n]+/).map(s => s.trim()).filter(Boolean);
+            let wWords = document.getElementById('customWrong').value.split(/[,，、\n]+/).map(s => s.trim()).filter(Boolean);
+
+            if (cWords.length === 0) cWords = ['蘋果', '香蕉', '橘子'];
+            if (wWords.length === 0) wWords = ['汽車', '書本', '鉛筆'];
+
+            QuestionBank.custom_topic.shortName = themeName || '自訂題庫';
+            QuestionBank.custom_topic.instruction = inst;
+            QuestionBank.custom_topic.getCorrect = () => cWords[Math.floor(Math.random() * cWords.length)];
+            QuestionBank.custom_topic.getWrong = () => wWords[Math.floor(Math.random() * wWords.length)];
+        }
+
+        /* ==================== 頁面切換 ==================== */
+        function startAdventure() {
+            currentQuizKey = document.getElementById('quizType').value;
+            currentPage = 'game';
+            document.getElementById('page-setup').classList.remove('active');
+            document.getElementById('page-game').classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            playStepSound();
+            initGame();
+        }
+
+        function goToSetupPage() {
+            stopTimer();
+            closeWorksheetModal();
+            closeWinModal();
+            currentPage = 'setup';
+            document.getElementById('page-game').classList.remove('active');
+            document.getElementById('page-setup').classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        /* ==================== 計時器 ==================== */
+        function formatTime(seconds) {
+            const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+            const s = (seconds % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function startTimer() {
+            if (isTimerRunning) return;
+            isTimerRunning = true;
+            timeElapsed = 0;
+            document.getElementById('timerDisplay').innerText = `⏱️ ${formatTime(0)}`;
+            timerInterval = setInterval(() => {
+                timeElapsed++;
+                document.getElementById('timerDisplay').innerText = `⏱️ ${formatTime(timeElapsed)}`;
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            isTimerRunning = false;
+        }
+
+        /* ==================== 迷宮生成與遊戲邏輯 ==================== */
+        function initGame() {
+            stopTimer();
+            stepCount = 0;
+            visitedCells = new Set(['0,0']);
+            document.getElementById('stepDisplay').innerText = '🐾 0 步';
+
+            const useTimer = document.getElementById('useTimer').checked;
+            const timerDisplay = document.getElementById('timerDisplay');
+            if (useTimer) {
+                timerDisplay.classList.remove('hidden');
+                timerDisplay.innerText = '⏱️ 00:00 (第一步開始)';
+            } else {
+                timerDisplay.classList.add('hidden');
+            }
+
+            const diffObj = DIFFICULTIES.find(d => d.size === mazeSize) || DIFFICULTIES[1];
+            document.getElementById('gameMetaPill').innerText = `${currentAvatar} ${diffObj.label} ${mazeSize}×${mazeSize}`;
+
+            if (typeof QuestionBank[currentQuizKey].init === 'function') {
+                QuestionBank[currentQuizKey].init();
+            }
+            prepareCustomQuiz();
+
+            document.getElementById('instructionBanner').innerText = `🎯 ${QuestionBank[currentQuizKey].instruction}`;
+
+            player = { x: 0, y: 0 };
+            isInputLocked = false;
+
+            // 初始化格網
+            grid = [];
+            for (let y = 0; y < mazeSize; y++) {
+                let row = [];
+                for (let x = 0; x < mazeSize; x++) {
+                    row.push({
+                        x, y,
+                        visited: false,
+                        walls: { t: true, r: true, b: true, l: true },
+                        content: '',
+                        isCorrect: true
+                    });
+                }
+                grid.push(row);
+            }
+
+            grid[0][0].visited = true;
+            const firstDir = Math.random() > 0.5
+                ? { dx: 1, dy: 0, dir: 'r', op: 'l' }
+                : { dx: 0, dy: 1, dir: 'b', op: 't' };
+            const firstCell = grid[firstDir.dy][firstDir.dx];
+            grid[0][0].walls[firstDir.dir] = false;
+            firstCell.walls[firstDir.op] = false;
+            firstCell.visited = true;
+
+            // Hybrid Prim's Active Set 演算法（增加岔路與思考樂趣）
+            let activeCells = [firstCell];
+            while (activeCells.length > 0) {
+                let index = activeCells.length - 1;
+                if (Math.random() < 0.7) {
+                    index = Math.floor(Math.random() * activeCells.length);
+                }
+                let current = activeCells[index];
+                let neighbors = [];
+                let x = current.x, y = current.y;
+
+                if (y > 0 && !grid[y - 1][x].visited && (x !== 0 || y - 1 !== 0)) neighbors.push({ cell: grid[y - 1][x], dir: 't', op: 'b' });
+                if (x < mazeSize - 1 && !grid[y][x + 1].visited && (x + 1 !== 0 || y !== 0)) neighbors.push({ cell: grid[y][x + 1], dir: 'r', op: 'l' });
+                if (y < mazeSize - 1 && !grid[y + 1][x].visited && (x !== 0 || y + 1 !== 0)) neighbors.push({ cell: grid[y + 1][x], dir: 'b', op: 't' });
+                if (x > 0 && !grid[y][x - 1].visited && (x - 1 !== 0 || y !== 0)) neighbors.push({ cell: grid[y][x - 1], dir: 'l', op: 'r' });
+
+                if (neighbors.length > 0) {
+                    let next = neighbors[Math.floor(Math.random() * neighbors.length)];
+                    current.walls[next.dir] = false;
+                    next.cell.walls[next.op] = false;
+                    next.cell.visited = true;
+                    activeCells.push(next.cell);
+                } else {
+                    activeCells.splice(index, 1);
+                }
+            }
+
+            findSolutionPath();
+            populateQuizNodesFull();
+            renderMaze();
+        }
+
+        function findSolutionPath() {
+            let path = [];
+            let visitedForPath = Array.from({ length: mazeSize }, () => Array(mazeSize).fill(false));
+
+            function dfs(x, y) {
+                if (x === mazeSize - 1 && y === mazeSize - 1) {
+                    path.push({ x, y });
+                    return true;
+                }
+                visitedForPath[y][x] = true;
+                path.push({ x, y });
+
+                let cell = grid[y][x];
+                if (!cell.walls.t && !visitedForPath[y - 1][x] && dfs(x, y - 1)) return true;
+                if (!cell.walls.r && !visitedForPath[y][x + 1] && dfs(x + 1, y)) return true;
+                if (!cell.walls.b && !visitedForPath[y + 1][x] && dfs(x, y + 1)) return true;
+                if (!cell.walls.l && !visitedForPath[y][x - 1] && dfs(x - 1, y)) return true;
+
+                path.pop();
+                return false;
+            }
+            dfs(0, 0);
+            solutionPath = path;
+        }
+
+        function populateQuizNodesFull() {
+            const quiz = QuestionBank[currentQuizKey];
+            const solutionSet = new Set(solutionPath.map(p => `${p.x},${p.y}`));
+            let currentSequencePair = quiz.isSequential ? quiz.getSequencePair() : null;
+
+            for (let y = 0; y < mazeSize; y++) {
+                for (let x = 0; x < mazeSize; x++) {
+                    grid[y][x].content = '';
+                    grid[y][x].isCorrect = true;
+                }
+            }
+
+            for (let i = 1; i < solutionPath.length - 1; i++) {
+                let p = solutionPath[i];
+                let content = '';
+                if (quiz.isSequential) {
+                    if (i % 2 === 1) {
+                        content = currentSequencePair.q;
+                    } else {
+                        content = currentSequencePair.a;
+                        currentSequencePair = quiz.getSequencePair();
+                    }
+                } else {
+                    content = quiz.getCorrect();
+                }
+                grid[p.y][p.x].content = content;
+                grid[p.y][p.x].isCorrect = true;
+            }
+
+            for (let y = 0; y < mazeSize; y++) {
+                for (let x = 0; x < mazeSize; x++) {
+                    if ((x === 0 && y === 0) || (x === mazeSize - 1 && y === mazeSize - 1) || solutionSet.has(`${x},${y}`)) continue;
+                    grid[y][x].content = quiz.getWrong();
+                    grid[y][x].isCorrect = false;
+                }
+            }
+        }
+
+        function getCellFontSize(cellHeight, text) {
+            const len = String(text || '').length;
+            let ratio = 0.34;
+            if (len >= 4) ratio = 0.25;
+            else if (len === 3) ratio = 0.29;
+            else if (len === 1) ratio = 0.44;
+            return Math.max(10, Math.floor(cellHeight * ratio));
+        }
+
+        function renderMaze() {
+            const container = document.getElementById('maze-container');
+            container.classList.remove('maze-refreshing');
+            void container.offsetWidth;
+            container.classList.add('maze-refreshing');
+            container.innerHTML = '';
+
+            const stageWidth = container.parentElement ? container.parentElement.parentElement.clientWidth : window.innerWidth;
+            const maxWidth = Math.max(260, Math.min(stageWidth - 44, window.innerWidth - 88, 620));
+            container.style.width = `${maxWidth}px`;
+            container.style.height = `${maxWidth}px`;
+            container.style.gridTemplateColumns = `repeat(${mazeSize}, 1fr)`;
+            container.style.gridTemplateRows = `repeat(${mazeSize}, 1fr)`;
+
+            const cellHeight = Math.floor(maxWidth / mazeSize);
+            const emojiSize = Math.max(16, Math.floor(cellHeight * 0.58));
+            const wallThickness = mazeSize >= 15 ? '2.5px' : '3.5px';
+            const wallColor = '#5b3e31';
+
+            for (let y = 0; y < mazeSize; y++) {
+                for (let x = 0; x < mazeSize; x++) {
+                    const cell = grid[y][x];
+                    const cellDiv = document.createElement('div');
+                    cellDiv.className = 'maze-cell';
+                    cellDiv.id = `cell-${x}-${y}`;
+
+                    if (x === 0 && y === 0) cellDiv.classList.add('start-cell');
+                    else if (x === mazeSize - 1 && y === mazeSize - 1) cellDiv.classList.add('end-cell');
+                    else if (visitedCells.has(`${x},${y}`)) cellDiv.classList.add('visited-trail');
+
+                    cellDiv.onclick = () => handleCellClick(x, y);
+
+                    if (cell.walls.t) cellDiv.style.borderTop = `${wallThickness} solid ${wallColor}`;
+                    if (cell.walls.r) cellDiv.style.borderRight = `${wallThickness} solid ${wallColor}`;
+                    if (cell.walls.b) cellDiv.style.borderBottom = `${wallThickness} solid ${wallColor}`;
+                    if (cell.walls.l) cellDiv.style.borderLeft = `${wallThickness} solid ${wallColor}`;
+
+                    if (x === 0 && y === 0) {
+                        cellDiv.innerHTML = `<span style="font-size:${emojiSize}px; opacity:0.25;">${currentAvatar}</span>`;
+                    } else if (x === mazeSize - 1 && y === mazeSize - 1) {
+                        cellDiv.innerHTML = `<span style="font-size:${emojiSize}px;">${CELL_EMOJI_END}</span>`;
+                    } else if (currentQuizKey !== 'pure_maze' && cell.content !== '') {
+                        cellDiv.style.fontSize = `${getCellFontSize(cellHeight, cell.content)}px`;
+                        cellDiv.innerText = cell.content;
+                    }
+                    container.appendChild(cellDiv);
+                }
+            }
+            updatePlayerPosition(true);
+        }
+
+        function handleCellClick(targetX, targetY) {
+            if (isInputLocked) return;
+            const dx = targetX - player.x;
+            const dy = targetY - player.y;
+
+            if (Math.abs(dx) + Math.abs(dy) === 1) {
+                handleMove(dx, dy);
+            } else if (Math.abs(dx) + Math.abs(dy) > 1) {
+                showToast('一次只能走一格喔！請點小冒險家旁邊的格子。', 'error');
+            }
+        }
+
+        function handleMove(dx, dy) {
+            if (isInputLocked || currentPage !== 'game') return;
+            if (document.getElementById('useTimer').checked && !isTimerRunning) {
+                startTimer();
+            }
+
+            const cx = player.x, cy = player.y;
+            const currentCell = grid[cy][cx];
+
+            const blocked =
+                (dx === 1 && currentCell.walls.r) ||
+                (dx === -1 && currentCell.walls.l) ||
+                (dy === 1 && currentCell.walls.b) ||
+                (dy === -1 && currentCell.walls.t);
+
+            if (blocked) {
+                playBumpSound();
+                const curEl = document.getElementById(`cell-${cx}-${cy}`);
+                if (curEl) {
+                    curEl.classList.remove('bump-shake');
+                    void curEl.offsetWidth;
+                    curEl.classList.add('bump-shake');
+                }
+                return;
+            }
+
+            const nx = cx + dx, ny = cy + dy;
+            if (nx < 0 || nx >= mazeSize || ny < 0 || ny >= mazeSize) return;
+
+            player.x = nx;
+            player.y = ny;
+            stepCount++;
+            document.getElementById('stepDisplay').innerText = `🐾 ${stepCount} 步`;
+
+            const key = `${nx},${ny}`;
+            if (!visitedCells.has(key)) {
+                visitedCells.add(key);
+                const el = document.getElementById(`cell-${nx}-${ny}`);
+                if (el && !(nx === 0 && ny === 0) && !(nx === mazeSize - 1 && ny === mazeSize - 1)) {
+                    el.classList.add('visited-trail');
+                }
+            }
+
+            playStepSound();
+            updatePlayerPosition(false);
+
+            if (player.x === mazeSize - 1 && player.y === mazeSize - 1) {
+                isInputLocked = true;
+                stopTimer();
+                playWinSound();
+                setTimeout(() => {
+                    const winModal = document.getElementById('winModal');
+                    const timeDisplay = document.getElementById('winTimeDisplay');
+                    document.getElementById('winSummaryText').innerText =
+                        `你一共走了 ${stepCount} 步，順利帶著 ${currentAvatar} 抵達溫暖小屋！`;
+                    if (document.getElementById('useTimer').checked) {
+                        timeDisplay.innerText = `⏱️ 花費時間：${formatTime(timeElapsed)}`;
+                        timeDisplay.classList.remove('hidden');
+                    } else {
+                        timeDisplay.classList.add('hidden');
+                    }
+                    winModal.classList.remove('hidden');
+                }, 220);
+            }
+        }
+
+        function updatePlayerPosition(isInit = false) {
+            const container = document.getElementById('maze-container');
+            let playerEl = document.getElementById('player-icon');
+            const targetCell = document.getElementById(`cell-${player.x}-${player.y}`);
+
+            if (!playerEl) {
+                playerEl = document.createElement('div');
+                playerEl.id = 'player-icon';
+                playerEl.className = 'player-emoji';
+                container.appendChild(playerEl);
+            }
+            playerEl.innerText = currentAvatar;
+
+            if (targetCell) {
+                const cellHeight = targetCell.offsetHeight || Math.floor(container.offsetWidth / mazeSize);
+                const emojiSize = Math.max(18, Math.floor(cellHeight * 0.66));
+                playerEl.style.fontSize = `${emojiSize}px`;
+
+                // 等待尺寸計算完成後置中
+                requestAnimationFrame(() => {
+                    playerEl.style.left = `${targetCell.offsetLeft + (targetCell.offsetWidth / 2) - (playerEl.offsetWidth / 2)}px`;
+                    playerEl.style.top = `${targetCell.offsetTop + (targetCell.offsetHeight / 2) - (playerEl.offsetHeight / 2)}px`;
+                    if (isInit) {
+                        playerEl.style.transition = 'none';
+                        setTimeout(() => { playerEl.style.transition = 'left 0.15s ease-out, top 0.15s ease-out'; }, 40);
+                    }
+                });
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (currentPage !== 'game') return;
+            if (!document.getElementById('worksheetModal').classList.contains('hidden')) return;
+            if (!document.getElementById('winModal').classList.contains('hidden')) return;
+
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
+                e.preventDefault();
+            }
+            switch (e.key) {
+                case 'ArrowUp': case 'w': case 'W': handleMove(0, -1); break;
+                case 'ArrowDown': case 's': case 'S': handleMove(0, 1); break;
+                case 'ArrowLeft': case 'a': case 'A': handleMove(-1, 0); break;
+                case 'ArrowRight': case 'd': case 'D': handleMove(1, 0); break;
+            }
+        });
+
+        window.addEventListener('resize', () => {
+            if (currentPage === 'game' && grid.length > 0) renderMaze();
+        });
+
+        /* ==================== Toast 與彈窗控制 ==================== */
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast-item toast-${type}`;
+            toast.innerText = message;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => toast.classList.add('show'));
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 260);
+            }, 2500);
+        }
+
+        function closeWinModal() {
+            document.getElementById('winModal').classList.add('hidden');
+        }
+
+        function openWorksheetModal() {
+            const quiz = QuestionBank[currentQuizKey];
+            document.getElementById('wsThemeLabel').innerText = `${quiz.shortName || quiz.name}（${mazeSize}×${mazeSize}）`;
+            document.getElementById('wsPreviewImg').src = createMazeCanvasDataURL(false, 48);
+            document.getElementById('worksheetModal').classList.remove('hidden');
+        }
+
+        function closeWorksheetModal() {
+            document.getElementById('worksheetModal').classList.add('hidden');
+        }
+
+        /* ==================== 學習單繪圖引擎 (Word & PDF 共用) ==================== */
+        function drawCellTextWrapped(ctx, text, cx, cy, cellSize) {
+            const str = String(text || '');
+            if (!str) return;
+            ctx.fillStyle = '#3b281f';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            if (str.length >= 4 && !/[+\-×÷=]/.test(str)) {
+                const mid = Math.ceil(str.length / 2);
+                const line1 = str.slice(0, mid);
+                const line2 = str.slice(mid);
+                const fs = Math.max(14, Math.floor(cellSize * 0.27));
+                ctx.font = `bold ${fs}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
+                ctx.fillText(line1, cx, cy - fs * 0.58);
+                ctx.fillText(line2, cx, cy + fs * 0.58);
+            } else {
+                const ratio = str.length === 1 ? 0.44 : str.length === 2 ? 0.36 : 0.30;
+                const fs = Math.max(14, Math.floor(cellSize * ratio));
+                ctx.font = `bold ${fs}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
+                ctx.fillText(str, cx, cy);
+            }
+        }
+
+        function createMazeCanvasDataURL(showAnswer, cellSize = 84) {
+            const canvas = document.createElement('canvas');
+            const pad = 10;
+            const width = mazeSize * cellSize + pad * 2;
+            const height = mazeSize * cellSize + pad * 2;
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, width, height);
+
+            // 起點與終點柔色底
+            ctx.fillStyle = '#eaf9ec';
+            ctx.fillRect(pad, pad, cellSize, cellSize);
+            ctx.fillStyle = '#ffedf0';
+            ctx.fillRect(pad + (mazeSize - 1) * cellSize, pad + (mazeSize - 1) * cellSize, cellSize, cellSize);
+
+            // 解答紅線先畫在文字底下，確保文字清晰可讀
+            if (showAnswer && solutionPath.length > 0) {
+                ctx.beginPath();
+                ctx.strokeStyle = 'rgba(242, 100, 100, 0.35)';
+                ctx.lineWidth = Math.max(10, Math.floor(cellSize * 0.24));
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                for (let i = 0; i < solutionPath.length; i++) {
+                    const p = solutionPath[i];
+                    const px = pad + p.x * cellSize + cellSize / 2;
+                    const py = pad + p.y * cellSize + cellSize / 2;
+                    if (i === 0) ctx.moveTo(px, py);
+                    else ctx.lineTo(px, py);
+                }
+                ctx.stroke();
+            }
+
+            // 迷宮牆壁
+            ctx.strokeStyle = '#3b281f';
+            ctx.lineWidth = Math.max(3, Math.floor(cellSize * 0.055));
+            ctx.lineCap = 'square';
+
+            const emojiFontSize = Math.max(20, Math.floor(cellSize * 0.56));
+
+            for (let y = 0; y < mazeSize; y++) {
+                for (let x = 0; x < mazeSize; x++) {
+                    const cell = grid[y][x];
+                    const px = pad + x * cellSize;
+                    const py = pad + y * cellSize;
+
+                    ctx.beginPath();
+                    if (cell.walls.t) { ctx.moveTo(px, py); ctx.lineTo(px + cellSize, py); }
+                    if (cell.walls.r) { ctx.moveTo(px + cellSize, py); ctx.lineTo(px + cellSize, py + cellSize); }
+                    if (cell.walls.b) { ctx.moveTo(px, py + cellSize); ctx.lineTo(px + cellSize, py + cellSize); }
+                    if (cell.walls.l) { ctx.moveTo(px, py); ctx.lineTo(px, py + cellSize); }
+                    ctx.stroke();
+
+                    if (x === 0 && y === 0) {
+                        ctx.font = `${emojiFontSize}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillStyle = '#000000';
+                        ctx.fillText(currentAvatar, px + cellSize / 2, py + cellSize / 2);
+                    } else if (x === mazeSize - 1 && y === mazeSize - 1) {
+                        ctx.font = `${emojiFontSize}px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`;
+                        ctx.textAlign = 'center';
+                        ctx.textBaseline = 'middle';
+                        ctx.fillStyle = '#000000';
+                        ctx.fillText(CELL_EMOJI_END, px + cellSize / 2, py + cellSize / 2);
+                    } else if (currentQuizKey !== 'pure_maze' && cell.content) {
+                        drawCellTextWrapped(ctx, cell.content, px + cellSize / 2, py + cellSize / 2, cellSize);
+                    }
+                }
+            }
+
+            // 外框加粗
+            ctx.strokeStyle = '#3b281f';
+            ctx.lineWidth = Math.max(5, Math.floor(cellSize * 0.08));
+            ctx.strokeRect(pad, pad, mazeSize * cellSize, mazeSize * cellSize);
+
+            return canvas.toDataURL('image/png');
+        }
+
+        /* ==================== 1. 輸出 Word (.doc) 學習單 ==================== */
+        function downloadWord() {
+            const includeAnswer = document.getElementById('wsIncludeAnswer').checked;
+            const imgData = createMazeCanvasDataURL(false, 84);
+            const imgDataAnswer = includeAnswer ? createMazeCanvasDataURL(true, 84) : '';
+
+            const quiz = QuestionBank[currentQuizKey];
+            const instruction = quiz.instruction;
+            const themeName = (quiz.shortName || quiz.name).replace(/[\\/:*?"<>|]/g, '');
+
+            const answerSection = includeAnswer ? `
+                <br clear="all" class="page-break">
+                <div class="title">🔑 趣味學習迷宮・解答頁（教師參考用）</div>
+                <div class="instruction">🎯 任務：${instruction}</div>
+                <div style="text-align:center;">
+                    <img src="${imgDataAnswer}" width="630" style="border:3px solid #5b3e31;" />
+                </div>
+            ` : '';
+
+            const wordHtml = `
+            <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+            <head>
+                <meta charset="utf-8">
+                <title>趣味學習迷宮學習單</title>
+                <style>
+                    @page { size: A4 portrait; margin: 1.5cm; }
+                    body { font-family: 'Microsoft JhengHei', 'Noto Sans TC', sans-serif; color: #3b281f; text-align: center; }
+                    .title { font-size: 22pt; font-weight: bold; margin-bottom: 14px; color: #4a3126; }
+                    .header-table { width: 100%; border-collapse: collapse; margin-bottom: 14px; font-size: 13pt; }
+                    .header-table td { border-bottom: 2px solid #5b3e31; padding: 4px 6px 6px; text-align: left; }
+                    .instruction { font-size: 13.5pt; font-weight: bold; margin-bottom: 16px; text-align: left; background-color: #fff6dc; border: 2px solid #d99b1e; padding: 10px 14px; }
+                    .footer-note { margin-top: 12px; font-size: 10.5pt; color: #666; }
+                    .page-break { mso-special-character: line-break; page-break-before: always; }
+                </style>
+            </head>
+            <body>
+                <div class="title">🧩 趣味學習迷宮學習單</div>
+                <table class="header-table">
+                    <tr>
+                        <td width="30%">班級：＿＿＿＿＿＿</td>
+                        <td width="22%">座號：＿＿＿＿</td>
+                        <td width="28%">姓名：＿＿＿＿＿＿</td>
+                        <td width="20%">得分：＿＿＿</td>
+                    </tr>
+                </table>
+                <div class="instruction">🎯 任務：${instruction}</div>
+                <div style="text-align:center;">
+                    <img src="${imgData}" width="630" style="border:3px solid #5b3e31;" />
+                </div>
+                <div class="footer-note">小提示：從左上角出發，沿著正確路徑畫線走到右下角小屋吧！</div>
+                ${answerSection}
+            </body>
+            </html>`;
+
+            const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `趣味學習迷宮_${themeName}.doc`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            closeWorksheetModal();
+            showToast(`📘 已下載 Word 學習單（趣味學習迷宮_${themeName}.doc）！`, 'success');
+        }
+
+        /* ==================== 2. 輸出 PDF (.pdf) 學習單 ==================== */
+        function renderA4WorksheetCanvas(mazeDataUrl, isAnswerPage) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => {
+                    // A4 200 DPI: 1654 x 2339 px
+                    const W = 1654;
+                    const H = 2339;
+                    const canvas = document.createElement('canvas');
+                    canvas.width = W;
+                    canvas.height = H;
+                    const ctx = canvas.getContext('2d');
+
+                    // 純白列印底色 + 繪本可愛圓角外框
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, W, H);
+
+                    // 繪本柔和雙層邊框
+                    ctx.strokeStyle = '#5b3e31';
+                    ctx.lineWidth = 6;
+                    roundRectPath(ctx, 56, 56, W - 112, H - 112, 34);
+                    ctx.stroke();
+
+                    ctx.save();
+                    ctx.setLineDash([16, 12]);
+                    ctx.strokeStyle = '#d9b280';
+                    ctx.lineWidth = 4;
+                    roundRectPath(ctx, 74, 74, W - 148, H - 148, 26);
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // 標題橫幅
+                    ctx.fillStyle = isAnswerPage ? '#ffecec' : '#fff6dc';
+                    ctx.strokeStyle = '#5b3e31';
+                    ctx.lineWidth = 4;
+                    roundRectPath(ctx, 130, 118, W - 260, 112, 28);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#4a3126';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.font = '900 54px "Zen Maru Gothic", "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+                    ctx.fillText(
+                        isAnswerPage ? '🔑 趣味學習迷宮・解答頁（教師參考用）' : '🧩 趣味學習迷宮學習單',
+                        W / 2,
+                        174
+                    );
+
+                    let cursorY = 278;
+
+                    // 學生資料列（僅題目頁）
+                    if (!isAnswerPage) {
+                        ctx.font = '700 34px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+                        ctx.fillStyle = '#3b281f';
+                        ctx.textAlign = 'left';
+                        ctx.fillText('班級：____________', 135, cursorY);
+                        ctx.fillText('座號：_______', 570, cursorY);
+                        ctx.fillText('姓名：____________', 880, cursorY);
+                        ctx.fillText('得分：______', 1305, cursorY);
+                        cursorY += 68;
+                    }
+
+                    // 任務說明框
+                    const instruction = QuestionBank[currentQuizKey].instruction;
+                    ctx.fillStyle = '#f2f9f2';
+                    ctx.strokeStyle = '#5bb365';
+                    ctx.lineWidth = 4;
+                    roundRectPath(ctx, 130, cursorY, W - 260, 108, 20);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = '#2d4c2f';
+                    ctx.textAlign = 'left';
+                    ctx.textBaseline = 'middle';
+                    const instText = `🎯 任務：${instruction}`;
+                    let instFont = 34;
+                    ctx.font = `900 ${instFont}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
+                    while (ctx.measureText(instText).width > (W - 320) && instFont > 22) {
+                        instFont -= 2;
+                        ctx.font = `900 ${instFont}px "Noto Sans TC", "Microsoft JhengHei", sans-serif`;
+                    }
+                    ctx.fillText(instText, 160, cursorY + 54);
+                    cursorY += 148;
+
+                    // 迷宮主圖（正方形置中最大化）
+                    const availH = H - cursorY - 170;
+                    const mazeDrawSize = Math.min(W - 240, availH);
+                    const mazeX = (W - mazeDrawSize) / 2;
+                    const mazeY = cursorY + Math.max(0, (availH - mazeDrawSize) / 2);
+                    ctx.drawImage(img, mazeX, mazeY, mazeDrawSize, mazeDrawSize);
+
+                    // 頁尾小提示
+                    ctx.fillStyle = '#7c6254';
+                    ctx.textAlign = 'center';
+                    ctx.font = '700 26px "Noto Sans TC", "Microsoft JhengHei", sans-serif';
+                    ctx.fillText(
+                        isAnswerPage
+                            ? `主題：${QuestionBank[currentQuizKey].shortName || QuestionBank[currentQuizKey].name} ｜ 規格：${mazeSize}×${mazeSize}`
+                            : '🌟 小提示：從左上角小冒險家出發，沿著正確的路徑用鉛筆畫線走到右下角小屋吧！',
+                        W / 2,
+                        H - 112
+                    );
+
+                    resolve(canvas.toDataURL('image/jpeg', 0.94));
+                };
+                img.onerror = reject;
+                img.src = mazeDataUrl;
+            });
+        }
+
+        function roundRectPath(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+        }
+
+        async function downloadPDF() {
+            const pdfBtn = document.getElementById('exportPdfBtn');
+            const origHtml = pdfBtn.innerHTML;
+            pdfBtn.disabled = true;
+            pdfBtn.innerHTML = `<span class="format-emoji">⏳</span><span>產生中...</span><span class="format-sub">請稍候</span>`;
+
+            try {
+                const includeAnswer = document.getElementById('wsIncludeAnswer').checked;
+                const quiz = QuestionBank[currentQuizKey];
+                const themeName = (quiz.shortName || quiz.name).replace(/[\\/:*?"<>|]/g, '');
+
+                const mazePage1 = await renderA4WorksheetCanvas(createMazeCanvasDataURL(false, 90), false);
+                const mazePage2 = includeAnswer
+                    ? await renderA4WorksheetCanvas(createMazeCanvasDataURL(true, 90), true)
+                    : null;
+
+                if (window.jspdf && window.jspdf.jsPDF) {
+                    const { jsPDF } = window.jspdf;
+                    const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                    doc.addImage(mazePage1, 'JPEG', 0, 0, 210, 297);
+                    if (mazePage2) {
+                        doc.addPage('a4', 'portrait');
+                        doc.addImage(mazePage2, 'JPEG', 0, 0, 210, 297);
+                    }
+                    doc.save(`趣味學習迷宮_${themeName}.pdf`);
+                    closeWorksheetModal();
+                    showToast(`📕 已下載 PDF 學習單（趣味學習迷宮_${themeName}.pdf）！`, 'success');
+                } else {
+                    // 備案：若離線無法載入 jsPDF，開啟純淨 A4 列印視窗另存 PDF
+                    const printWin = window.open('', '_blank');
+                    if (!printWin) {
+                        showToast('請允許彈出視窗以匯出 PDF！', 'error');
+                        return;
+                    }
+                    printWin.document.write(`
+                        <!DOCTYPE html><html lang="zh-TW"><head><meta charset="utf-8"><title>趣味學習迷宮_${themeName}</title>
+                        <style>@page{size:A4 portrait;margin:0;}body{margin:0;}img{width:210mm;height:297mm;display:block;page-break-after:always;}</style>
+                        </head><body>
+                        <img src="${mazePage1}">
+                        ${mazePage2 ? `<img src="${mazePage2}">` : ''}
+                        <script>window.onload=()=>{setTimeout(()=>window.print(),300);};<\/script>
+                        </body></html>
+                    `);
+                    printWin.document.close();
+                    closeWorksheetModal();
+                    showToast('已開啟列印預覽，請選擇「另存為 PDF」！', 'info');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('PDF 產生時發生錯誤，請再試一次。', 'error');
+            } finally {
+                pdfBtn.disabled = false;
+                pdfBtn.innerHTML = origHtml;
+            }
+        }
+    </script>
+</body>
+</html>
