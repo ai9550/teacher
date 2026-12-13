@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>單元二｜調適壓力：壓力消滅大砲</title>
+	<link rel="stylesheet" href="./pilot-social/shared/common.css" />
+	<style>
+		.cannon-bar {
+			margin-top: 14px;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			gap: 14px;
+			flex-wrap: wrap;
+		}
+		.slider-group {
+			display: flex;
+			align-items: center;
+			gap: 8px;
+			background: rgba(255, 255, 255, 0.12);
+			border: 1.5px solid rgba(255, 255, 255, 0.22);
+			color: #ffffff;
+			padding: 8px 14px;
+			border-radius: 14px;
+			font-size: 14px;
+			font-weight: 800;
+		}
+		.slider-group input[type="range"] {
+			width: 120px;
+			accent-color: #fbbf24;
+		}
+	</style>
+</head>
+<body>
+	<header class="top-bar" id="pilotTopBar"></header>
+	<div class="knowledge-banner" id="pilotKnowledgeBanner"></div>
+
+	<main class="game-container">
+		<section class="stage-card">
+			<div class="game-canvas-wrap">
+				<canvas id="gameCanvas" width="900" height="500"></canvas>
+			</div>
+			<div class="cannon-bar">
+				<div class="slider-group">📐 角度 <input id="angleRange" type="range" min="12" max="75" value="38" /> <span id="angleVal">38°</span></div>
+				<div class="slider-group">⚡ 力道 <input id="powerRange" type="range" min="45" max="100" value="76" /> <span id="powerVal">76%</span></div>
+				<button type="button" class="touch-btn primary" id="btnFire">🔥 發射星光砲彈</button>
+			</div>
+		</section>
+	</main>
+
+	<script src="./pilot-social/shared/qrcode-lib.js"></script>
+	<script src="./pilot-social/data/units.js"></script>
+	<script src="./pilot-social/shared/game-shell.js"></script>
+	<script>
+		const canvas = document.getElementById("gameCanvas");
+		const ctx = canvas.getContext("2d");
+		const W = canvas.width;
+		const H = canvas.height;
+		const cannonPos = { x: 102, y: H - 82 };
+
+		const angleRange = document.getElementById("angleRange");
+		const powerRange = document.getElementById("powerRange");
+		const angleVal = document.getElementById("angleVal");
+		const powerVal = document.getElementById("powerVal");
+
+		let rafId = null;
+		let lastTs = 0;
+
+		const clouds = [
+			{ x: 140, y: 78, s: 1.0 },
+			{ x: 420, y: 60, s: 1.25 },
+			{ x: 720, y: 92, s: 0.9 }
+		];
+
+		const state = {
+			angleDeg: 38,
+			power: 76,
+			wind: 0,
+			recoil: 0,
+			bullets: [],
+			targets: [],
+			particles: [],
+			rings: []
+		};
+
+		const shell = window.PilotShell.createGameShell({
+			unit: 2,
+			objectsPerQuiz: 10,
+			objectLabel: "壓力怪",
+			rules: [
+				"直接在畫面上拖曳瞄準並放開發射，或調整下方「角度 / 力道」按下發射！",
+				"擊中漂浮的「👾 壓力怪」消除壓力；每擊中 10 隻就會出現 1 題單元二《調適壓力》四選一知識題！",
+				"晉級後會有風向與移動靶，更加刺激華麗！"
+			],
+			onStart() {
+				state.bullets = [];
+				state.particles = [];
+				state.rings = [];
+				state.wind = 0;
+				state.recoil = 0;
+				spawnWave();
+				lastTs = performance.now();
+				if (rafId) cancelAnimationFrame(rafId);
+				rafId = requestAnimationFrame(loop);
+			},
+			onLevelUp(lv) {
+				state.wind = (lv % 2 === 0 ? 1 : -1) * Math.min(85, (lv - 1) * 24);
+				spawnWave();
+			},
+			onStop() {
+				if (rafId) cancelAnimationFrame(rafId);
+				rafId = null;
+			}
+		});
+
+		function syncControls() {
+			state.angleDeg = Number(angleRange.value);
+			state.power = Number(powerRange.value);
+			angleVal.textContent = `${state.angleDeg}°`;
+			powerVal.textContent = `${state.power}%`;
+		}
+		angleRange.addEventListener("input", syncControls);
+		powerRange.addEventListener("input", syncControls);
+
+		const monsterStyles = [
+			{ body: "#f43f5e", aura: "rgba(244, 63, 94, 0.35)", emoji: "👾" },
+			{ body: "#a855f7", aura: "rgba(168, 85, 247, 0.35)", emoji: "😈" },
+			{ body: "#f97316", aura: "rgba(249, 115, 22, 0.35)", emoji: "💢" },
+			{ body: "#ec4899", aura: "rgba(236, 72, 153, 0.35)", emoji: "🌩️" }
+		];
+
+		function spawnWave() {
+			state.targets = [];
+			const lv = shell.getLevel();
+			const cols = [410, 585, 765];
+			const rows = [140, 260, 375];
+			const slots = [];
+			cols.forEach((x) => rows.forEach((y) => slots.push({ x, y })));
+			slots.sort(() => Math.random() - 0.5);
+
+			for (let i = 0; i < 5; i++) {
+				const s = slots[i];
+				state.targets.push({
+					baseX: s.x,
+					baseY: s.y,
+					x: s.x,
+					y: s.y,
+					r: 34,
+					phase: Math.random() * Math.PI * 2,
+					amp: lv >= 2 ? 22 + lv * 7 : 10,
+					spd: 1.5 + lv * 0.35,
+					style: monsterStyles[i % monsterStyles.length]
+				});
+			}
+		}
+
+		function fireCannon() {
+			if (!shell.isActive()) return;
+			const rad = (state.angleDeg * Math.PI) / 180;
+			const speed = 380 + state.power * 6.2;
+			const mx = cannonPos.x + Math.cos(rad) * 56;
+			const my = cannonPos.y - Math.sin(rad) * 56;
+			state.bullets.push({
+				x: mx, y: my,
+				vx: Math.cos(rad) * speed,
+				vy: -Math.sin(rad) * speed,
+				r: 13,
+				trail: []
+			});
+			state.recoil = 12;
+			burst(mx, my, "#fde047", 8);
+			shell.sfx.shoot();
+		}
+
+		document.getElementById("btnFire").addEventListener("click", fireCannon);
+
+		window.addEventListener("keydown", (e) => {
+			if (!shell.isActive()) return;
+			if (e.key === "ArrowUp") { e.preventDefault(); angleRange.value = Math.min(75, state.angleDeg + 3); syncControls(); }
+			if (e.key === "ArrowDown") { e.preventDefault(); angleRange.value = Math.max(12, state.angleDeg - 3); syncControls(); }
+			if (e.key === "ArrowRight") { e.preventDefault(); powerRange.value = Math.min(100, state.power + 4); syncControls(); }
+			if (e.key === "ArrowLeft") { e.preventDefault(); powerRange.value = Math.max(45, state.power - 4); syncControls(); }
+			if (e.key === " ") { e.preventDefault(); fireCannon(); }
+		});
+
+		let aiming = false;
+		function updateAimFromPointer(e) {
+			const rect = canvas.getBoundingClientRect();
+			const cx = ((e.clientX - rect.left) / rect.width) * W;
+			const cy = ((e.clientY - rect.top) / rect.height) * H;
+			const dx = Math.max(20, cx - cannonPos.x);
+			const dy = Math.max(10, cannonPos.y - cy);
+			angleRange.value = Math.round(Math.max(12, Math.min(75, (Math.atan2(dy, dx) * 180) / Math.PI)));
+			powerRange.value = Math.round(Math.max(45, Math.min(100, (Math.hypot(dx, dy) / 480) * 100)));
+			syncControls();
+		}
+		canvas.addEventListener("pointerdown", (e) => { if (shell.isActive()) { aiming = true; updateAimFromPointer(e); } });
+		canvas.addEventListener("pointermove", (e) => { if (aiming && shell.isActive()) updateAimFromPointer(e); });
+		canvas.addEventListener("pointerup", () => { if (aiming && shell.isActive()) { aiming = false; fireCannon(); } aiming = false; });
+
+		function burst(x, y, color, count = 18) {
+			for (let i = 0; i < count; i++) {
+				const a = Math.random() * Math.PI * 2;
+				const sp = 70 + Math.random() * 210;
+				state.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.6, color, r: 3 + Math.random() * 4 });
+			}
+		}
+
+		function update(dt) {
+			const t = performance.now() / 1000;
+			state.recoil = Math.max(0, state.recoil - 45 * dt);
+
+			for (const c of clouds) {
+				c.x += 12 * dt;
+				if (c.x > W + 90) c.x = -90;
+			}
+
+			for (const tg of state.targets) {
+				tg.y = tg.baseY + Math.sin(t * tg.spd + tg.phase) * tg.amp;
+			}
+
+			for (const b of state.bullets) {
+				b.trail.push({ x: b.x, y: b.y });
+				if (b.trail.length > 14) b.trail.shift();
+				b.vx += state.wind * dt;
+				b.vy += 460 * dt;
+				b.x += b.vx * dt;
+				b.y += b.vy * dt;
+
+				for (let i = state.targets.length - 1; i >= 0; i--) {
+					const tg = state.targets[i];
+					if (Math.hypot(b.x - tg.x, b.y - tg.y) < b.r + tg.r) {
+						b.dead = true;
+						state.targets.splice(i, 1);
+						burst(tg.x, tg.y, tg.style.body, 22);
+						state.rings.push({ x: tg.x, y: tg.y, r: 14, maxR: 75, life: 0.4, color: "#fde047" });
+						shell.addObject(1);
+						break;
+					}
+				}
+			}
+
+			state.bullets = state.bullets.filter((b) => !b.dead && b.x < W + 40 && b.y < H + 40 && b.x > -40);
+			if (state.targets.length === 0) spawnWave();
+
+			for (const p of state.particles) {
+				p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.life -= dt;
+			}
+			state.particles = state.particles.filter((p) => p.life > 0);
+
+			for (const rg of state.rings) {
+				rg.r += 160 * dt; rg.life -= dt;
+			}
+			state.rings = state.rings.filter((r) => r.life > 0);
+		}
+
+		function draw() {
+			// Lush Fantasy Twilight-Sky Backdrop
+			const sky = ctx.createLinearGradient(0, 0, 0, H);
+			sky.addColorStop(0, "#1e3a8a");
+			sky.addColorStop(0.5, "#3b82f6");
+			sky.addColorStop(0.82, "#bae6fd");
+			sky.addColorStop(1, "#fef08a");
+			ctx.fillStyle = sky;
+			ctx.fillRect(0, 0, W, H);
+
+			// Clouds
+			ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+			for (const c of clouds) {
+				ctx.beginPath();
+				ctx.arc(c.x, c.y, 24 * c.s, 0, Math.PI * 2);
+				ctx.arc(c.x + 22 * c.s, c.y - 8 * c.s, 20 * c.s, 0, Math.PI * 2);
+				ctx.arc(c.x + 42 * c.s, c.y, 22 * c.s, 0, Math.PI * 2);
+				ctx.fill();
+			}
+
+			// Distant purple-blue mountains
+			ctx.fillStyle = "rgba(67, 56, 202, 0.35)";
+			ctx.beginPath();
+			ctx.moveTo(0, H - 56);
+			ctx.lineTo(180, H - 185);
+			ctx.lineTo(360, H - 95);
+			ctx.lineTo(560, H - 210);
+			ctx.lineTo(760, H - 115);
+			ctx.lineTo(W, H - 165);
+			ctx.lineTo(W, H - 56);
+			ctx.closePath();
+			ctx.fill();
+
+			// Rolling emerald hill & stone fortress base
+			const hillGrad = ctx.createLinearGradient(0, H - 70, 0, H);
+			hillGrad.addColorStop(0, "#22c55e");
+			hillGrad.addColorStop(1, "#15803d");
+			ctx.fillStyle = hillGrad;
+			ctx.fillRect(0, H - 58, W, 58);
+
+			ctx.beginPath();
+			ctx.arc(cannonPos.x, H - 50, 82, Math.PI, 0);
+			ctx.fill();
+
+			// Castle turret platform
+			ctx.fillStyle = "#475569";
+			ctx.beginPath();
+			ctx.roundRect(cannonPos.x - 42, H - 82, 84, 34, 8);
+			ctx.fill();
+
+			// Wind badge
+			if (state.wind !== 0) {
+				ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+				ctx.beginPath();
+				ctx.roundRect(16, 14, 196, 36, 12);
+				ctx.fill();
+				ctx.fillStyle = "#fde68a";
+				ctx.font = "900 14px 'Noto Sans TC', sans-serif";
+				ctx.textAlign = "left";
+				ctx.fillText(`💨 風向：${state.wind > 0 ? "順風 →" : "逆風 ←"} (${Math.abs(state.wind)})`, 28, 37);
+			}
+
+			// Glowing Trajectory Arc
+			const rad = (state.angleDeg * Math.PI) / 180;
+			const speed = 380 + state.power * 6.2;
+			const vx0 = Math.cos(rad) * speed;
+			const vy0 = -Math.sin(rad) * speed;
+			for (let i = 1; i <= 15; i++) {
+				const simT = i * 0.075;
+				const px = cannonPos.x + Math.cos(rad) * 56 + vx0 * simT + 0.5 * state.wind * simT * simT;
+				const py = cannonPos.y - Math.sin(rad) * 56 + vy0 * simT + 0.5 * 460 * simT * simT;
+				if (py > H - 52) break;
+				ctx.fillStyle = `rgba(254, 240, 138, ${0.85 - i * 0.045})`;
+				ctx.beginPath();
+				ctx.arc(px, py, 5 - i * 0.18, 0, Math.PI * 2);
+				ctx.fill();
+			}
+
+			// Ornate Brass & Sapphire Cannon
+			ctx.save();
+			ctx.translate(cannonPos.x, cannonPos.y);
+			ctx.rotate(-rad);
+			const rx = -state.recoil;
+			const barrelGrad = ctx.createLinearGradient(rx, -18, rx, 18);
+			barrelGrad.addColorStop(0, "#1e3a8a");
+			barrelGrad.addColorStop(0.45, "#60a5fa");
+			barrelGrad.addColorStop(1, "#0f172a");
+			ctx.fillStyle = barrelGrad;
+			ctx.strokeStyle = "#fbbf24";
+			ctx.lineWidth = 3;
+			ctx.beginPath();
+			ctx.roundRect(rx - 10, -18, 68, 36, 12);
+			ctx.fill();
+			ctx.stroke();
+			// Gold muzzle ring
+			ctx.fillStyle = "#fbbf24";
+			ctx.fillRect(rx + 46, -21, 12, 42);
+			ctx.restore();
+
+			// Ornate wheel
+			ctx.fillStyle = "#92400e";
+			ctx.strokeStyle = "#fbbf24";
+			ctx.lineWidth = 4;
+			ctx.beginPath();
+			ctx.arc(cannonPos.x, cannonPos.y + 14, 23, 0, Math.PI * 2);
+			ctx.fill();
+			ctx.stroke();
+			ctx.fillStyle = "#fef08a";
+			ctx.beginPath();
+			ctx.arc(cannonPos.x, cannonPos.y + 14, 8, 0, Math.PI * 2);
+			ctx.fill();
+
+			// Targets with glowing auras
+			for (const tg of state.targets) {
+				ctx.save();
+				ctx.translate(tg.x, tg.y);
+
+				const glow = ctx.createRadialGradient(0, 0, 8, 0, 0, tg.r * 1.65);
+				glow.addColorStop(0, tg.style.aura);
+				glow.addColorStop(1, "rgba(255,255,255,0)");
+				ctx.fillStyle = glow;
+				ctx.beginPath();
+				ctx.arc(0, 0, tg.r * 1.65, 0, Math.PI * 2);
+				ctx.fill();
+
+				ctx.fillStyle = tg.style.body;
+				ctx.strokeStyle = "#ffffff";
+				ctx.lineWidth = 4;
+				ctx.beginPath();
+				ctx.arc(0, 0, tg.r, 0, Math.PI * 2);
+				ctx.fill();
+				ctx.stroke();
+
+				ctx.font = "32px sans-serif";
+				ctx.textAlign = "center";
+				ctx.textBaseline = "middle";
+				ctx.fillText(tg.style.emoji, 0, 2);
+				ctx.restore();
+			}
+
+			// Comet-trail bullets
+			for (const b of state.bullets) {
+				b.trail.forEach((tp, idx) => {
+					ctx.fillStyle = `rgba(251, 191, 36, ${(idx / b.trail.length) * 0.6})`;
+					ctx.beginPath();
+					ctx.arc(tp.x, tp.y, b.r * (idx / b.trail.length), 0, Math.PI * 2);
+					ctx.fill();
+				});
+				const bg = ctx.createRadialGradient(b.x - 3, b.y - 3, 2, b.x, b.y, b.r);
+				bg.addColorStop(0, "#fef9c3");
+				bg.addColorStop(0.6, "#f59e0b");
+				bg.addColorStop(1, "#dc2626");
+				ctx.fillStyle = bg;
+				ctx.beginPath();
+				ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+				ctx.fill();
+			}
+
+			// Shockwave rings
+			for (const rg of state.rings) {
+				ctx.strokeStyle = rg.color;
+				ctx.globalAlpha = Math.max(0, rg.life * 2.4);
+				ctx.lineWidth = 4;
+				ctx.beginPath();
+				ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+				ctx.stroke();
+			}
+			ctx.globalAlpha = 1;
+
+			// Particles
+			for (const p of state.particles) {
+				ctx.globalAlpha = Math.max(0, p.life * 1.7);
+				ctx.fillStyle = p.color;
+				ctx.beginPath();
+				ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+				ctx.fill();
+			}
+			ctx.globalAlpha = 1;
+		}
+
+		function loop(ts) {
+			const dt = Math.min(0.05, (ts - lastTs) / 1000);
+			lastTs = ts;
+			if (shell.isRunning()) {
+				if (shell.isActive()) update(dt);
+				draw();
+				rafId = requestAnimationFrame(loop);
+			}
+		}
+
+		spawnWave();
+		draw();
+	</script>
+</body>
+</html>

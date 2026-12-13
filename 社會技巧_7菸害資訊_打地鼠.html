@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>單元七｜菸害資訊：菸害知識打地鼠</title>
+	<link rel="stylesheet" href="./pilot-social/shared/common.css" />
+	<style>
+		.meadow-stage {
+			position: relative;
+			background:
+				radial-gradient(circle at 85% 15%, rgba(254, 240, 138, 0.75) 0%, transparent 25%),
+				linear-gradient(180deg, #38bdf8 0%, #bae6fd 26%, #4ade80 26%, #16a34a 100%);
+			border-radius: 22px;
+			padding: 22px 18px 20px;
+			border: 3px solid #fde047;
+			box-shadow: inset 0 0 32px rgba(21, 128, 61, 0.35);
+			overflow: hidden;
+		}
+		.meadow-banner {
+			text-align: center;
+			margin-bottom: 14px;
+			font-size: 15px;
+			font-weight: 900;
+			color: #1e3a8a;
+			text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8);
+		}
+		.mole-board {
+			display: grid;
+			grid-template-columns: repeat(3, 1fr);
+			gap: 18px;
+			max-width: 780px;
+			margin: 0 auto;
+		}
+		.mole-hole {
+			position: relative;
+			height: 152px;
+			border-radius: 24px;
+			background:
+				radial-gradient(ellipse at 50% 85%, #451a03 0%, #78350f 45%, rgba(22, 101, 52, 0.45) 56%, transparent 62%);
+			overflow: hidden;
+			cursor: pointer;
+			user-select: none;
+			touch-action: manipulation;
+		}
+		.mole-hole::after {
+			content: "🌿";
+			position: absolute;
+			left: 10px;
+			bottom: 6px;
+			font-size: 20px;
+			pointer-events: none;
+		}
+		.mole-sprite {
+			position: absolute;
+			left: 50%;
+			bottom: -140px;
+			transform: translateX(-50%);
+			width: 84%;
+			max-width: 170px;
+			padding: 12px 10px 14px;
+			border-radius: 50% 50% 24px 24px / 44% 44% 18px 18px;
+			text-align: center;
+			transition: bottom 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+			box-shadow: 0 12px 24px rgba(0, 0, 0, 0.35), inset 0 6px 12px rgba(255, 255, 255, 0.35);
+			border: 3.5px solid #fef9c3;
+		}
+		.mole-hole.up .mole-sprite {
+			bottom: 14px;
+		}
+		.mole-sprite.normal {
+			background: linear-gradient(180deg, #fb923c 0%, #b45309 100%);
+			color: #ffffff;
+		}
+		.mole-sprite.gold {
+			background: linear-gradient(180deg, #fde047 0%, #f59e0b 100%);
+			color: #78350f;
+			box-shadow: 0 0 24px rgba(253, 224, 71, 0.85);
+		}
+		.mole-face {
+			font-size: 46px;
+			line-height: 1.05;
+		}
+		.mole-tag {
+			display: inline-block;
+			margin-top: 4px;
+			font-size: 12px;
+			font-weight: 900;
+			padding: 3px 10px;
+			border-radius: 999px;
+			background: rgba(255, 255, 255, 0.3);
+		}
+		.whack-pop {
+			position: absolute;
+			top: 12px;
+			left: 50%;
+			transform: translateX(-50%);
+			font-size: 24px;
+			font-weight: 900;
+			color: #fef08a;
+			text-shadow: 0 2px 8px rgba(0, 0, 0, 0.65);
+			pointer-events: none;
+			animation: popFloat 0.55s ease-out forwards;
+		}
+		@keyframes popFloat {
+			from { opacity: 1; transform: translate(-50%, 10px) scale(0.85); }
+			to { opacity: 0; transform: translate(-50%, -26px) scale(1.25); }
+		}
+		@media (max-width: 600px) {
+			.mole-board { gap: 10px; }
+			.mole-hole { height: 128px; }
+		}
+	</style>
+</head>
+<body>
+	<header class="top-bar" id="pilotTopBar"></header>
+	<div class="knowledge-banner" id="pilotKnowledgeBanner"></div>
+
+	<main class="game-container">
+		<section class="stage-card">
+			<div class="meadow-stage">
+				<div class="meadow-banner">🌻 陽光花園打地鼠：每打中 10 隻地鼠就會彈出 1 題單元七《菸害資訊》四選一知識題！</div>
+				<div class="mole-board" id="moleBoard"></div>
+			</div>
+		</section>
+	</main>
+
+	<script src="./pilot-social/shared/qrcode-lib.js"></script>
+	<script src="./pilot-social/data/units.js"></script>
+	<script src="./pilot-social/shared/game-shell.js"></script>
+	<script>
+		const board = document.getElementById("moleBoard");
+		const holes = [];
+		let spawnTimer = null;
+
+		for (let i = 0; i < 9; i++) {
+			const hole = document.createElement("div");
+			hole.className = "mole-hole";
+			hole.innerHTML = `<div class="mole-sprite normal"><div class="mole-face">🐹</div><span class="mole-tag">快打我！</span></div>`;
+			board.appendChild(hole);
+			const obj = {
+				el: hole,
+				sprite: hole.querySelector(".mole-sprite"),
+				face: hole.querySelector(".mole-face"),
+				tag: hole.querySelector(".mole-tag"),
+				active: false,
+				isGold: false,
+				hideTimeout: null
+			};
+			hole.addEventListener("pointerdown", (e) => {
+				e.preventDefault();
+				whack(obj);
+			});
+			holes.push(obj);
+		}
+
+		const shell = window.PilotShell.createGameShell({
+			unit: 7,
+			objectsPerQuiz: 10,
+			objectLabel: "地鼠",
+			rules: [
+				"地洞會冒出可愛的「🐹 花園地鼠」與閃亮的「👑 黃金地鼠（一次算 2 隻）」，快速點擊打擊！",
+				"每累計打中 10 隻地鼠，就會彈出 1 題單元七《菸害資訊》四選一知識題！",
+				"答完題後自動晉級下一關，地鼠冒出更快更刺激！"
+			],
+			onStart() {
+				clearAllHoles();
+				scheduleNextSpawn();
+			},
+			onLevelUp() {
+				scheduleNextSpawn();
+			},
+			onStop() {
+				if (spawnTimer) clearTimeout(spawnTimer);
+				spawnTimer = null;
+				clearAllHoles();
+			}
+		});
+
+		function clearAllHoles() {
+			holes.forEach((h) => {
+				if (h.hideTimeout) clearTimeout(h.hideTimeout);
+				h.hideTimeout = null;
+				h.active = false;
+				h.el.classList.remove("up");
+			});
+		}
+
+		function popFloatText(holeEl, text) {
+			const el = document.createElement("div");
+			el.className = "whack-pop";
+			el.textContent = text;
+			holeEl.appendChild(el);
+			setTimeout(() => el.remove(), 550);
+		}
+
+		function whack(h) {
+			if (!shell.isActive() || !h.active) return;
+			h.active = false;
+			if (h.hideTimeout) clearTimeout(h.hideTimeout);
+			h.el.classList.remove("up");
+			const val = h.isGold ? 2 : 1;
+			popFloatText(h.el, h.isGold ? "✨ POW! +2" : "💥 POW! +1");
+			shell.addObject(val);
+		}
+
+		function spawnMole() {
+			if (!shell.isRunning()) return;
+			if (!shell.isActive()) {
+				spawnTimer = setTimeout(spawnMole, 350);
+				return;
+			}
+			const lv = shell.getLevel();
+			const idle = holes.filter((h) => !h.active);
+			if (idle.length > 0) {
+				const h = idle[Math.floor(Math.random() * idle.length)];
+				h.isGold = Math.random() < 0.22;
+				h.sprite.className = `mole-sprite ${h.isGold ? "gold" : "normal"}`;
+				h.face.textContent = h.isGold ? "👑🐹" : "🐹";
+				h.tag.textContent = h.isGold ? "黃金地鼠 +2" : "點我打擊！";
+				h.active = true;
+				h.el.classList.add("up");
+
+				const stayMs = Math.max(780, 2100 - (lv - 1) * 230);
+				h.hideTimeout = setTimeout(() => {
+					h.active = false;
+					h.el.classList.remove("up");
+				}, stayMs);
+			}
+			scheduleNextSpawn();
+		}
+
+		function scheduleNextSpawn() {
+			if (!shell.isRunning()) return;
+			if (spawnTimer) clearTimeout(spawnTimer);
+			const lv = shell.getLevel();
+			const intervalMs = Math.max(360, 880 - (lv - 1) * 105);
+			spawnTimer = setTimeout(spawnMole, intervalMs);
+		}
+	</script>
+</body>
+</html>

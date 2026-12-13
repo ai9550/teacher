@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>單元八｜透析廣告：透析廣告貪食蛇</title>
+	<link rel="stylesheet" href="./pilot-social/shared/common.css" />
+	<style>
+		.dpad {
+			margin-top: 14px;
+			display: grid;
+			grid-template-columns: repeat(3, 72px);
+			grid-template-rows: repeat(2, 54px);
+			gap: 8px;
+			justify-content: center;
+		}
+		.dpad .up { grid-column: 2; grid-row: 1; }
+		.dpad .left { grid-column: 1; grid-row: 2; }
+		.dpad .down { grid-column: 2; grid-row: 2; }
+		.dpad .right { grid-column: 3; grid-row: 2; }
+	</style>
+</head>
+<body>
+	<header class="top-bar" id="pilotTopBar"></header>
+	<div class="knowledge-banner" id="pilotKnowledgeBanner"></div>
+
+	<main class="game-container">
+		<section class="stage-card">
+			<div class="game-canvas-wrap">
+				<canvas id="gameCanvas" width="760" height="480"></canvas>
+			</div>
+			<div class="dpad">
+				<button type="button" class="touch-btn up" id="btnUp">⬆️</button>
+				<button type="button" class="touch-btn left" id="btnLeft">⬅️</button>
+				<button type="button" class="touch-btn down" id="btnDown">⬇️</button>
+				<button type="button" class="touch-btn right" id="btnRight">➡️</button>
+			</div>
+		</section>
+	</main>
+
+	<script src="./pilot-social/shared/qrcode-lib.js"></script>
+	<script src="./pilot-social/data/units.js"></script>
+	<script src="./pilot-social/shared/game-shell.js"></script>
+	<script>
+		const canvas = document.getElementById("gameCanvas");
+		const ctx = canvas.getContext("2d");
+		const W = canvas.width;
+		const H = canvas.height;
+		const CELL = 40;
+		const COLS = W / CELL; // 19
+		const ROWS = H / CELL; // 12
+
+		let rafId = null;
+		let lastTs = 0;
+		let stepAcc = 0;
+
+		const foodIcons = ["🍎", "🍓", "🍇", "🍊", "🍒", "🍉", "🌟"];
+		const state = {
+			snake: [],
+			dir: { x: 1, y: 0 },
+			nextDir: { x: 1, y: 0 },
+			foods: [],
+			particles: []
+		};
+
+		const shell = window.PilotShell.createGameShell({
+			unit: 8,
+			objectsPerQuiz: 10,
+			objectLabel: "水果寶物",
+			rules: [
+				"使用鍵盤方向鍵（WASD）、在畫面上滑動，或點按下方方向鍵控制星光龍蛇！",
+				"吃掉花園裡發光的水果寶物讓蛇身成長，每吃滿 10 個物品就會彈出 1 題單元八《透析廣告》四選一知識題！",
+				"答完題後不論對錯都可繼續遊玩，且蛇速會隨關卡越來越刺激！"
+			],
+			onStart() {
+				resetSnake();
+				spawnFoods();
+				state.particles = [];
+				stepAcc = 0;
+				lastTs = performance.now();
+				if (rafId) cancelAnimationFrame(rafId);
+				rafId = requestAnimationFrame(loop);
+			},
+			onLevelUp() {
+				spawnFoods();
+			},
+			onStop() {
+				if (rafId) cancelAnimationFrame(rafId);
+				rafId = null;
+			}
+		});
+
+		function resetSnake() {
+			const cx = Math.floor(COLS / 2);
+			const cy = Math.floor(ROWS / 2);
+			state.snake = [
+				{ x: cx, y: cy },
+				{ x: cx - 1, y: cy },
+				{ x: cx - 2, y: cy }
+			];
+			state.dir = { x: 1, y: 0 };
+			state.nextDir = { x: 1, y: 0 };
+		}
+
+		function freeCell(occupied) {
+			for (let tries = 0; tries < 220; tries++) {
+				const x = Math.floor(Math.random() * COLS);
+				const y = Math.floor(Math.random() * ROWS);
+				if (!occupied.has(`${x},${y}`)) return { x, y };
+			}
+			return { x: 1, y: 1 };
+		}
+
+		function spawnFoods() {
+			const occ = new Set(state.snake.map((s) => `${s.x},${s.y}`));
+			state.foods = [];
+			// Keep 3 vibrant fruits on board at once so eating 10 feels snappy and fun!
+			for (let i = 0; i < 3; i++) {
+				const pos = freeCell(occ);
+				occ.add(`${pos.x},${pos.y}`);
+				state.foods.push({
+					...pos,
+					icon: foodIcons[Math.floor(Math.random() * foodIcons.length)],
+					phase: Math.random() * Math.PI * 2
+				});
+			}
+		}
+
+		function replaceFood(idx) {
+			const occ = new Set([
+				...state.snake.map((s) => `${s.x},${s.y}`),
+				...state.foods.map((f) => `${f.x},${f.y}`)
+			]);
+			const pos = freeCell(occ);
+			state.foods[idx] = {
+				...pos,
+				icon: foodIcons[Math.floor(Math.random() * foodIcons.length)],
+				phase: Math.random() * Math.PI * 2
+			};
+		}
+
+		function setDirection(dx, dy) {
+			if (!shell.isActive()) return;
+			if (dx === -state.dir.x && dy === -state.dir.y) return;
+			state.nextDir = { x: dx, y: dy };
+		}
+
+		document.getElementById("btnUp").addEventListener("pointerdown", (e) => { e.preventDefault(); setDirection(0, -1); });
+		document.getElementById("btnDown").addEventListener("pointerdown", (e) => { e.preventDefault(); setDirection(0, 1); });
+		document.getElementById("btnLeft").addEventListener("pointerdown", (e) => { e.preventDefault(); setDirection(-1, 0); });
+		document.getElementById("btnRight").addEventListener("pointerdown", (e) => { e.preventDefault(); setDirection(1, 0); });
+
+		window.addEventListener("keydown", (e) => {
+			if (!shell.isActive()) return;
+			if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") { e.preventDefault(); setDirection(0, -1); }
+			if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") { e.preventDefault(); setDirection(0, 1); }
+			if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") { e.preventDefault(); setDirection(-1, 0); }
+			if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") { e.preventDefault(); setDirection(1, 0); }
+		});
+
+		let swX = 0, swY = 0;
+		canvas.addEventListener("pointerdown", (e) => { swX = e.clientX; swY = e.clientY; });
+		canvas.addEventListener("pointerup", (e) => {
+			if (!shell.isActive()) return;
+			const dx = e.clientX - swX, dy = e.clientY - swY;
+			if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return;
+			if (Math.abs(dx) > Math.abs(dy)) setDirection(dx > 0 ? 1 : -1, 0);
+			else setDirection(0, dy > 0 ? 1 : -1);
+		});
+
+		function burst(x, y) {
+			for (let i = 0; i < 14; i++) {
+				const a = Math.random() * Math.PI * 2;
+				const sp = 70 + Math.random() * 160;
+				state.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.45, color: i % 2 ? "#fde047" : "#fb923c" });
+			}
+		}
+
+		function step() {
+			state.dir = state.nextDir;
+			const head = state.snake[0];
+			const nx = (head.x + state.dir.x + COLS) % COLS;
+			const ny = (head.y + state.dir.y + ROWS) % ROWS;
+
+			if (state.snake.some((seg, idx) => idx > 0 && seg.x === nx && seg.y === ny)) {
+				shell.showWarning("💫 撞到自己身體了！已自動整理路線，繼續吃水果寶物！");
+				resetSnake();
+				return;
+			}
+
+			state.snake.unshift({ x: nx, y: ny });
+
+			const hitIdx = state.foods.findIndex((f) => f.x === nx && f.y === ny);
+			if (hitIdx !== -1) {
+				burst(nx * CELL + CELL / 2, ny * CELL + CELL / 2);
+				replaceFood(hitIdx);
+				shell.addObject(1);
+				return;
+			}
+
+			state.snake.pop();
+		}
+
+		function draw() {
+			const t = performance.now() / 1000;
+
+			// Royal Enchanted Emerald Garden Checkerboard
+			for (let r = 0; r < ROWS; r++) {
+				for (let c = 0; c < COLS; c++) {
+					ctx.fillStyle = (r + c) % 2 === 0 ? "#064e3b" : "#065f46";
+					ctx.fillRect(c * CELL, r * CELL, CELL, CELL);
+				}
+			}
+
+			// Decorative golden border frame
+			ctx.strokeStyle = "rgba(251, 191, 36, 0.5)";
+			ctx.lineWidth = 4;
+			ctx.strokeRect(2, 2, W - 4, H - 4);
+
+			// Pulsing Radiant Fruits
+			for (const f of state.foods) {
+				const fx = f.x * CELL + CELL / 2;
+				const fy = f.y * CELL + CELL / 2;
+				const pulse = 18 + Math.sin(t * 5 + f.phase) * 3;
+				const g = ctx.createRadialGradient(fx, fy, 4, fx, fy, pulse + 6);
+				g.addColorStop(0, "rgba(254, 240, 138, 0.75)");
+				g.addColorStop(1, "rgba(251, 191, 36, 0)");
+				ctx.fillStyle = g;
+				ctx.beginPath();
+				ctx.arc(fx, fy, pulse + 6, 0, Math.PI * 2);
+				ctx.fill();
+
+				ctx.font = "28px sans-serif";
+				ctx.textAlign = "center";
+				ctx.textBaseline = "middle";
+				ctx.fillText(f.icon, fx, fy + 1);
+			}
+
+			// Rainbow-Gold Glowing Dragon Snake
+			state.snake.forEach((seg, idx) => {
+				const sx = seg.x * CELL + 3;
+				const sy = seg.y * CELL + 3;
+				const sz = CELL - 6;
+				const hue = (28 + idx * 14) % 360;
+				ctx.fillStyle = idx === 0 ? "#fbbf24" : `hsl(${hue}, 92%, 58%)`;
+				ctx.strokeStyle = "#fef9c3";
+				ctx.lineWidth = 2;
+				ctx.beginPath();
+				ctx.roundRect(sx, sy, sz, sz, idx === 0 ? 13 : 10);
+				ctx.fill();
+				ctx.stroke();
+
+				if (idx === 0) {
+					ctx.fillStyle = "#0f172a";
+					ctx.beginPath();
+					ctx.arc(sx + sz * 0.32, sy + sz * 0.35, 3.6, 0, Math.PI * 2);
+					ctx.arc(sx + sz * 0.68, sy + sz * 0.35, 3.6, 0, Math.PI * 2);
+					ctx.fill();
+					ctx.fillStyle = "#ffffff";
+					ctx.beginPath();
+					ctx.arc(sx + sz * 0.3, sy + sz * 0.32, 1.3, 0, Math.PI * 2);
+					ctx.arc(sx + sz * 0.66, sy + sz * 0.32, 1.3, 0, Math.PI * 2);
+					ctx.fill();
+				}
+			});
+
+			for (const p of state.particles) {
+				ctx.globalAlpha = Math.max(0, p.life * 2);
+				ctx.fillStyle = p.color;
+				ctx.beginPath();
+				ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2);
+				ctx.fill();
+			}
+			ctx.globalAlpha = 1;
+		}
+
+		function loop(ts) {
+			const dt = Math.min(0.05, (ts - lastTs) / 1000);
+			lastTs = ts;
+			if (shell.isRunning()) {
+				if (shell.isActive()) {
+					const stepInterval = Math.max(0.085, 0.19 - (shell.getLevel() - 1) * 0.02);
+					stepAcc += dt;
+					while (stepAcc >= stepInterval) {
+						stepAcc -= stepInterval;
+						step();
+						if (!shell.isActive()) break;
+					}
+					for (const p of state.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+					state.particles = state.particles.filter((p) => p.life > 0);
+				}
+				draw();
+				rafId = requestAnimationFrame(loop);
+			}
+		}
+
+		resetSnake();
+		spawnFoods();
+		draw();
+	</script>
+</body>
+</html>

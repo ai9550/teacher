@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>單元四｜溝通技巧：傾聽溝通打磚塊</title>
+	<link rel="stylesheet" href="./pilot-social/shared/common.css" />
+</head>
+<body>
+	<header class="top-bar" id="pilotTopBar"></header>
+	<div class="knowledge-banner" id="pilotKnowledgeBanner"></div>
+
+	<main class="game-container">
+		<section class="stage-card">
+			<div class="game-canvas-wrap">
+				<canvas id="gameCanvas" width="900" height="520"></canvas>
+			</div>
+			<div class="touch-controls">
+				<button type="button" class="touch-btn" id="btnLeft">⬅️ 左移板子</button>
+				<button type="button" class="touch-btn" id="btnRight">➡️ 右移板子</button>
+			</div>
+		</section>
+	</main>
+
+	<script src="./pilot-social/shared/qrcode-lib.js"></script>
+	<script src="./pilot-social/data/units.js"></script>
+	<script src="./pilot-social/shared/game-shell.js"></script>
+	<script>
+		const canvas = document.getElementById("gameCanvas");
+		const ctx = canvas.getContext("2d");
+		const W = canvas.width;
+		const H = canvas.height;
+
+		let rafId = null;
+		let lastTs = 0;
+
+		const keys = { left: false, right: false };
+		const state = {
+			paddleX: W / 2,
+			paddleW: 155,
+			paddleH: 18,
+			wideTimer: 0,
+			ball: { x: W / 2, y: H - 72, vx: 260, vy: -330, r: 11, trail: [] },
+			bricks: [],
+			powerups: [],
+			particles: [],
+			rings: []
+		};
+
+		const shell = window.PilotShell.createGameShell({
+			unit: 4,
+			objectsPerQuiz: 10,
+			objectLabel: "寶石磚塊",
+			rules: [
+				"在畫面上左右滑動、用滑鼠移動，或用鍵盤方向鍵控制發光能量板反彈彗星球！",
+				"每擊碎 10 塊霓虹寶石磚塊，就會彈出 1 題單元四《溝通技巧》四選一知識題！",
+				"接住掉落的「⭐ 加寬板子」道具可讓反彈更容易！"
+			],
+			onStart() {
+				state.paddleX = W / 2;
+				state.paddleW = 155;
+				state.wideTimer = 0;
+				state.powerups = [];
+				state.particles = [];
+				state.rings = [];
+				buildBricks();
+				resetBall(1);
+				lastTs = performance.now();
+				if (rafId) cancelAnimationFrame(rafId);
+				rafId = requestAnimationFrame(loop);
+			},
+			onLevelUp(lv) {
+				const spd = Math.hypot(state.ball.vx, state.ball.vy);
+				const target = Math.min(680, 415 + (lv - 1) * 45);
+				if (spd > 0) {
+					state.ball.vx = (state.ball.vx / spd) * target;
+					state.ball.vy = (state.ball.vy / spd) * target;
+				}
+			},
+			onStop() {
+				if (rafId) cancelAnimationFrame(rafId);
+				rafId = null;
+			}
+		});
+
+		const brickPalettes = [
+			{ top: "#34d399", bot: "#059669", glow: "#6ee7b7" },
+			{ top: "#38bdf8", bot: "#0284c7", glow: "#7dd3fc" },
+			{ top: "#c084fc", bot: "#7c3aed", glow: "#e9d5ff" },
+			{ top: "#fbbf24", bot: "#d97706", glow: "#fef08a" },
+			{ top: "#f472b6", bot: "#db2777", glow: "#fbcfe8" }
+		];
+
+		function resetBall(lv) {
+			const speed = 400 + (lv - 1) * 45;
+			const angle = -Math.PI / 2 + (Math.random() * 0.7 - 0.35);
+			state.ball = {
+				x: state.paddleX,
+				y: H - 76,
+				vx: Math.cos(angle) * speed,
+				vy: Math.sin(angle) * speed,
+				r: 11,
+				trail: []
+			};
+		}
+
+		function buildBricks() {
+			state.bricks = [];
+			const cols = 7;
+			const rows = 4;
+			const pad = 10;
+			const marginX = 32;
+			const bw = (W - marginX * 2 - pad * (cols - 1)) / cols;
+			const bh = 36;
+			for (let r = 0; r < rows; r++) {
+				for (let c = 0; c < cols; c++) {
+					state.bricks.push({
+						x: marginX + c * (bw + pad),
+						y: 36 + r * (bh + pad),
+						w: bw,
+						h: bh,
+						pal: brickPalettes[(r + c) % brickPalettes.length],
+						alive: true
+					});
+				}
+			}
+		}
+
+		function movePaddleToClientX(clientX) {
+			const rect = canvas.getBoundingClientRect();
+			const x = ((clientX - rect.left) / rect.width) * W;
+			state.paddleX = Math.max(state.paddleW / 2 + 8, Math.min(W - state.paddleW / 2 - 8, x));
+		}
+		canvas.addEventListener("pointermove", (e) => { if (shell.isActive()) movePaddleToClientX(e.clientX); });
+		canvas.addEventListener("pointerdown", (e) => { if (shell.isActive()) movePaddleToClientX(e.clientX); });
+
+		window.addEventListener("keydown", (e) => {
+			if (e.key === "ArrowLeft" || e.key === "a") keys.left = true;
+			if (e.key === "ArrowRight" || e.key === "d") keys.right = true;
+		});
+		window.addEventListener("keyup", (e) => {
+			if (e.key === "ArrowLeft" || e.key === "a") keys.left = false;
+			if (e.key === "ArrowRight" || e.key === "d") keys.right = false;
+		});
+		function bindHold(id, dir) {
+			const btn = document.getElementById(id);
+			btn.addEventListener("pointerdown", (e) => { e.preventDefault(); keys[dir] = true; });
+			btn.addEventListener("pointerup", () => { keys[dir] = false; });
+			btn.addEventListener("pointerleave", () => { keys[dir] = false; });
+		}
+		bindHold("btnLeft", "left");
+		bindHold("btnRight", "right");
+
+		function burst(x, y, color) {
+			for (let i = 0; i < 14; i++) {
+				const a = Math.random() * Math.PI * 2;
+				const sp = 80 + Math.random() * 170;
+				state.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.5, color, r: 3 + Math.random() * 3 });
+			}
+		}
+
+		function update(dt) {
+			if (keys.left) state.paddleX -= 580 * dt;
+			if (keys.right) state.paddleX += 580 * dt;
+
+			if (state.wideTimer > 0) {
+				state.wideTimer -= dt;
+				state.paddleW = 225;
+			} else {
+				state.paddleW = Math.max(120, 160 - (shell.getLevel() - 1) * 7);
+			}
+			state.paddleX = Math.max(state.paddleW / 2 + 8, Math.min(W - state.paddleW / 2 - 8, state.paddleX));
+
+			const b = state.ball;
+			b.trail.push({ x: b.x, y: b.y });
+			if (b.trail.length > 14) b.trail.shift();
+			b.x += b.vx * dt;
+			b.y += b.vy * dt;
+
+			if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx); }
+			if (b.x + b.r > W) { b.x = W - b.r; b.vx = -Math.abs(b.vx); }
+			if (b.y - b.r < 0) { b.y = b.r; b.vy = Math.abs(b.vy); }
+
+			const py = H - 40;
+			if (b.vy > 0 && b.y + b.r >= py && b.y - b.r <= py + state.paddleH) {
+				if (b.x >= state.paddleX - state.paddleW / 2 - 6 && b.x <= state.paddleX + state.paddleW / 2 + 6) {
+					const rel = (b.x - state.paddleX) / (state.paddleW / 2);
+					const spd = Math.hypot(b.vx, b.vy);
+					const bounceAng = rel * 1.1;
+					b.vx = Math.sin(bounceAng) * spd;
+					b.vy = -Math.abs(Math.cos(bounceAng) * spd);
+					b.y = py - b.r;
+					burst(b.x, py, "#67e8f9");
+					shell.sfx.shoot();
+				}
+			}
+
+			if (b.y - b.r > H) {
+				shell.showWarning("💫 能量球漏接了！已重新發球，繼續擊碎磚塊！");
+				resetBall(shell.getLevel());
+			}
+
+			for (const br of state.bricks) {
+				if (!br.alive) continue;
+				const cx = Math.max(br.x, Math.min(b.x, br.x + br.w));
+				const cy = Math.max(br.y, Math.min(b.y, br.y + br.h));
+				const dx = b.x - cx;
+				const dy = b.y - cy;
+				if (dx * dx + dy * dy <= b.r * b.r) {
+					br.alive = false;
+					if (Math.abs(dx) > Math.abs(dy)) b.vx = -b.vx;
+					else b.vy = -b.vy;
+
+					burst(br.x + br.w / 2, br.y + br.h / 2, br.pal.glow);
+					state.rings.push({ x: br.x + br.w / 2, y: br.y + br.h / 2, r: 10, life: 0.35, color: br.pal.glow });
+					shell.addObject(1);
+
+					if (Math.random() < 0.22) {
+						state.powerups.push({ x: br.x + br.w / 2, y: br.y + br.h / 2, vy: 175 });
+					}
+					break;
+				}
+			}
+
+			if (!state.bricks.some((br) => br.alive)) buildBricks();
+
+			for (const pw of state.powerups) {
+				pw.y += pw.vy * dt;
+				if (pw.y >= py - 12 && pw.y <= py + 24 && Math.abs(pw.x - state.paddleX) <= state.paddleW / 2 + 14) {
+					pw.dead = true;
+					state.wideTimer = 8;
+					shell.sfx.good();
+				}
+			}
+			state.powerups = state.powerups.filter((p) => !p.dead && p.y < H + 20);
+
+			for (const p of state.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+			state.particles = state.particles.filter((p) => p.life > 0);
+			for (const rg of state.rings) { rg.r += 150 * dt; rg.life -= dt; }
+			state.rings = state.rings.filter((r) => r.life > 0);
+		}
+
+		function draw() {
+			// Neon Crystal Synthwave Arena
+			const bg = ctx.createLinearGradient(0, 0, 0, H);
+			bg.addColorStop(0, "#090d1f");
+			bg.addColorStop(0.6, "#1e1b4b");
+			bg.addColorStop(1, "#0f172a");
+			ctx.fillStyle = bg;
+			ctx.fillRect(0, 0, W, H);
+
+			// Glowing grid backdrop
+			ctx.strokeStyle = "rgba(56, 189, 248, 0.12)";
+			ctx.lineWidth = 1;
+			for (let x = 0; x <= W; x += 45) {
+				ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
+			}
+			for (let y = 0; y <= H; y += 45) {
+				ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+			}
+
+			// Beveled Glowing Jewel Bricks
+			for (const br of state.bricks) {
+				if (!br.alive) continue;
+				const g = ctx.createLinearGradient(br.x, br.y, br.x, br.y + br.h);
+				g.addColorStop(0, br.pal.top);
+				g.addColorStop(1, br.pal.bot);
+				ctx.fillStyle = g;
+				ctx.strokeStyle = br.pal.glow;
+				ctx.lineWidth = 2;
+				ctx.beginPath();
+				ctx.roundRect(br.x, br.y, br.w, br.h, 9);
+				ctx.fill();
+				ctx.stroke();
+
+				// Specular top sheen
+				ctx.fillStyle = "rgba(255, 255, 255, 0.3)";
+				ctx.beginPath();
+				ctx.roundRect(br.x + 5, br.y + 4, br.w - 10, 9, 4);
+				ctx.fill();
+			}
+
+			// Powerups
+			for (const pw of state.powerups) {
+				ctx.fillStyle = "#fbbf24";
+				ctx.strokeStyle = "#fef9c3";
+				ctx.lineWidth = 2;
+				ctx.beginPath();
+				ctx.roundRect(pw.x - 44, pw.y - 14, 88, 28, 14);
+				ctx.fill();
+				ctx.stroke();
+				ctx.fillStyle = "#78350f";
+				ctx.font = "900 12px 'Noto Sans TC', sans-serif";
+				ctx.textAlign = "center";
+				ctx.textBaseline = "middle";
+				ctx.fillText("⭐ 加寬板子", pw.x, pw.y);
+			}
+
+			// Neon Metallic Paddle
+			const py = H - 40;
+			ctx.shadowColor = "#34d399";
+			ctx.shadowBlur = 18;
+			const pGrad = ctx.createLinearGradient(state.paddleX - state.paddleW / 2, py, state.paddleX + state.paddleW / 2, py);
+			pGrad.addColorStop(0, "#10b981");
+			pGrad.addColorStop(0.5, "#67e8f9");
+			pGrad.addColorStop(1, "#38bdf8");
+			ctx.fillStyle = pGrad;
+			ctx.beginPath();
+			ctx.roundRect(state.paddleX - state.paddleW / 2, py, state.paddleW, state.paddleH, 10);
+			ctx.fill();
+			ctx.shadowBlur = 0;
+
+			// Comet trail
+			state.ball.trail.forEach((tp, i) => {
+				ctx.fillStyle = `rgba(253, 224, 71, ${(i / state.ball.trail.length) * 0.55})`;
+				ctx.beginPath();
+				ctx.arc(tp.x, tp.y, state.ball.r * (i / state.ball.trail.length), 0, Math.PI * 2);
+				ctx.fill();
+			});
+
+			// Radiant Energy Ball
+			ctx.shadowColor = "#fde047";
+			ctx.shadowBlur = 18;
+			ctx.fillStyle = "#fef9c3";
+			ctx.beginPath();
+			ctx.arc(state.ball.x, state.ball.y, state.ball.r, 0, Math.PI * 2);
+			ctx.fill();
+			ctx.shadowBlur = 0;
+
+			// Shockwaves & Particles
+			for (const rg of state.rings) {
+				ctx.strokeStyle = rg.color;
+				ctx.globalAlpha = Math.max(0, rg.life * 2.5);
+				ctx.lineWidth = 3;
+				ctx.beginPath();
+				ctx.arc(rg.x, rg.y, rg.r, 0, Math.PI * 2);
+				ctx.stroke();
+			}
+			for (const p of state.particles) {
+				ctx.globalAlpha = Math.max(0, p.life * 2);
+				ctx.fillStyle = p.color;
+				ctx.beginPath();
+				ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+				ctx.fill();
+			}
+			ctx.globalAlpha = 1;
+		}
+
+		function loop(ts) {
+			const dt = Math.min(0.05, (ts - lastTs) / 1000);
+			lastTs = ts;
+			if (shell.isRunning()) {
+				if (shell.isActive()) update(dt);
+				draw();
+				rafId = requestAnimationFrame(loop);
+			}
+		}
+
+		buildBricks();
+		draw();
+	</script>
+</body>
+</html>

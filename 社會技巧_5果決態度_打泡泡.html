@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>單元五｜果決態度：果決表達打泡泡</title>
+	<link rel="stylesheet" href="./pilot-social/shared/common.css" />
+</head>
+<body>
+	<header class="top-bar" id="pilotTopBar"></header>
+	<div class="knowledge-banner" id="pilotKnowledgeBanner"></div>
+
+	<main class="game-container">
+		<section class="stage-card">
+			<div class="game-canvas-wrap">
+				<canvas id="gameCanvas" width="760" height="540"></canvas>
+			</div>
+			<div class="touch-controls">
+				<button type="button" class="touch-btn" id="btnAimLeft">⬅️ 左轉</button>
+				<button type="button" class="touch-btn primary" id="btnShoot">🫧 發射水晶泡泡</button>
+				<button type="button" class="touch-btn" id="btnAimRight">➡️ 右轉</button>
+			</div>
+		</section>
+	</main>
+
+	<script src="./pilot-social/shared/qrcode-lib.js"></script>
+	<script src="./pilot-social/data/units.js"></script>
+	<script src="./pilot-social/shared/game-shell.js"></script>
+	<script>
+		const canvas = document.getElementById("gameCanvas");
+		const ctx = canvas.getContext("2d");
+		const W = canvas.width;
+		const H = canvas.height;
+		const unit = window.getPilotUnit(5);
+		const cats = unit.bubbleCategories;
+
+		const R = 24;
+		const COLS = 13;
+		const ROWS = 11;
+		const ROW_H = R * Math.sqrt(3);
+		const OFFSET_X = (W - (COLS * R * 2 + R)) / 2 + R;
+		const OFFSET_Y = 34;
+		const SHOOTER = { x: W / 2, y: H - 38 };
+
+		const bgBubbles = Array.from({ length: 24 }, () => ({
+			x: Math.random() * W,
+			y: Math.random() * H,
+			r: 3 + Math.random() * 8,
+			vy: 14 + Math.random() * 22
+		}));
+
+		let rafId = null;
+		let lastTs = 0;
+
+		const state = {
+			grid: [],
+			aimAngle: -Math.PI / 2,
+			currentCat: 0,
+			nextCat: 1,
+			flying: null,
+			particles: [],
+			shotsUntilDrop: 6
+		};
+
+		const shell = window.PilotShell.createGameShell({
+			unit: 5,
+			objectsPerQuiz: 10,
+			objectLabel: "泡泡",
+			rules: [
+				"移動滑鼠或手指瞄準，點擊畫面（或按空白鍵／發射鈕）射出水晶泡泡！",
+				"湊齊 3 顆以上同色水晶泡泡即可連鎖消除（可利用左右牆壁反彈）！",
+				"每累計消除 10 顆泡泡，就會彈出 1 題單元五《果決態度》四選一知識題！"
+			],
+			onStart() {
+				initBoard(1);
+				lastTs = performance.now();
+				if (rafId) cancelAnimationFrame(rafId);
+				rafId = requestAnimationFrame(loop);
+			},
+			onLevelUp(lv) {
+				state.shotsUntilDrop = Math.max(4, 7 - Math.floor(lv / 2));
+			},
+			onStop() {
+				if (rafId) cancelAnimationFrame(rafId);
+				rafId = null;
+			}
+		});
+
+		function activeCatCount() { return shell.getLevel() >= 2 ? 5 : 4; }
+		function randomCat() { return Math.floor(Math.random() * activeCatCount()); }
+
+		function cellCenter(r, c) {
+			return { x: OFFSET_X + c * (R * 2) + (r % 2 === 1 ? R : 0), y: OFFSET_Y + r * ROW_H };
+		}
+
+		function initBoard(lv) {
+			state.grid = Array.from({ length: ROWS }, () => Array(COLS).fill(-1));
+			const startRows = Math.min(5, 3 + Math.floor(lv / 2));
+			for (let r = 0; r < startRows; r++) {
+				const maxC = r % 2 === 1 ? COLS - 1 : COLS;
+				for (let c = 0; c < maxC; c++) state.grid[r][c] = randomCat();
+			}
+			state.flying = null;
+			state.particles = [];
+			state.currentCat = randomCat();
+			state.nextCat = randomCat();
+			state.shotsUntilDrop = 6;
+		}
+
+		function pushNewTopRow() {
+			for (let r = ROWS - 1; r > 0; r--) state.grid[r] = [...state.grid[r - 1]];
+			state.grid[0] = Array(COLS).fill(-1);
+			for (let c = 0; c < COLS; c++) state.grid[0][c] = randomCat();
+			if (state.grid[ROWS - 1].some((v) => v !== -1)) {
+				for (let r = ROWS - 3; r < ROWS; r++) state.grid[r].fill(-1);
+				shell.showWarning("🫧 泡泡逼近底部！已自動幫你清理下方泡泡，繼續瞄準消除！");
+			}
+		}
+
+		function shoot() {
+			if (!shell.isActive() || state.flying) return;
+			const speed = 740;
+			state.flying = {
+				x: SHOOTER.x, y: SHOOTER.y,
+				vx: Math.cos(state.aimAngle) * speed,
+				vy: Math.sin(state.aimAngle) * speed,
+				cat: state.currentCat
+			};
+			state.currentCat = state.nextCat;
+			state.nextCat = randomCat();
+			shell.sfx.shoot();
+		}
+
+		function updateAim(clientX, clientY) {
+			const rect = canvas.getBoundingClientRect();
+			const x = ((clientX - rect.left) / rect.width) * W;
+			const y = ((clientY - rect.top) / rect.height) * H;
+			let ang = Math.atan2(y - SHOOTER.y, x - SHOOTER.x);
+			if (ang > -0.18) ang = -0.18;
+			if (ang < -Math.PI + 0.18) ang = -Math.PI + 0.18;
+			state.aimAngle = ang;
+		}
+
+		canvas.addEventListener("pointermove", (e) => { if (shell.isActive()) updateAim(e.clientX, e.clientY); });
+		canvas.addEventListener("pointerdown", (e) => { if (!shell.isActive()) return; updateAim(e.clientX, e.clientY); shoot(); });
+
+		document.getElementById("btnAimLeft").addEventListener("click", () => { state.aimAngle = Math.max(-Math.PI + 0.2, state.aimAngle - 0.14); });
+		document.getElementById("btnAimRight").addEventListener("click", () => { state.aimAngle = Math.min(-0.2, state.aimAngle + 0.14); });
+		document.getElementById("btnShoot").addEventListener("click", shoot);
+
+		window.addEventListener("keydown", (e) => {
+			if (!shell.isActive()) return;
+			if (e.key === "ArrowLeft" || e.key === "a") state.aimAngle = Math.max(-Math.PI + 0.2, state.aimAngle - 0.1);
+			if (e.key === "ArrowRight" || e.key === "d") state.aimAngle = Math.min(-0.2, state.aimAngle + 0.1);
+			if (e.key === " " || e.key === "ArrowUp") { e.preventDefault(); shoot(); }
+		});
+
+		function getNeighbors(r, c) {
+			const dirs = r % 2 === 0
+				? [[-1, -1], [-1, 0], [0, -1], [0, 1], [1, -1], [1, 0]]
+				: [[-1, 0], [-1, 1], [0, -1], [0, 1], [1, 0], [1, 1]];
+			const res = [];
+			for (const [dr, dc] of dirs) {
+				const nr = r + dr, nc = c + dc;
+				const maxC = nr % 2 === 1 ? COLS - 1 : COLS;
+				if (nr >= 0 && nr < ROWS && nc >= 0 && nc < maxC) res.push([nr, nc]);
+			}
+			return res;
+		}
+
+		function popBurst(x, y, color) {
+			for (let i = 0; i < 10; i++) {
+				const a = Math.random() * Math.PI * 2;
+				const sp = 70 + Math.random() * 160;
+				state.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.5, color, r: 3 + Math.random() * 3 });
+			}
+		}
+
+		function snapBubble(b) {
+			let bestR = 0, bestC = 0, bestDist = Infinity;
+			for (let r = 0; r < ROWS; r++) {
+				const maxC = r % 2 === 1 ? COLS - 1 : COLS;
+				for (let c = 0; c < maxC; c++) {
+					if (state.grid[r][c] !== -1) continue;
+					const pos = cellCenter(r, c);
+					const d = Math.hypot(b.x - pos.x, b.y - pos.y);
+					if (d < bestDist) { bestDist = d; bestR = r; bestC = c; }
+				}
+			}
+
+			state.grid[bestR][bestC] = b.cat;
+
+			const visited = new Set([`${bestR},${bestC}`]);
+			const queue = [[bestR, bestC]];
+			const cluster = [[bestR, bestC]];
+			while (queue.length > 0) {
+				const [cr, cc] = queue.shift();
+				for (const [nr, nc] of getNeighbors(cr, cc)) {
+					const k = `${nr},${nc}`;
+					if (!visited.has(k) && state.grid[nr][nc] === b.cat) {
+						visited.add(k); queue.push([nr, nc]); cluster.push([nr, nc]);
+					}
+				}
+			}
+
+			if (cluster.length >= 3) {
+				const catObj = cats[b.cat];
+				for (const [pr, pc] of cluster) {
+					const pos = cellCenter(pr, pc);
+					popBurst(pos.x, pos.y, catObj.light);
+					state.grid[pr][pc] = -1;
+				}
+				const anchored = new Set();
+				const aq = [];
+				for (let c = 0; c < COLS; c++) {
+					if (state.grid[0][c] !== -1) { anchored.add(`0,${c}`); aq.push([0, c]); }
+				}
+				while (aq.length > 0) {
+					const [cr, cc] = aq.shift();
+					for (const [nr, nc] of getNeighbors(cr, cc)) {
+						const k = `${nr},${nc}`;
+						if (!anchored.has(k) && state.grid[nr][nc] !== -1) { anchored.add(k); aq.push([nr, nc]); }
+					}
+				}
+				let dropped = 0;
+				for (let r = 0; r < ROWS; r++) {
+					for (let c = 0; c < COLS; c++) {
+						if (state.grid[r][c] !== -1 && !anchored.has(`${r},${c}`)) {
+							const pos = cellCenter(r, c);
+							popBurst(pos.x, pos.y, cats[state.grid[r][c]].light);
+							state.grid[r][c] = -1;
+							dropped++;
+						}
+					}
+				}
+				const poppedTotal = cluster.length + dropped;
+				shell.addObject(poppedTotal);
+				if (!state.grid.some((row) => row.some((v) => v !== -1))) initBoard(shell.getLevel());
+			} else {
+				state.shotsUntilDrop -= 1;
+				if (state.shotsUntilDrop <= 0) {
+					pushNewTopRow();
+					state.shotsUntilDrop = Math.max(4, 7 - Math.floor(shell.getLevel() / 2));
+				}
+			}
+		}
+
+		function update(dt) {
+			for (const bb of bgBubbles) {
+				bb.y -= bb.vy * dt;
+				if (bb.y < -15) { bb.y = H + 15; bb.x = Math.random() * W; }
+			}
+
+			if (state.flying) {
+				const b = state.flying;
+				b.x += b.vx * dt;
+				b.y += b.vy * dt;
+				if (b.x - R < 10) { b.x = 10 + R; b.vx = Math.abs(b.vx); }
+				if (b.x + R > W - 10) { b.x = W - 10 - R; b.vx = -Math.abs(b.vx); }
+
+				let collided = b.y - R <= OFFSET_Y - R + 6;
+				if (!collided) {
+					outer: for (let r = 0; r < ROWS; r++) {
+						const maxC = r % 2 === 1 ? COLS - 1 : COLS;
+						for (let c = 0; c < maxC; c++) {
+							if (state.grid[r][c] === -1) continue;
+							const pos = cellCenter(r, c);
+							if (Math.hypot(b.x - pos.x, b.y - pos.y) <= R * 1.92) { collided = true; break outer; }
+						}
+					}
+				}
+				if (collided) { state.flying = null; snapBubble(b); }
+			}
+
+			for (const p of state.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+			state.particles = state.particles.filter((p) => p.life > 0);
+		}
+
+		function drawBubble(x, y, catIdx, radius = R) {
+			const c = cats[catIdx];
+			ctx.save();
+			const grad = ctx.createRadialGradient(x - radius * 0.35, y - radius * 0.35, radius * 0.12, x, y, radius);
+			grad.addColorStop(0, c.light);
+			grad.addColorStop(0.55, c.color);
+			grad.addColorStop(1, c.dark);
+			ctx.fillStyle = grad;
+			ctx.strokeStyle = "rgba(255, 255, 255, 0.78)";
+			ctx.lineWidth = 2;
+			ctx.beginPath();
+			ctx.arc(x, y, radius - 1, 0, Math.PI * 2);
+			ctx.fill();
+			ctx.stroke();
+
+			// Specular glass highlight
+			ctx.fillStyle = "rgba(255, 255, 255, 0.5)";
+			ctx.beginPath();
+			ctx.ellipse(x - radius * 0.32, y - radius * 0.36, radius * 0.28, radius * 0.14, -0.55, 0, Math.PI * 2);
+			ctx.fill();
+
+			ctx.font = `${Math.round(radius * 0.85)}px sans-serif`;
+			ctx.textAlign = "center";
+			ctx.textBaseline = "middle";
+			ctx.fillText(c.icon, x, y + 2);
+			ctx.restore();
+		}
+
+		function draw() {
+			// Enchanted Crystal Lagoon Backdrop
+			const bg = ctx.createLinearGradient(0, 0, 0, H);
+			bg.addColorStop(0, "#1e1b4b");
+			bg.addColorStop(0.5, "#4c1d95");
+			bg.addColorStop(1, "#0f172a");
+			ctx.fillStyle = bg;
+			ctx.fillRect(0, 0, W, H);
+
+			// Ambient rising bubbles
+			ctx.strokeStyle = "rgba(255, 255, 255, 0.15)";
+			ctx.lineWidth = 1.5;
+			for (const bb of bgBubbles) {
+				ctx.beginPath();
+				ctx.arc(bb.x, bb.y, bb.r, 0, Math.PI * 2);
+				ctx.stroke();
+			}
+
+			// Ornate border
+			ctx.strokeStyle = "rgba(251, 191, 36, 0.45)";
+			ctx.lineWidth = 4;
+			ctx.strokeRect(10, 8, W - 20, H - 16);
+
+			// Grid bubbles
+			for (let r = 0; r < ROWS; r++) {
+				const maxC = r % 2 === 1 ? COLS - 1 : COLS;
+				for (let c = 0; c < maxC; c++) {
+					const cat = state.grid[r][c];
+					if (cat !== -1) {
+						const pos = cellCenter(r, c);
+						drawBubble(pos.x, pos.y, cat);
+					}
+				}
+			}
+
+			// Laser aim guide
+			ctx.save();
+			ctx.strokeStyle = "rgba(253, 224, 71, 0.72)";
+			ctx.lineWidth = 3;
+			ctx.setLineDash([8, 7]);
+			ctx.beginPath();
+			ctx.moveTo(SHOOTER.x, SHOOTER.y);
+			ctx.lineTo(SHOOTER.x + Math.cos(state.aimAngle) * 200, SHOOTER.y + Math.sin(state.aimAngle) * 200);
+			ctx.stroke();
+			ctx.restore();
+
+			if (state.flying) drawBubble(state.flying.x, state.flying.y, state.flying.cat);
+
+			// Golden launcher pedestal
+			ctx.fillStyle = "#fbbf24";
+			ctx.beginPath();
+			ctx.arc(SHOOTER.x, SHOOTER.y + 8, 34, Math.PI, 0);
+			ctx.fill();
+			drawBubble(SHOOTER.x, SHOOTER.y, state.currentCat, R + 2);
+
+			ctx.fillStyle = "#fde68a";
+			ctx.font = "900 12px 'Noto Sans TC', sans-serif";
+			ctx.textAlign = "center";
+			ctx.fillText("下一顆", SHOOTER.x + 88, SHOOTER.y - 24);
+			drawBubble(SHOOTER.x + 88, SHOOTER.y + 2, state.nextCat, 18);
+
+			for (const p of state.particles) {
+				ctx.globalAlpha = Math.max(0, p.life * 2);
+				ctx.fillStyle = p.color;
+				ctx.beginPath();
+				ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+				ctx.fill();
+			}
+			ctx.globalAlpha = 1;
+		}
+
+		function loop(ts) {
+			const dt = Math.min(0.05, (ts - lastTs) / 1000);
+			lastTs = ts;
+			if (shell.isRunning()) {
+				if (shell.isActive()) update(dt);
+				draw();
+				rafId = requestAnimationFrame(loop);
+			}
+		}
+
+		initBoard(1);
+		draw();
+	</script>
+</body>
+</html>

@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title>單元三｜做決定：Stop-Think-Go 記憶翻牌</title>
+	<link rel="stylesheet" href="./pilot-social/shared/common.css" />
+	<style>
+		.memory-stage {
+			background:
+				radial-gradient(circle at 20% 20%, rgba(139, 92, 246, 0.35), transparent 45%),
+				radial-gradient(circle at 80% 80%, rgba(236, 72, 153, 0.25), transparent 45%),
+				linear-gradient(145deg, #1e1b4b 0%, #312e81 50%, #1e1b4b 100%);
+			border-radius: 20px;
+			padding: 18px;
+			border: 2px solid rgba(251, 191, 36, 0.45);
+			box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.4);
+		}
+		.memory-header-bar {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			margin-bottom: 14px;
+			flex-wrap: wrap;
+			gap: 8px;
+		}
+		.memory-badge {
+			background: rgba(255, 255, 255, 0.14);
+			border: 1.5px solid rgba(251, 191, 36, 0.5);
+			color: #fef3c7;
+			padding: 6px 14px;
+			border-radius: 999px;
+			font-weight: 800;
+			font-size: 14px;
+		}
+		.memory-grid {
+			display: grid;
+			grid-template-columns: repeat(4, 1fr);
+			gap: 14px;
+			max-width: 860px;
+			margin: 0 auto;
+		}
+		.mem-card {
+			position: relative;
+			aspect-ratio: 4 / 3;
+			min-height: 112px;
+			perspective: 1000px;
+			cursor: pointer;
+			user-select: none;
+		}
+		.mem-card-inner {
+			position: relative;
+			width: 100%;
+			height: 100%;
+			transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+			transform-style: preserve-3d;
+		}
+		.mem-card.flipped .mem-card-inner,
+		.mem-card.matched .mem-card-inner {
+			transform: rotateY(180deg);
+		}
+		.mem-face {
+			position: absolute;
+			inset: 0;
+			backface-visibility: hidden;
+			border-radius: 18px;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			justify-content: center;
+			padding: 10px;
+			text-align: center;
+			font-weight: 900;
+			box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35);
+		}
+		.mem-back {
+			background:
+				radial-gradient(circle at 50% 50%, rgba(251, 191, 36, 0.22) 0%, transparent 65%),
+				linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #db2777 100%);
+			color: #fef3c7;
+			border: 3px solid #fbbf24;
+			font-size: 32px;
+		}
+		.mem-back::after {
+			content: "";
+			position: absolute;
+			inset: 6px;
+			border: 1.5px dashed rgba(253, 224, 71, 0.65);
+			border-radius: 12px;
+			pointer-events: none;
+		}
+		.mem-back span {
+			font-size: 12px;
+			margin-top: 4px;
+			letter-spacing: 0.06em;
+		}
+		.mem-front {
+			transform: rotateY(180deg);
+			background: linear-gradient(180deg, #ffffff 0%, #f5f3ff 100%);
+			border: 3px solid #a78bfa;
+			color: #1e1b4b;
+			font-size: clamp(13px, 1.8vw, 16px);
+			line-height: 1.35;
+		}
+		.mem-front.side-right {
+			background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+			border-color: #f59e0b;
+		}
+		.mem-card.matched .mem-front {
+			background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+			border-color: #10b981;
+			color: #065f46;
+			box-shadow: 0 0 22px rgba(16, 185, 129, 0.55);
+		}
+		.side-tag {
+			font-size: 11px;
+			padding: 2px 9px;
+			border-radius: 999px;
+			margin-bottom: 6px;
+			background: #ede9fe;
+			color: #5b21b6;
+		}
+		.mem-front.side-right .side-tag {
+			background: #fde68a;
+			color: #92400e;
+		}
+		@media (max-width: 640px) {
+			.memory-grid {
+				grid-template-columns: repeat(2, 1fr);
+				gap: 10px;
+			}
+			.mem-card { min-height: 94px; }
+		}
+	</style>
+</head>
+<body>
+	<header class="top-bar" id="pilotTopBar"></header>
+	<div class="knowledge-banner" id="pilotKnowledgeBanner"></div>
+
+	<main class="game-container">
+		<section class="stage-card">
+			<div class="memory-stage">
+				<div class="memory-header-bar">
+					<span class="memory-badge" id="roundInfo">✨ 準備翻開華麗金箔記憶卡！</span>
+					<span class="memory-badge">🃏 每配對成功 10 張卡片（5 組）就會彈出知識題！</span>
+				</div>
+				<div class="memory-grid" id="memoryGrid"></div>
+			</div>
+		</section>
+	</main>
+
+	<script src="./pilot-social/shared/qrcode-lib.js"></script>
+	<script src="./pilot-social/data/units.js"></script>
+	<script src="./pilot-social/shared/game-shell.js"></script>
+	<script>
+		const unit = window.getPilotUnit(3);
+		const grid = document.getElementById("memoryGrid");
+		const roundInfo = document.getElementById("roundInfo");
+
+		let openCards = [];
+		let lockBoard = false;
+		let matchedPairsInRound = 0;
+		let totalPairsInRound = 4;
+
+		const shell = window.PilotShell.createGameShell({
+			unit: 3,
+			objectsPerQuiz: 10,
+			objectLabel: "卡片",
+			rules: [
+				"翻開兩張卡片，將單元三的「概念卡（紫框）」與「行動卡（金框）」成功配對！",
+				"每成功配對 1 組算完成 2 張卡片；每累積完成 10 張卡片就會彈出 1 題單元三《做決定》四選一知識題！",
+				"清空牌組後會自動發送全新華麗牌組，卡片越多越有挑戰性！"
+			],
+			onStart() {
+				buildRound(1);
+			},
+			onLevelUp() {},
+			onStop() {
+				lockBoard = true;
+			}
+		});
+
+		function buildRound(lv) {
+			openCards = [];
+			lockBoard = true;
+			matchedPairsInRound = 0;
+
+			totalPairsInRound = lv === 1 ? 4 : lv === 2 ? 6 : 8;
+			const shuffledPairs = [...unit.pairs].sort(() => Math.random() - 0.5).slice(0, totalPairsInRound);
+
+			const deck = [];
+			shuffledPairs.forEach((p) => {
+				deck.push({ pairId: p.id, side: "left", text: p.left });
+				deck.push({ pairId: p.id, side: "right", text: p.right });
+			});
+			deck.sort(() => Math.random() - 0.5);
+
+			grid.innerHTML = "";
+			deck.forEach((cardData) => {
+				const el = document.createElement("div");
+				el.className = "mem-card flipped";
+				el.innerHTML = `
+					<div class="mem-card-inner">
+						<div class="mem-face mem-back">✨<span>PILOT 做決定</span></div>
+						<div class="mem-face mem-front ${cardData.side === "right" ? "side-right" : ""}">
+							<span class="side-tag">${cardData.side === "left" ? "概念／情境" : "正確行動"}</span>
+							<div>${cardData.text}</div>
+						</div>
+					</div>
+				`;
+				el.addEventListener("click", () => handleFlip(el, cardData));
+				grid.appendChild(el);
+			});
+
+			const peekMs = Math.max(1800, 3400 - (lv - 1) * 450);
+			roundInfo.textContent = `👀 記憶預覽中（本局 ${totalPairsInRound} 組配對），快記住位置！`;
+
+			setTimeout(() => {
+				if (!shell.isRunning()) return;
+				grid.querySelectorAll(".mem-card").forEach((c) => c.classList.remove("flipped"));
+				lockBoard = false;
+				roundInfo.textContent = `🎯 本局進度：已配對 0 / ${totalPairsInRound} 組`;
+			}, peekMs);
+		}
+
+		function handleFlip(el, cardData) {
+			if (!shell.isActive() || lockBoard) return;
+			if (el.classList.contains("flipped") || el.classList.contains("matched")) return;
+
+			el.classList.add("flipped");
+			shell.sfx.shoot();
+			openCards.push({ el, cardData });
+			if (openCards.length < 2) return;
+
+			lockBoard = true;
+			const [first, second] = openCards;
+
+			if (first.cardData.pairId === second.cardData.pairId && first.cardData.side !== second.cardData.side) {
+				setTimeout(() => {
+					first.el.classList.add("matched");
+					second.el.classList.add("matched");
+					openCards = [];
+					lockBoard = false;
+					matchedPairsInRound += 1;
+					roundInfo.textContent = `🎯 本局進度：已配對 ${matchedPairsInRound} / ${totalPairsInRound} 組`;
+
+					// Each matched pair = 2 card objects (5 pairs = 10 objects -> triggers quiz!)
+					shell.addObject(2);
+
+					if (matchedPairsInRound >= totalPairsInRound && shell.isRunning()) {
+						setTimeout(() => {
+							if (shell.isRunning()) buildRound(shell.getLevel());
+						}, 600);
+					}
+				}, 240);
+			} else {
+				setTimeout(() => {
+					first.el.classList.remove("flipped");
+					second.el.classList.remove("flipped");
+					openCards = [];
+					lockBoard = false;
+					shell.showWarning("❌ 這兩張不是一組喔，再翻翻看！");
+				}, 650);
+			}
+		}
+
+		buildRound(1);
+	</script>
+</body>
+</html>
