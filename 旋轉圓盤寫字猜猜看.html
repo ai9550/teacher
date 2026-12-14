@@ -1,0 +1,1925 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>🎡 旋轉圓盤寫字猜猜看</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+  <style>
+:root {
+  --bg-top: #fff6e9;
+  --bg-mid: #ffeff5;
+  --bg-bot: #e8f7ff;
+
+  --card-bg: rgba(255, 255, 255, 0.88);
+  --card-border: #ffe0ec;
+  --text-main: #44344f;
+  --text-soft: #7e6b8a;
+
+  --pink: #ff6b9d;
+  --pink-dark: #e04a7d;
+  --mint: #38c996;
+  --mint-dark: #239f73;
+  --sky: #4da8ff;
+  --sky-dark: #2d82d9;
+  --sunny: #ffb732;
+  --sunny-dark: #e0910f;
+  --lavender: #9c7bff;
+  --lavender-dark: #7855e0;
+
+  --shadow-soft: 0 10px 24px rgba(103, 71, 128, 0.11);
+  --radius-lg: 24px;
+  --radius-md: 16px;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: "Zen Maru Gothic", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  color: var(--text-main);
+  background: linear-gradient(155deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+/* 可愛漂浮雲朵與星星背景 */
+.bg-decorations {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.cloud {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.72);
+  border-radius: 999px;
+  filter: drop-shadow(0 6px 14px rgba(145, 169, 206, 0.14));
+  animation: floatCloud 18s ease-in-out infinite;
+}
+
+.cloud::before,
+.cloud::after {
+  content: "";
+  position: absolute;
+  background: inherit;
+  border-radius: 50%;
+}
+
+.cloud-1 {
+  width: 150px;
+  height: 52px;
+  top: 7%;
+  left: 4%;
+}
+.cloud-1::before {
+  width: 68px;
+  height: 68px;
+  top: -32px;
+  left: 22px;
+}
+.cloud-1::after {
+  width: 52px;
+  height: 52px;
+  top: -22px;
+  right: 26px;
+}
+
+.cloud-2 {
+  width: 180px;
+  height: 58px;
+  bottom: 8%;
+  left: 7%;
+  animation-delay: -6s;
+}
+.cloud-2::before {
+  width: 74px;
+  height: 74px;
+  top: -34px;
+  left: 34px;
+}
+.cloud-2::after {
+  width: 56px;
+  height: 56px;
+  top: -20px;
+  right: 28px;
+}
+
+.cloud-3 {
+  width: 165px;
+  height: 54px;
+  top: 12%;
+  right: 5%;
+  animation-delay: -11s;
+}
+.cloud-3::before {
+  width: 72px;
+  height: 72px;
+  top: -30px;
+  left: 26px;
+}
+.cloud-3::after {
+  width: 50px;
+  height: 50px;
+  top: -20px;
+  right: 24px;
+}
+
+.sparkle {
+  position: absolute;
+  font-size: 24px;
+  opacity: 0.65;
+  animation: twinkle 3.6s ease-in-out infinite;
+}
+
+.sp-1 { top: 18%; left: 24%; color: #ffb732; }
+.sp-2 { bottom: 16%; right: 24%; color: #ff7ea8; animation-delay: -1s; }
+.sp-3 { top: 68%; left: 22%; color: #5cc3ff; animation-delay: -2s; }
+.sp-4 { top: 26%; right: 22%; color: #a78bfa; animation-delay: -1.5s; }
+.sp-5 { bottom: 10%; right: 8%; color: #47d19b; animation-delay: -2.6s; }
+
+@keyframes floatCloud {
+  0%, 100% { transform: translateY(0) translateX(0); }
+  50% { transform: translateY(-10px) translateX(12px); }
+}
+
+@keyframes twinkle {
+  0%, 100% { transform: scale(1) rotate(0deg); opacity: 0.55; }
+  50% { transform: scale(1.25) rotate(12deg); opacity: 0.95; }
+}
+
+/* 主外殼：大螢幕與平板全寬利用，把最大空間留給圓盤 */
+.app-shell {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 12px 10px;
+  gap: 8px;
+  margin: 0 auto;
+}
+
+/* 頂部狀態列（精簡高度，讓圓盤更大） */
+.top-bar {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.brand-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--card-bg);
+  border: 3px solid #ffd5e5;
+  border-radius: 999px;
+  padding: 5px 14px;
+  width: fit-content;
+  box-shadow: var(--shadow-soft);
+}
+
+.brand-icon {
+  font-size: 1.65rem;
+  animation: gentleSpin 8s linear infinite;
+}
+
+@keyframes gentleSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.brand-badge h1 {
+  margin: 0;
+  font-size: clamp(1rem, 1.6vw, 1.35rem);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #553b66;
+}
+
+/* 計時器與階段提示 */
+.status-hud {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 3px solid #cde8ff;
+  border-radius: 999px;
+  padding: 8px 20px;
+  box-shadow: var(--shadow-soft);
+  position: relative;
+  overflow: hidden;
+  transition: border-color 0.25s, transform 0.2s, background-color 0.25s;
+}
+
+.status-hud[data-phase="drawing"] {
+  border-color: var(--mint);
+}
+
+.status-hud[data-phase="urgent"] {
+  border-color: #ff5964;
+  background: #fff1f2;
+  animation: urgentPulse 0.55s ease-in-out infinite;
+}
+
+.status-hud[data-phase="guessing"] {
+  border-color: var(--sunny);
+  background: #fffbeb;
+}
+
+@keyframes urgentPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+
+.phase-pill {
+  font-size: clamp(0.9rem, 1.3vw, 1.08rem);
+  font-weight: 900;
+  color: #553b66;
+  white-space: nowrap;
+}
+
+.timer-display {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  background: #f3f8ff;
+  border-radius: 999px;
+  padding: 4px 14px;
+  color: #2573c7;
+  font-weight: 900;
+}
+
+.status-hud[data-phase="urgent"] .timer-display {
+  background: #ffe1e4;
+  color: #e11d48;
+}
+
+.status-hud[data-phase="guessing"] .timer-display {
+  background: #fef3c7;
+  color: #d97706;
+}
+
+.timer-value {
+  font-size: clamp(1.25rem, 2vw, 1.65rem);
+  font-variant-numeric: tabular-nums;
+  min-width: 3.1ch;
+  text-align: right;
+}
+
+.timer-unit {
+  font-size: 0.85rem;
+}
+
+.timer-bar-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  background: rgba(0, 0, 0, 0.06);
+}
+
+.timer-bar-fill {
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--mint), var(--sky));
+  transition: width 0.08s linear;
+}
+
+.status-hud[data-phase="urgent"] .timer-bar-fill {
+  background: linear-gradient(90deg, #ff5964, #ff9966);
+}
+
+.status-hud[data-phase="guessing"] .timer-bar-fill {
+  background: var(--sunny);
+}
+
+/* 右上角小按鈕 */
+.top-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.mini-btn {
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--text-main);
+  background: var(--card-bg);
+  border: 2.5px solid #e4d8f5;
+  border-radius: 999px;
+  padding: 8px 15px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 4px 0 #d5c4ec;
+  transition: transform 0.1s, box-shadow 0.1s, background-color 0.2s;
+}
+
+.mini-btn:hover {
+  background: #ffffff;
+}
+
+.mini-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #d5c4ec;
+}
+
+.prompt-btn {
+  border-color: #ffd59e;
+  box-shadow: 0 4px 0 #f2be74;
+}
+
+.prompt-btn:active {
+  box-shadow: 0 1px 0 #f2be74;
+}
+
+/* 主三欄舞台：縮小側欄留出最大圓盤空間 */
+.main-stage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 204px minmax(0, 1fr) 204px;
+  align-items: center;
+  gap: 12px;
+}
+
+.side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 100%;
+}
+
+.control-card {
+  background: var(--card-bg);
+  border: 3px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  padding: 12px 11px;
+  box-shadow: var(--shadow-soft);
+  backdrop-filter: blur(8px);
+}
+
+.card-title {
+  margin: 0 0 11px;
+  font-size: 1.02rem;
+  font-weight: 900;
+  color: #5b436c;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sub-title {
+  margin-top: 14px;
+}
+
+/* 轉速按鈕 */
+.option-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.candy-btn {
+  font-family: inherit;
+  border: 2.5px solid #e7d9f2;
+  background: #ffffff;
+  color: var(--text-main);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s, background-color 0.18s, border-color 0.18s;
+  box-shadow: 0 4px 0 #dcd0ea;
+}
+
+.candy-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #dcd0ea;
+}
+
+.speed-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  text-align: left;
+  width: 100%;
+}
+
+.btn-emoji {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.btn-text {
+  display: flex;
+  flex-direction: column;
+}
+
+.btn-text strong {
+  font-size: 1rem;
+  font-weight: 900;
+}
+
+.btn-text small {
+  font-size: 0.78rem;
+  color: var(--text-soft);
+  font-weight: 700;
+}
+
+.speed-btn.active {
+  background: linear-gradient(180deg, #fff1c9, #ffe08a);
+  border-color: var(--sunny);
+  box-shadow: 0 4px 0 var(--sunny-dark);
+}
+
+.speed-btn.active .btn-text small {
+  color: #8c5a00;
+}
+
+.helper-tip {
+  margin: 10px 2px 0;
+  font-size: 0.78rem;
+  color: var(--text-soft);
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+/* 時間按鈕 */
+.time-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.time-btn {
+  padding: 10px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.time-btn strong {
+  font-size: 1.3rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.time-btn span {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-soft);
+}
+
+.time-btn.active {
+  background: linear-gradient(180deg, #d7f0ff, #a9dcff);
+  border-color: var(--sky);
+  box-shadow: 0 4px 0 var(--sky-dark);
+  color: #134d8a;
+}
+
+.time-btn.active span {
+  color: #134d8a;
+}
+
+.time-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* 中央旋轉圓盤區：無上限放大，填滿大螢幕與平板可用空間 */
+.turntable-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.turntable-housing {
+  position: relative;
+  width: min(calc(100dvh - 82px), calc(100vw - 456px));
+  height: min(calc(100dvh - 82px), calc(100vw - 456px));
+  min-width: 280px;
+  min-height: 280px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.turntable-rim {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  padding: 10px;
+  background: linear-gradient(145deg, #ffd4e5 0%, #ffe6b8 50%, #c8ecff 100%);
+  box-shadow:
+    0 18px 36px rgba(102, 74, 130, 0.18),
+    0 6px 0 #e9b4cc,
+    inset 0 4px 8px rgba(255, 255, 255, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: transform 0.25s ease;
+}
+
+#turntableCanvas {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: #ffffff;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+  box-shadow: inset 0 0 0 3px rgba(235, 224, 245, 0.9);
+}
+
+#turntableCanvas.locked {
+  cursor: default;
+}
+
+/* 準備階段：圓盤中央超大開始按鈕 */
+.ready-overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.center-start-btn {
+  pointer-events: auto;
+  font-family: inherit;
+  border: 4px solid #ffffff;
+  border-radius: 999px;
+  padding: 18px 34px;
+  font-size: clamp(1.25rem, 2.2vw, 1.7rem);
+  font-weight: 900;
+  color: #ffffff;
+  background: linear-gradient(180deg, #52dfaa, #2ec28b);
+  box-shadow: 0 8px 0 var(--mint-dark), 0 18px 32px rgba(35, 159, 115, 0.34);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  transition: transform 0.12s, box-shadow 0.12s, filter 0.15s;
+  animation: gentleBob 2.2s ease-in-out infinite;
+}
+
+.center-start-btn:hover {
+  filter: brightness(1.05);
+}
+
+.center-start-btn:active {
+  transform: translateY(5px);
+  box-shadow: 0 3px 0 var(--mint-dark), 0 8px 16px rgba(35, 159, 115, 0.25);
+}
+
+.center-start-icon {
+  font-size: 1.35em;
+  line-height: 1;
+}
+
+@keyframes gentleBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+/* 3-2-1 倒數泡泡 */
+.countdown-overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(255, 248, 252, 0.58);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.countdown-bubble {
+  width: 148px;
+  height: 148px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ff7aa8, #ff4d84);
+  color: #ffffff;
+  font-size: 5rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 12px 0 #d63368, 0 22px 35px rgba(255, 77, 132, 0.38);
+  animation: popNumber 0.55s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+@keyframes popNumber {
+  0% { transform: scale(0.45); opacity: 0; }
+  65% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* 時間到猜題提示條 */
+.guess-banner {
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, #ffe066, #ffb732);
+  color: #5c3700;
+  font-size: clamp(0.9rem, 1.35vw, 1.12rem);
+  font-weight: 900;
+  padding: 10px 22px;
+  border-radius: 999px;
+  border: 3px solid #ffffff;
+  box-shadow: 0 6px 0 #db8d08, 0 12px 24px rgba(135, 86, 0, 0.22);
+  white-space: nowrap;
+  z-index: 6;
+  animation: bounceIn 0.45s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+@keyframes bounceIn {
+  0% { transform: translateX(-50%) translateY(16px) scale(0.8); opacity: 0; }
+  100% { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; }
+}
+
+/* 畫筆顏色與粗細 */
+.color-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  justify-items: center;
+}
+
+.color-swatch {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 4px solid #ffffff;
+  background: var(--swatch);
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.16), 0 0 0 2px #eadff5;
+  transition: transform 0.14s, box-shadow 0.14s;
+}
+
+.color-swatch:hover {
+  transform: scale(1.08);
+}
+
+.color-swatch.active {
+  transform: scale(1.14);
+  box-shadow: 0 0 0 4px var(--sunny), 0 6px 12px rgba(0, 0, 0, 0.18);
+}
+
+.size-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.size-btn {
+  font-family: inherit;
+  background: #ffffff;
+  border: 2.5px solid #e7d9f2;
+  border-radius: 14px;
+  padding: 8px 4px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--text-main);
+  box-shadow: 0 3px 0 #dcd0ea;
+  transition: transform 0.1s, background-color 0.15s;
+}
+
+.size-btn.active {
+  background: #f0e8ff;
+  border-color: var(--lavender);
+  box-shadow: 0 3px 0 var(--lavender-dark);
+  color: #4f32a8;
+}
+
+.size-dot {
+  display: inline-block;
+  border-radius: 50%;
+  background: currentColor;
+}
+.dot-sm { width: 8px; height: 8px; }
+.dot-md { width: 13px; height: 13px; }
+.dot-lg { width: 19px; height: 19px; }
+
+/* 右側主要控制按鈕 */
+.action-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.primary-action-btn,
+.secondary-action-btn,
+.clear-btn {
+  font-family: inherit;
+  width: 100%;
+  border: none;
+  border-radius: 18px;
+  padding: 14px 12px;
+  font-size: 1.08rem;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: transform 0.1s, box-shadow 0.1s, filter 0.15s;
+}
+
+.start-btn {
+  background: linear-gradient(180deg, #52dfaa, #30c48d);
+  color: #ffffff;
+  box-shadow: 0 6px 0 var(--mint-dark);
+}
+.start-btn:hover { filter: brightness(1.04); }
+.start-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 var(--mint-dark);
+}
+
+.stop-early-btn {
+  background: linear-gradient(180deg, #ff85a8, #ff5c8a);
+  color: #ffffff;
+  box-shadow: 0 6px 0 var(--pink-dark);
+}
+.stop-early-btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 var(--pink-dark);
+}
+
+.secondary-action-btn {
+  background: linear-gradient(180deg, #74bfff, #479eff);
+  color: #ffffff;
+  box-shadow: 0 5px 0 var(--sky-dark);
+}
+.secondary-action-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--sky-dark);
+}
+
+.clear-btn {
+  background: #fff4f7;
+  color: #c7416c;
+  border: 2.5px solid #ffc7d8;
+  padding: 11px 12px;
+  font-size: 0.98rem;
+  box-shadow: 0 4px 0 #f0adc2;
+}
+.clear-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #f0adc2;
+}
+
+/* 抽題目彈窗 */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(68, 52, 79, 0.45);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  padding: 16px;
+}
+
+.prompt-modal {
+  background: #ffffff;
+  border: 4px solid #ffd59e;
+  border-radius: 28px;
+  padding: 22px 24px;
+  width: min(400px, 92vw);
+  text-align: center;
+  box-shadow: 0 20px 40px rgba(68, 52, 79, 0.25);
+}
+
+.prompt-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.prompt-modal-header h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.close-modal-btn {
+  background: #f5effa;
+  border: none;
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  font-size: 1rem;
+  font-weight: 900;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+
+.prompt-desc {
+  margin: 0 0 14px;
+  font-size: 0.9rem;
+  color: var(--text-soft);
+  font-weight: 700;
+}
+
+.prompt-word-box {
+  background: linear-gradient(145deg, #fff8e6, #fff0f6);
+  border: 3px dashed #ffb732;
+  border-radius: 20px;
+  padding: 22px 16px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.prompt-category {
+  background: #ffe08a;
+  color: #7c4d00;
+  font-size: 0.85rem;
+  font-weight: 900;
+  padding: 3px 12px;
+  border-radius: 999px;
+}
+
+.prompt-word {
+  font-size: 2.6rem;
+  font-weight: 900;
+  color: #44344f;
+  letter-spacing: 0.08em;
+}
+
+.prompt-modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 10px;
+}
+
+.next-prompt-btn,
+.hide-prompt-btn {
+  padding: 12px 10px;
+  font-size: 0.98rem;
+  font-weight: 900;
+}
+
+.hide-prompt-btn {
+  background: linear-gradient(180deg, #52dfaa, #30c48d);
+  border-color: #30c48d;
+  color: #ffffff;
+  box-shadow: 0 4px 0 var(--mint-dark);
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* 平板直向、窄視窗與矮螢幕自適應（確保按鈕永遠不會被裁切） */
+@media (max-width: 980px), (max-height: 680px) {
+  html,
+  body {
+    overflow-y: auto;
+  }
+
+  .app-shell {
+    height: auto;
+    min-height: 100dvh;
+    padding: 10px 12px 24px;
+  }
+}
+
+@media (max-width: 980px) {
+
+  .top-bar {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .top-actions {
+    justify-content: center;
+  }
+
+  .main-stage {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .turntable-stage {
+    order: -1;
+  }
+
+  .turntable-housing {
+    width: min(94vw, 76dvh);
+    height: min(94vw, 76dvh);
+  }
+
+  .side-panel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 600px) {
+  .side-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .status-hud {
+    flex-wrap: wrap;
+    justify-content: center;
+    border-radius: 20px;
+    padding: 8px 14px;
+  }
+}
+
+</style>
+</head>
+<body>
+  <!-- 可愛背景裝飾層 -->
+  <div class="bg-decorations" aria-hidden="true">
+    <div class="cloud cloud-1"></div>
+    <div class="cloud cloud-2"></div>
+    <div class="cloud cloud-3"></div>
+    <span class="sparkle sp-1">✦</span>
+    <span class="sparkle sp-2">★</span>
+    <span class="sparkle sp-3">✦</span>
+    <span class="sparkle sp-4">✿</span>
+    <span class="sparkle sp-5">★</span>
+  </div>
+
+  <div class="app-shell">
+    <!-- 頂部狀態列 -->
+    <header class="top-bar">
+      <div class="brand-badge">
+        <span class="brand-icon" aria-hidden="true">🎡</span>
+        <h1>旋轉圓盤寫字猜猜看</h1>
+      </div>
+
+      <!-- 中央倒數計時器與狀態提示 -->
+      <div class="status-hud" id="statusHud" data-phase="ready">
+        <div class="phase-pill" id="phasePill">選好轉速與時間，按下開始！</div>
+        <div class="timer-display" id="timerDisplay">
+          <span class="timer-icon" aria-hidden="true">⏱️</span>
+          <span class="timer-value" id="timerValue">15.0</span>
+          <span class="timer-unit">秒</span>
+        </div>
+        <div class="timer-bar-track" aria-hidden="true">
+          <div class="timer-bar-fill" id="timerBarFill"></div>
+        </div>
+      </div>
+
+      <!-- 右上角輔助工具 -->
+      <div class="top-actions">
+        <button type="button" class="mini-btn prompt-btn" id="promptCardBtn" title="隨機抽一個國小題目讓寫字同學偷看">
+          <span aria-hidden="true">🎴</span> 抽題目
+        </button>
+        <button type="button" class="mini-btn sound-btn" id="soundToggleBtn" aria-pressed="true" title="開關音效">
+          <span id="soundIcon" aria-hidden="true">🔊</span>
+          <span id="soundLabel">音效開</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 主舞台三欄佈局 -->
+    <main class="main-stage">
+      <!-- 左側：轉速與時間設定面板 -->
+      <aside class="side-panel left-panel" aria-label="遊戲設定">
+        <section class="control-card">
+          <h2 class="card-title"><span aria-hidden="true">⚡</span> 圓盤轉速</h2>
+          <div class="option-stack" role="group" aria-label="選擇轉速">
+            <button type="button" class="candy-btn speed-btn" data-speed="slow">
+              <span class="btn-emoji" aria-hidden="true">🐢</span>
+              <span class="btn-text">
+                <strong>慢速</strong>
+                <small>10 秒轉一圈</small>
+              </span>
+            </button>
+            <button type="button" class="candy-btn speed-btn active" data-speed="medium">
+              <span class="btn-emoji" aria-hidden="true">🐰</span>
+              <span class="btn-text">
+                <strong>中速</strong>
+                <small>8 秒轉一圈</small>
+              </span>
+            </button>
+            <button type="button" class="candy-btn speed-btn" data-speed="fast">
+              <span class="btn-emoji" aria-hidden="true">🚀</span>
+              <span class="btn-text">
+                <strong>快速</strong>
+                <small>4 秒轉一圈</small>
+              </span>
+            </button>
+          </div>
+          <p class="helper-tip">💡 開始前或書寫中都可以切換轉速喔！</p>
+        </section>
+
+        <section class="control-card">
+          <h2 class="card-title"><span aria-hidden="true">⏰</span> 書寫時間</h2>
+          <div class="time-grid" role="group" aria-label="選擇時間">
+            <button type="button" class="candy-btn time-btn" data-duration="10">
+              <strong>10</strong><span>秒</span>
+            </button>
+            <button type="button" class="candy-btn time-btn active" data-duration="15">
+              <strong>15</strong><span>秒</span>
+            </button>
+            <button type="button" class="candy-btn time-btn" data-duration="20">
+              <strong>20</strong><span>秒</span>
+            </button>
+          </div>
+        </section>
+      </aside>
+
+      <!-- 正中央：大白色旋轉圓盤 -->
+      <section class="turntable-stage" aria-label="旋轉寫字圓盤">
+        <div class="turntable-housing" id="turntableHousing">
+          <!-- 可愛底座高光與邊框 -->
+          <div class="turntable-rim">
+            <canvas id="turntableCanvas" aria-label="旋轉白色畫盤"></canvas>
+          </div>
+
+          <!-- 準備階段：圓盤中央超大「開始挑戰！」按鈕（不會錯過） -->
+          <div class="ready-overlay" id="readyOverlay">
+            <button type="button" class="center-start-btn" id="centerStartBtn">
+              <span class="center-start-icon" aria-hidden="true">▶️</span>
+              <span>開始挑戰！</span>
+            </button>
+          </div>
+
+          <!-- 3-2-1 開始倒數覆蓋層 -->
+          <div class="countdown-overlay hidden" id="countdownOverlay" aria-live="assertive">
+            <div class="countdown-bubble" id="countdownNumber">3</div>
+          </div>
+
+          <!-- 猜題鎖定提示標籤（不擋住圓盤畫面） -->
+          <div class="guess-banner hidden" id="guessBanner" aria-live="polite">
+            🔒 時間到！無法再寫，快猜猜看是什麼！
+          </div>
+        </div>
+      </section>
+
+      <!-- 右側：流程控制與畫筆面板（把開始按鈕放最上方，一眼就看到） -->
+      <aside class="side-panel right-panel" aria-label="畫筆與遊戲控制">
+        <section class="control-card action-card">
+          <button type="button" class="primary-action-btn start-btn" id="mainActionBtn">
+            <span class="action-icon" id="mainActionIcon" aria-hidden="true">▶️</span>
+            <span id="mainActionText">開始挑戰！</span>
+          </button>
+
+          <button type="button" class="secondary-action-btn hidden" id="pauseSpinBtn">
+            <span id="pauseSpinIcon" aria-hidden="true">⏸️</span>
+            <span id="pauseSpinText">暫停轉盤</span>
+          </button>
+
+          <button type="button" class="clear-btn" id="clearBtn">
+            <span aria-hidden="true">🗑️</span> 清空重來
+          </button>
+        </section>
+
+        <section class="control-card">
+          <h2 class="card-title"><span aria-hidden="true">🎨</span> 畫筆顏色</h2>
+          <div class="color-grid" role="group" aria-label="選擇畫筆顏色">
+            <button type="button" class="color-swatch active" data-color="#2D3142" style="--swatch:#2D3142" aria-label="深炭黑" title="深炭黑"></button>
+            <button type="button" class="color-swatch" data-color="#FF4D6D" style="--swatch:#FF4D6D" aria-label="草莓紅" title="草莓紅"></button>
+            <button type="button" class="color-swatch" data-color="#2B8CEE" style="--swatch:#2B8CEE" aria-label="天空藍" title="天空藍"></button>
+            <button type="button" class="color-swatch" data-color="#22B567" style="--swatch:#22B567" aria-label="抹茶綠" title="抹茶綠"></button>
+            <button type="button" class="color-swatch" data-color="#8B5CF6" style="--swatch:#8B5CF6" aria-label="葡萄紫" title="葡萄紫"></button>
+            <button type="button" class="color-swatch" data-color="#FF8C24" style="--swatch:#FF8C24" aria-label="活力橘" title="活力橘"></button>
+          </div>
+
+          <h2 class="card-title sub-title"><span aria-hidden="true">✏️</span> 筆觸粗細</h2>
+          <div class="size-grid" role="group" aria-label="選擇筆觸粗細">
+            <button type="button" class="size-btn" data-size="10" aria-label="細筆">
+              <span class="size-dot dot-sm"></span><span>細</span>
+            </button>
+            <button type="button" class="size-btn active" data-size="18" aria-label="中筆">
+              <span class="size-dot dot-md"></span><span>中</span>
+            </button>
+            <button type="button" class="size-btn" data-size="28" aria-label="粗筆">
+              <span class="size-dot dot-lg"></span><span>粗</span>
+            </button>
+          </div>
+        </section>
+      </aside>
+    </main>
+  </div>
+
+  <!-- 隨機抽題小視窗（選用） -->
+  <div class="modal-backdrop hidden" id="promptModal" role="dialog" aria-modal="true" aria-labelledby="promptModalTitle">
+    <div class="prompt-modal">
+      <div class="prompt-modal-header">
+        <h3 id="promptModalTitle">🎴 秘密題目卡</h3>
+        <button type="button" class="close-modal-btn" id="closePromptModalBtn" aria-label="關閉">✕</button>
+      </div>
+      <p class="prompt-desc">寫字的同學偷偷看一眼，不要被台下看到喔！</p>
+      <div class="prompt-word-box" id="promptWordBox">
+        <span class="prompt-category" id="promptCategory">水果</span>
+        <strong class="prompt-word" id="promptWord">蘋果</strong>
+      </div>
+      <div class="prompt-modal-actions">
+        <button type="button" class="candy-btn next-prompt-btn" id="nextPromptBtn">🎲 換一題</button>
+        <button type="button" class="candy-btn hide-prompt-btn" id="hidePromptBtn">🙈 記好了！藏起來</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+(() => {
+  "use strict";
+
+  // ==============================
+  // 1. 遊戲常數與設定
+  // ==============================
+  const SPEED_SECONDS_PER_REV = {
+    slow: 10,  // 10 秒轉一圈
+    medium: 8, // 8 秒轉一圈
+    fast: 4,   // 4 秒轉一圈
+  };
+
+  // 超高解析度離屏「紙盤」畫布，確保在大螢幕／4K 投影上筆跡依然銳利滑順
+  const DISC_INTERNAL_SIZE = 1600;
+  const DISC_CENTER = DISC_INTERNAL_SIZE / 2;
+  const DISC_DRAWABLE_RADIUS = DISC_CENTER - 32;
+
+  // 內建國小生友善隨機題庫（可選用）
+  const PROMPT_BANK = [
+    { cat: "水果", word: "蘋果" },
+    { cat: "水果", word: "香蕉" },
+    { cat: "水果", word: "西瓜" },
+    { cat: "水果", word: "草莓" },
+    { cat: "動物", word: "貓咪" },
+    { cat: "動物", word: "小狗" },
+    { cat: "動物", word: "兔子" },
+    { cat: "動物", word: "恐龍" },
+    { cat: "動物", word: "大象" },
+    { cat: "動物", word: "蝴蝶" },
+    { cat: "動物", word: "企鵝" },
+    { cat: "自然", word: "太陽" },
+    { cat: "自然", word: "月亮" },
+    { cat: "自然", word: "星星" },
+    { cat: "自然", word: "彩虹" },
+    { cat: "自然", word: "花朵" },
+    { cat: "自然", word: "大樹" },
+    { cat: "生活", word: "雨傘" },
+    { cat: "生活", word: "鉛筆" },
+    { cat: "生活", word: "書包" },
+    { cat: "生活", word: "眼鏡" },
+    { cat: "生活", word: "鬧鐘" },
+    { cat: "生活", word: "足球" },
+    { cat: "食物", word: "蛋糕" },
+    { cat: "食物", word: "漢堡" },
+    { cat: "食物", word: "冰淇淋" },
+    { cat: "食物", word: "珍珠奶茶" },
+    { cat: "交通", word: "汽車" },
+    { cat: "交通", word: "飛機" },
+    { cat: "交通", word: "火箭" },
+    { cat: "交通", word: "腳踏車" },
+    { cat: "人物", word: "超人" },
+    { cat: "人物", word: "機器人" },
+    { cat: "人物", word: "雪人" },
+  ];
+
+  // ==============================
+  // 2. DOM 參照
+  // ==============================
+  const stageCanvas = document.getElementById("turntableCanvas");
+  const stageCtx = stageCanvas.getContext("2d");
+
+  const statusHud = document.getElementById("statusHud");
+  const phasePill = document.getElementById("phasePill");
+  const timerValueEl = document.getElementById("timerValue");
+  const timerBarFill = document.getElementById("timerBarFill");
+
+  const readyOverlay = document.getElementById("readyOverlay");
+  const centerStartBtn = document.getElementById("centerStartBtn");
+  const countdownOverlay = document.getElementById("countdownOverlay");
+  const countdownNumber = document.getElementById("countdownNumber");
+  const guessBanner = document.getElementById("guessBanner");
+
+  const mainActionBtn = document.getElementById("mainActionBtn");
+  const mainActionIcon = document.getElementById("mainActionIcon");
+  const mainActionText = document.getElementById("mainActionText");
+  const pauseSpinBtn = document.getElementById("pauseSpinBtn");
+  const pauseSpinIcon = document.getElementById("pauseSpinIcon");
+  const pauseSpinText = document.getElementById("pauseSpinText");
+  const clearBtn = document.getElementById("clearBtn");
+
+  const soundToggleBtn = document.getElementById("soundToggleBtn");
+  const soundIcon = document.getElementById("soundIcon");
+  const soundLabel = document.getElementById("soundLabel");
+
+  const speedButtons = Array.from(document.querySelectorAll(".speed-btn"));
+  const timeButtons = Array.from(document.querySelectorAll(".time-btn"));
+  const colorButtons = Array.from(document.querySelectorAll(".color-swatch"));
+  const sizeButtons = Array.from(document.querySelectorAll(".size-btn"));
+
+  const promptCardBtn = document.getElementById("promptCardBtn");
+  const promptModal = document.getElementById("promptModal");
+  const closePromptModalBtn = document.getElementById("closePromptModalBtn");
+  const nextPromptBtn = document.getElementById("nextPromptBtn");
+  const hidePromptBtn = document.getElementById("hidePromptBtn");
+  const promptCategoryEl = document.getElementById("promptCategory");
+  const promptWordEl = document.getElementById("promptWord");
+
+  // 離屏畫布（存放實際寫在白盤上的筆跡）
+  const inkCanvas = document.createElement("canvas");
+  inkCanvas.width = DISC_INTERNAL_SIZE;
+  inkCanvas.height = DISC_INTERNAL_SIZE;
+  const inkCtx = inkCanvas.getContext("2d");
+
+  // ==============================
+  // 3. 遊戲狀態
+  // ==============================
+  const state = {
+    phase: "ready", // 'ready' | 'countdown' | 'drawing' | 'guessing'
+    speedKey: "medium",
+    durationSec: 15,
+    remainingSec: 15,
+    angle: 0, // 目前圓盤旋轉角度（弧度，順時針為正）
+    isSpinning: true, // 準備階段預設轉動預覽轉速（但鎖定不能寫）
+    isSpinPausedInGuess: false,
+
+    // 畫筆設定
+    brushColor: "#2D3142",
+    brushSize: 18,
+
+    // 觸控／滑鼠即時書寫狀態
+    activePointerId: null,
+    isPointerDown: false,
+    lastScreenPt: null, // { x, y } 相對圓心的正規化離屏單位座標
+    lastDrawAngle: 0,
+    lastPointerMoveTime: 0,
+
+    // 音效與計時
+    soundEnabled: true,
+    lastWholeSecondBeep: null,
+    countdownTimers: [],
+    lastPromptIndex: -1,
+  };
+
+  // ==============================
+  // 4. Web Audio 可愛合成音效
+  // ==============================
+  let audioCtx = null;
+  function getAudioCtx() {
+    if (!state.soundEnabled) return null;
+    if (!audioCtx) {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (AudioContextClass) {
+        audioCtx = new AudioContextClass();
+      }
+    }
+    if (audioCtx && audioCtx.state === "suspended") {
+      audioCtx.resume().catch(() => {});
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, duration, type = "sine", volume = 0.14, delay = 0) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.exponentialRampToValueAtTime(volume, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  }
+
+  function playPopSound() {
+    playTone(540, 0.07, "triangle", 0.11);
+    playTone(720, 0.06, "sine", 0.08, 0.03);
+  }
+
+  function playCountdownBeep(isGo = false) {
+    if (isGo) {
+      playTone(880, 0.18, "triangle", 0.16);
+      playTone(1175, 0.24, "sine", 0.15, 0.08);
+    } else {
+      playTone(587, 0.11, "triangle", 0.13);
+    }
+  }
+
+  function playUrgentTick() {
+    playTone(780, 0.07, "square", 0.06);
+  }
+
+  function playTimeUpBell() {
+    playTone(659.25, 0.16, "triangle", 0.16, 0);
+    playTone(783.99, 0.16, "triangle", 0.16, 0.12);
+    playTone(1046.5, 0.35, "sine", 0.18, 0.24);
+  }
+
+  // ==============================
+  // 5. 畫布尺寸與座標轉換
+  // ==============================
+  function resizeStageCanvas() {
+    const rect = stageCanvas.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const size = Math.max(200, Math.round(Math.min(rect.width, rect.height) * dpr));
+    if (stageCanvas.width !== size || stageCanvas.height !== size) {
+      stageCanvas.width = size;
+      stageCanvas.height = size;
+    }
+  }
+
+  // 將 PointerEvent 轉成「相對於圓心、縮放到離屏 1200px 座標系」的螢幕位移向量
+  function getScreenVectorFromEvent(e) {
+    const rect = stageCanvas.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    const scale = DISC_INTERNAL_SIZE / rect.width;
+    return {
+      x: (e.clientX - cx) * scale,
+      y: (e.clientY - cy) * scale,
+    };
+  }
+
+  // 將螢幕位移向量 (x, y) 依圓盤當前旋轉角度 theta 反轉到圓盤本地座標 (u, v)
+  function screenToDiscLocal(vec, theta) {
+    const cos = Math.cos(-theta);
+    const sin = Math.sin(-theta);
+    return {
+      x: DISC_CENTER + vec.x * cos - vec.y * sin,
+      y: DISC_CENTER + vec.x * sin + vec.y * cos,
+    };
+  }
+
+  // 夾住座標避免畫出圓盤邊界外
+  function clampToDisc(vec) {
+    const dist = Math.hypot(vec.x, vec.y);
+    if (dist <= DISC_DRAWABLE_RADIUS) return vec;
+    const ratio = DISC_DRAWABLE_RADIUS / dist;
+    return { x: vec.x * ratio, y: vec.y * ratio };
+  }
+
+  // 高速旋轉平滑插值繪製：在 (pt0, angle0) 到 (pt1, angle1) 之間補點，讓圓弧與字跡絲滑無鋸齒
+  function stampStrokeSegment(pt0, angle0, pt1, angle1) {
+    const c0 = clampToDisc(pt0);
+    const c1 = clampToDisc(pt1);
+
+    const deltaAngle = angle1 - angle0;
+    const deltaDist = Math.hypot(c1.x - c0.x, c1.y - c0.y);
+    const steps = Math.max(
+      1,
+      Math.ceil(Math.max(Math.abs(deltaAngle) / 0.018, deltaDist / 3))
+    );
+
+    inkCtx.save();
+    inkCtx.lineCap = "round";
+    inkCtx.lineJoin = "round";
+    inkCtx.strokeStyle = state.brushColor;
+    inkCtx.lineWidth = state.brushSize;
+    inkCtx.beginPath();
+
+    const startLocal = screenToDiscLocal(c0, angle0);
+    inkCtx.moveTo(startLocal.x, startLocal.y);
+
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const sx = c0.x + (c1.x - c0.x) * t;
+      const sy = c0.y + (c1.y - c0.y) * t;
+      const a = angle0 + deltaAngle * t;
+      const local = screenToDiscLocal({ x: sx, y: sy }, a);
+      inkCtx.lineTo(local.x, local.y);
+    }
+
+    inkCtx.stroke();
+    inkCtx.restore();
+  }
+
+  function stampDot(pt, angle) {
+    const clamped = clampToDisc(pt);
+    const local = screenToDiscLocal(clamped, angle);
+    inkCtx.save();
+    inkCtx.fillStyle = state.brushColor;
+    inkCtx.beginPath();
+    inkCtx.arc(local.x, local.y, state.brushSize / 2, 0, Math.PI * 2);
+    inkCtx.fill();
+    inkCtx.restore();
+  }
+
+  function clearInkCanvas() {
+    inkCtx.clearRect(0, 0, DISC_INTERNAL_SIZE, DISC_INTERNAL_SIZE);
+  }
+
+  // ==============================
+  // 6. 畫面渲染（大白色圓盤 + 邊緣可愛轉速圓點 + 筆跡）
+  // ==============================
+  const RIM_DOT_COLORS = [
+    "#FF8AB5", "#FFC25C", "#79D6A5", "#7CC3FF",
+    "#B69BFF", "#FF9A76", "#FF8AB5", "#FFC25C",
+    "#79D6A5", "#7CC3FF", "#B69BFF", "#FF9A76",
+  ];
+
+  function renderStage() {
+    const w = stageCanvas.width;
+    const h = stageCanvas.height;
+    const r = w / 2;
+
+    stageCtx.clearRect(0, 0, w, h);
+    stageCtx.save();
+
+    // 圓形裁切
+    stageCtx.beginPath();
+    stageCtx.arc(r, r, r, 0, Math.PI * 2);
+    stageCtx.clip();
+
+    // 移動到圓心並旋轉圓盤
+    stageCtx.translate(r, r);
+    stageCtx.rotate(state.angle);
+
+    // 1) 純白大圓盤底色
+    stageCtx.fillStyle = "#FFFFFF";
+    stageCtx.beginPath();
+    stageCtx.arc(0, 0, r, 0, Math.PI * 2);
+    stageCtx.fill();
+
+    // 2) 極淡的同心輔助圓紋（像真實紙盤／陶藝轉盤，幫助視覺對齊）
+    stageCtx.strokeStyle = "rgba(180, 165, 200, 0.14)";
+    stageCtx.lineWidth = Math.max(1.5, w * 0.0025);
+    stageCtx.beginPath();
+    stageCtx.arc(0, 0, r * 0.92, 0, Math.PI * 2);
+    stageCtx.stroke();
+
+    // 3) 盤緣 12 顆粉彩小圓點（一眼就能感受快/中/慢轉速）
+    const dotOrbit = r * 0.955;
+    const dotRadius = Math.max(3, w * 0.0085);
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      stageCtx.fillStyle = RIM_DOT_COLORS[i];
+      stageCtx.beginPath();
+      stageCtx.arc(Math.cos(a) * dotOrbit, Math.sin(a) * dotOrbit, dotRadius, 0, Math.PI * 2);
+      stageCtx.fill();
+    }
+
+    // 4) 中心極淡對齊小圓點
+    stageCtx.fillStyle = "rgba(175, 160, 196, 0.32)";
+    stageCtx.beginPath();
+    stageCtx.arc(0, 0, Math.max(3, w * 0.007), 0, Math.PI * 2);
+    stageCtx.fill();
+
+    // 5) 繪製離屏畫布上的所有學生筆跡
+    stageCtx.drawImage(inkCanvas, -r, -r, w, h);
+
+    stageCtx.restore();
+  }
+
+  // ==============================
+  // 7. 遊戲流程狀態機
+  // ==============================
+  function clearCountdownTimers() {
+    state.countdownTimers.forEach((id) => clearTimeout(id));
+    state.countdownTimers = [];
+  }
+
+  function stopActiveStroke() {
+    state.isPointerDown = false;
+    state.activePointerId = null;
+    state.lastScreenPt = null;
+  }
+
+  function syncUI() {
+    // 計時器文字與進度條
+    const displaySec = Math.max(0, state.remainingSec);
+    timerValueEl.textContent = displaySec.toFixed(1);
+    const pct = state.durationSec > 0 ? (displaySec / state.durationSec) * 100 : 0;
+    timerBarFill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+
+    // 頂部階段狀態樣式
+    if (state.phase === "drawing" && state.remainingSec <= 3 && state.remainingSec > 0) {
+      statusHud.dataset.phase = "urgent";
+    } else {
+      statusHud.dataset.phase = state.phase;
+    }
+
+    // 狀態提示文字與按鈕切換
+    if (state.phase === "ready") {
+      phasePill.textContent = "選好轉速與時間，按下開始！";
+      readyOverlay.classList.remove("hidden");
+      countdownOverlay.classList.add("hidden");
+      guessBanner.classList.add("hidden");
+      stageCanvas.classList.add("locked");
+
+      mainActionBtn.classList.remove("stop-early-btn");
+      mainActionBtn.classList.add("start-btn");
+      mainActionIcon.textContent = "▶️";
+      mainActionText.textContent = "開始挑戰！";
+      pauseSpinBtn.classList.add("hidden");
+      timeButtons.forEach((b) => (b.disabled = false));
+    } else if (state.phase === "countdown") {
+      phasePill.textContent = "準備拿好筆囉！";
+      readyOverlay.classList.add("hidden");
+      countdownOverlay.classList.remove("hidden");
+      guessBanner.classList.add("hidden");
+      stageCanvas.classList.add("locked");
+
+      mainActionBtn.classList.remove("start-btn");
+      mainActionBtn.classList.add("stop-early-btn");
+      mainActionIcon.textContent = "⏹️";
+      mainActionText.textContent = "取消開始";
+      pauseSpinBtn.classList.add("hidden");
+      timeButtons.forEach((b) => (b.disabled = true));
+    } else if (state.phase === "drawing") {
+      phasePill.textContent = "✍️ 轉動中！快在圓盤上寫字！";
+      readyOverlay.classList.add("hidden");
+      countdownOverlay.classList.add("hidden");
+      guessBanner.classList.add("hidden");
+      stageCanvas.classList.remove("locked");
+
+      mainActionBtn.classList.remove("start-btn");
+      mainActionBtn.classList.add("stop-early-btn");
+      mainActionIcon.textContent = "🔔";
+      mainActionText.textContent = "寫好了！開始猜";
+      pauseSpinBtn.classList.add("hidden");
+      timeButtons.forEach((b) => (b.disabled = true));
+    } else if (state.phase === "guessing") {
+      phasePill.textContent = "🎉 時間到！大家來猜猜看！";
+      readyOverlay.classList.add("hidden");
+      countdownOverlay.classList.add("hidden");
+      guessBanner.classList.remove("hidden");
+      guessBanner.textContent = "🔒 時間到！無法再寫，快猜猜看是什麼！";
+      stageCanvas.classList.add("locked");
+
+      mainActionBtn.classList.remove("stop-early-btn");
+      mainActionBtn.classList.add("start-btn");
+      mainActionIcon.textContent = "🔄";
+      mainActionText.textContent = "再玩下一輪";
+
+      pauseSpinBtn.classList.remove("hidden");
+      pauseSpinIcon.textContent = state.isSpinPausedInGuess ? "▶️" : "⏸️";
+      pauseSpinText.textContent = state.isSpinPausedInGuess ? "繼續旋轉" : "暫停轉盤";
+      timeButtons.forEach((b) => (b.disabled = false));
+    }
+  }
+
+  function showCountdownNumber(text) {
+    countdownNumber.textContent = text;
+    // 重新觸發彈跳動畫
+    countdownNumber.style.animation = "none";
+    void countdownNumber.offsetWidth;
+    countdownNumber.style.animation = "";
+  }
+
+  function startChallenge() {
+    clearCountdownTimers();
+    stopActiveStroke();
+    clearInkCanvas();
+    state.angle = 0;
+    state.remainingSec = state.durationSec;
+    state.isSpinPausedInGuess = false;
+    state.lastWholeSecondBeep = null;
+
+    // 進入短暫有節奏感的 3-2-1 預備倒數（約 1.8 秒），圓盤持續轉動預熱
+    state.phase = "countdown";
+    state.isSpinning = true;
+    syncUI();
+
+    showCountdownNumber("3");
+    playCountdownBeep(false);
+
+    state.countdownTimers.push(
+      setTimeout(() => {
+        if (state.phase !== "countdown") return;
+        showCountdownNumber("2");
+        playCountdownBeep(false);
+      }, 600)
+    );
+
+    state.countdownTimers.push(
+      setTimeout(() => {
+        if (state.phase !== "countdown") return;
+        showCountdownNumber("1");
+        playCountdownBeep(false);
+      }, 1200)
+    );
+
+    state.countdownTimers.push(
+      setTimeout(() => {
+        if (state.phase !== "countdown") return;
+        playCountdownBeep(true);
+        state.phase = "drawing";
+        state.isSpinning = true;
+        state.remainingSec = state.durationSec;
+        syncUI();
+      }, 1800)
+    );
+  }
+
+  function enterGuessingPhase() {
+    clearCountdownTimers();
+    stopActiveStroke();
+    state.phase = "guessing";
+    state.remainingSec = 0;
+    state.isSpinning = false; // 時間到後圓盤停止轉動
+    state.isSpinPausedInGuess = true;
+    playTimeUpBell();
+    syncUI();
+  }
+
+  function resetToReady() {
+    clearCountdownTimers();
+    stopActiveStroke();
+    clearInkCanvas();
+    state.phase = "ready";
+    state.isSpinning = true; // 回到準備階段繼續轉動預覽轉速，但鎖定不能寫
+    state.isSpinPausedInGuess = false;
+    state.angle = 0;
+    state.remainingSec = state.durationSec;
+    state.lastWholeSecondBeep = null;
+    syncUI();
+  }
+
+  // ==============================
+  // 8. 觸控筆／手指／滑鼠輸入處理
+  // ==============================
+  stageCanvas.addEventListener("pointerdown", (e) => {
+    // 只有在書寫階段才允許寫字（時間到後徹底鎖定）
+    if (state.phase !== "drawing") return;
+    // 防多指誤觸：已有一支筆或手指在寫時忽略其他觸控點
+    if (state.activePointerId !== null) return;
+
+    e.preventDefault();
+    const vec = getScreenVectorFromEvent(e);
+    // 確認起筆位置在圓盤內
+    if (Math.hypot(vec.x, vec.y) > DISC_CENTER) return;
+
+    state.activePointerId = e.pointerId;
+    state.isPointerDown = true;
+    state.lastScreenPt = vec;
+    state.lastDrawAngle = state.angle;
+    state.lastPointerMoveTime = performance.now();
+
+    if (stageCanvas.setPointerCapture) {
+      try {
+        stageCanvas.setPointerCapture(e.pointerId);
+      } catch (_) {}
+    }
+
+    stampDot(vec, state.angle);
+  });
+
+  stageCanvas.addEventListener("pointermove", (e) => {
+    if (state.phase !== "drawing") return;
+    if (!state.isPointerDown || e.pointerId !== state.activePointerId) return;
+
+    e.preventDefault();
+    const vec = getScreenVectorFromEvent(e);
+    if (state.lastScreenPt) {
+      let delta = state.angle - state.lastDrawAngle;
+      if (delta < -Math.PI) delta += Math.PI * 2;
+      if (delta > Math.PI) delta -= Math.PI * 2;
+      stampStrokeSegment(state.lastScreenPt, state.lastDrawAngle, vec, state.lastDrawAngle + delta);
+    }
+    state.lastScreenPt = vec;
+    state.lastDrawAngle = state.angle;
+    state.lastPointerMoveTime = performance.now();
+  });
+
+  function handlePointerRelease(e) {
+    if (e.pointerId !== state.activePointerId) return;
+    if (state.phase === "drawing" && state.isPointerDown && state.lastScreenPt) {
+      const vec = getScreenVectorFromEvent(e);
+      stampStrokeSegment(state.lastScreenPt, state.lastDrawAngle, vec, state.angle);
+    }
+    stopActiveStroke();
+  }
+
+  stageCanvas.addEventListener("pointerup", handlePointerRelease);
+  stageCanvas.addEventListener("pointercancel", handlePointerRelease);
+  stageCanvas.addEventListener("lostpointercapture", () => {
+    stopActiveStroke();
+  });
+
+  // ==============================
+  // 9. 按鈕與控制事件
+  // ==============================
+  speedButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      playPopSound();
+      state.speedKey = btn.dataset.speed;
+      speedButtons.forEach((b) => b.classList.toggle("active", b === btn));
+      if (state.phase === "ready") {
+        state.isSpinning = true;
+      }
+    });
+  });
+
+  timeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      if (state.phase === "drawing" || state.phase === "countdown") return;
+      playPopSound();
+      const sec = Number(btn.dataset.duration);
+      state.durationSec = sec;
+      if (state.phase === "ready") {
+        state.remainingSec = sec;
+      }
+      timeButtons.forEach((b) => b.classList.toggle("active", b === btn));
+      syncUI();
+    });
+  });
+
+  colorButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      playPopSound();
+      state.brushColor = btn.dataset.color;
+      colorButtons.forEach((b) => b.classList.toggle("active", b === btn));
+    });
+  });
+
+  sizeButtons.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      playPopSound();
+      state.brushSize = Number(btn.dataset.size);
+      sizeButtons.forEach((b) => b.classList.toggle("active", b === btn));
+    });
+  });
+
+  centerStartBtn.addEventListener("click", () => {
+    if (state.phase === "ready") {
+      startChallenge();
+    }
+  });
+
+  mainActionBtn.addEventListener("click", () => {
+    if (state.phase === "ready" || state.phase === "guessing") {
+      startChallenge();
+    } else if (state.phase === "countdown") {
+      playPopSound();
+      resetToReady();
+    } else if (state.phase === "drawing") {
+      enterGuessingPhase();
+    }
+  });
+
+  pauseSpinBtn.addEventListener("click", () => {
+    if (state.phase !== "guessing") return;
+    playPopSound();
+    state.isSpinPausedInGuess = !state.isSpinPausedInGuess;
+    state.isSpinning = !state.isSpinPausedInGuess;
+    syncUI();
+  });
+
+  clearBtn.addEventListener("click", () => {
+    playPopSound();
+    resetToReady();
+  });
+
+  soundToggleBtn.addEventListener("click", () => {
+    state.soundEnabled = !state.soundEnabled;
+    soundToggleBtn.setAttribute("aria-pressed", String(state.soundEnabled));
+    soundIcon.textContent = state.soundEnabled ? "🔊" : "🔇";
+    soundLabel.textContent = state.soundEnabled ? "音效開" : "已靜音";
+    if (state.soundEnabled) playPopSound();
+  });
+
+  // 隨機抽題目卡功能
+  function pickRandomPrompt() {
+    let idx = Math.floor(Math.random() * PROMPT_BANK.length);
+    if (idx === state.lastPromptIndex && PROMPT_BANK.length > 1) {
+      idx = (idx + 1) % PROMPT_BANK.length;
+    }
+    state.lastPromptIndex = idx;
+    const item = PROMPT_BANK[idx];
+    promptCategoryEl.textContent = item.cat;
+    promptWordEl.textContent = item.word;
+  }
+
+  promptCardBtn.addEventListener("click", () => {
+    playPopSound();
+    pickRandomPrompt();
+    promptModal.classList.remove("hidden");
+  });
+
+  nextPromptBtn.addEventListener("click", () => {
+    playPopSound();
+    pickRandomPrompt();
+  });
+
+  function closePromptModal() {
+    playPopSound();
+    promptModal.classList.add("hidden");
+  }
+
+  hidePromptBtn.addEventListener("click", closePromptModal);
+  closePromptModalBtn.addEventListener("click", closePromptModal);
+  promptModal.addEventListener("click", (e) => {
+    if (e.target === promptModal) closePromptModal();
+  });
+
+  // ==============================
+  // 10. 主動畫迴圈（60fps+ 穩定轉速與即時畫圓弧）
+  // ==============================
+  let lastFrameTime = performance.now();
+
+  function tick(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - lastFrameTime) / 1000));
+    lastFrameTime = now;
+
+    // 1) 更新圓盤角度
+    if (state.isSpinning) {
+      const secPerRev = SPEED_SECONDS_PER_REV[state.speedKey] || 8;
+      const angularVelocity = (Math.PI * 2) / secPerRev; // rad/s
+      const prevAngle = state.angle;
+      state.angle = (state.angle + angularVelocity * dt) % (Math.PI * 2);
+
+      // 如果玩家正壓著觸控筆／手指停在原地（超過 45ms 未移動），在旋轉中的圓盤畫出流暢同心圓弧
+      if (
+        state.phase === "drawing" &&
+        state.isPointerDown &&
+        state.lastScreenPt &&
+        now - state.lastPointerMoveTime > 45
+      ) {
+        let delta = state.angle - state.lastDrawAngle;
+        if (delta < -Math.PI) delta += Math.PI * 2;
+        if (delta > Math.PI) delta -= Math.PI * 2;
+        const targetAngle = state.lastDrawAngle + delta;
+        if (Math.abs(delta) > 0.0005) {
+          stampStrokeSegment(state.lastScreenPt, state.lastDrawAngle, state.lastScreenPt, targetAngle);
+          state.lastDrawAngle = state.angle;
+        }
+      }
+      void prevAngle;
+    }
+
+    // 2) 更新書寫倒數計時
+    if (state.phase === "drawing") {
+      state.remainingSec = Math.max(0, state.remainingSec - dt);
+
+      // 最後 3 秒每秒滴答提醒
+      if (state.remainingSec <= 3 && state.remainingSec > 0) {
+        const ceilSec = Math.ceil(state.remainingSec);
+        if (ceilSec !== state.lastWholeSecondBeep) {
+          state.lastWholeSecondBeep = ceilSec;
+          playUrgentTick();
+        }
+      }
+
+      if (state.remainingSec <= 0) {
+        enterGuessingPhase();
+      } else {
+        syncUI();
+      }
+    }
+
+    // 3) 渲染大白色旋轉圓盤
+    renderStage();
+    requestAnimationFrame(tick);
+  }
+
+  // 初始化
+  window.addEventListener("resize", resizeStageCanvas);
+  resizeStageCanvas();
+  syncUI();
+  requestAnimationFrame(tick);
+})();
+
+</script>
+</body>
+</html>
