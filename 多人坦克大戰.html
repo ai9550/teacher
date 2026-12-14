@@ -19,8 +19,11 @@
 .topbar{position:absolute;top:0;left:0;right:0;height:56px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 12px;background:#172018;border-bottom:2px solid #546043;z-index:2}.top-brand{font-weight:1000;color:var(--gold);white-space:nowrap}.top-stats{display:flex;gap:clamp(7px,2vw,18px);align-items:center;overflow:hidden}.pill{background:#293628;border:1px solid #5a694b;border-radius:999px;padding:6px 10px;font-size:13px;white-space:nowrap}.player-mini{display:flex;gap:5px;align-items:center}.tiny-dot{width:12px;height:12px;border-radius:3px;display:inline-block}.top-action{border:1px solid #74815e;border-radius:7px;padding:6px 9px;background:#34442e;color:#fff4d0;font-weight:bold;white-space:nowrap}
 .touch-controls{position:absolute;inset:56px 0 0;pointer-events:none;z-index:3}.joystick{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:142px;height:142px;border:3px solid #edf1c866;border-radius:50%;background:#21321dbb;box-shadow:inset 0 0 0 17px #ffffff0a,0 4px 14px #0009;pointer-events:auto;touch-action:none}.joy-stick{position:absolute;left:42px;top:42px;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e2edaf,#8ba462 72%,#465839);border:2px solid #fff8;box-shadow:0 4px 9px #0008;pointer-events:none}.action-buttons{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;pointer-events:auto}.action-btn{width:clamp(52px,7vw,68px);height:clamp(52px,7vw,68px);border-radius:50%;border:3px solid #fff9;color:#fff;font-size:20px;font-weight:1000;text-shadow:0 2px 3px #000;box-shadow:0 4px 0 #1118,0 5px 12px #0008;touch-action:none}.action-btn.a{background:radial-gradient(circle at 33% 25%,#ff9b68,#bb3933 75%)}.action-btn:active,.action-btn.active{transform:translateY(3px);filter:brightness(1.25);box-shadow:0 2px 0 #1118}.action-label{position:absolute;bottom:-22px;left:0;right:0;text-align:center;font-size:12px;text-shadow:0 2px 3px #000}
 .hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;background:#101711c9;border:1px solid #566547;border-radius:999px;padding:6px 12px;color:#e4e8d4;font-size:12px;white-space:nowrap;pointer-events:none}.rotate-hint{display:none}
-.lobby-qr{display:block;width:150px;height:150px;margin:0 auto 6px;background:#fff;border-radius:10px;image-rendering:pixelated}
-.join-panel{display:none;position:absolute;top:66px;right:12px;z-index:5;width:172px;padding:9px;text-align:center;background:#172018ed;border:2px solid #ffcf58;border-radius:12px;color:#fff1b9;font-size:13px;font-weight:bold;box-shadow:0 4px 15px #0009;pointer-events:none}.join-panel img{display:block;width:150px;height:150px;margin:6px auto;background:#fff;border-radius:8px;image-rendering:pixelated}.join-code{font-size:28px;font-weight:1000;letter-spacing:6px;color:var(--gold)}.join-panel.compact{width:118px;padding:6px;font-size:11px}.join-panel.compact img{width:100px;height:100px;margin:4px auto}.join-panel.compact .join-code{font-size:20px;letter-spacing:4px}
+.lobby-qr{display:block;width:150px;height:150px;margin:0 auto 6px;background:#fff;border-radius:10px;image-rendering:pixelated;cursor:pointer;border:3px solid transparent;transition:transform .12s,border-color .12s,box-shadow .12s}.lobby-qr:hover{transform:scale(1.04);border-color:var(--gold);box-shadow:0 0 18px #ffcf5866}
+.join-panel{display:none;position:absolute;top:66px;right:12px;z-index:5;width:172px;padding:9px;text-align:center;background:#172018ed;border:2px solid #ffcf58;border-radius:12px;color:#fff1b9;font-size:13px;font-weight:bold;box-shadow:0 4px 15px #0009;pointer-events:auto;cursor:pointer;transition:transform .12s,box-shadow .12s}.join-panel:hover{transform:scale(1.03);box-shadow:0 6px 20px #ffcf5855}.join-panel img{display:block;width:150px;height:150px;margin:6px auto;background:#fff;border-radius:8px;image-rendering:pixelated}.join-code{font-size:28px;font-weight:1000;letter-spacing:6px;color:var(--gold)}.join-tap-hint{font-size:11px;color:#d9e0c5;margin-top:2px}.join-panel.compact{width:118px;padding:6px;font-size:11px}.join-panel.compact img{width:100px;height:100px;margin:4px auto}.join-panel.compact .join-code{font-size:20px;letter-spacing:4px}.join-panel.compact .join-tap-hint{font-size:10px}
+.qr-zoom-overlay{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:20px;background:rgba(7,12,9,.88);backdrop-filter:blur(4px);cursor:pointer}.qr-zoom-overlay.open{display:grid}.qr-zoom-card{background:#172018;border:3px solid var(--gold);border-radius:20px;padding:clamp(18px,3.5vw,28px);text-align:center;box-shadow:0 16px 60px #000c;max-width:min(92vw,520px);cursor:pointer}.qr-zoom-title{color:#fff1b9;font-size:clamp(18px,3vw,24px);font-weight:1000;margin-bottom:12px}.qr-zoom-img{display:block;width:min(70vmin,420px);height:min(70vmin,420px);margin:0 auto;background:#fff;padding:10px;border-radius:14px;image-rendering:pixelated;box-shadow:0 8px 28px #0008}.qr-zoom-code{margin-top:14px;font-size:clamp(32px,6vw,48px);font-weight:1000;letter-spacing:10px;color:var(--gold)}.qr-zoom-hint{margin-top:8px;font-size:14px;color:#cfd9be}
+.spectator-banner{display:none;margin:0 0 12px;padding:9px 12px;border:1px solid #ffcf58;border-radius:10px;background:#242d1a;color:#fff1b9;font-size:13px;font-weight:bold;text-align:center}
+.pixel-btn.spectator{background:#34566a;border-color:#9ddcff}
 .spectator-notice{position:absolute;top:66px;left:50%;transform:translateX(-50%);z-index:4;max-width:calc(100% - 24px);padding:9px 14px;border:2px solid #ffcf58;border-radius:10px;background:#172018ed;color:#fff1b9;text-align:center;font-weight:900;line-height:1.45;box-shadow:0 4px 15px #0009;pointer-events:none}
 .modal{position:fixed;inset:0;z-index:20;display:none;place-items:center;background:#090e0bd9;padding:18px}.modal-card{width:min(440px,100%);background:#1b281b;border:3px solid var(--gold);border-radius:16px;padding:22px;text-align:center;box-shadow:0 10px 0 #0a100c,0 24px 70px #000b}.modal-card h2{color:var(--gold);margin:0 0 8px;font-size:25px}.question-text{font-size:clamp(32px,8vw,52px);font-weight:1000;margin:16px 0;color:white}.answer-row{display:flex;gap:8px}.answer-row input{min-width:0;flex:1;height:54px;font-size:28px;text-align:center;border:2px solid #829064;border-radius:8px;background:#0c130d;color:white}.answer-row button{flex:none}.answer-feedback{min-height:22px;color:var(--gold);margin-top:9px;font-weight:bold}.game-message{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;text-align:center;font-size:clamp(24px,6vw,42px);font-weight:1000;color:var(--gold);text-shadow:0 3px #000,0 0 20px #000;background:#172018cc;padding:12px 20px;border:2px solid #b4b87b;border-radius:12px;pointer-events:none;display:none}
 @media(max-width:680px){.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.lobby-card{padding:18px}.topbar{height:50px;padding:4px 7px}.top-brand{font-size:13px}.pill{font-size:11px;padding:5px 7px}.top-stats{gap:4px}.top-action{font-size:12px;padding:5px 7px}.joystick{width:128px;height:128px}.joy-stick{left:37px;top:37px}.action-buttons{gap:10px}.hint{display:none}.rotate-hint{display:block;position:absolute;top:60px;right:8px;color:#d8dfc6;background:#111a12bf;padding:4px 7px;border-radius:6px;font-size:11px;z-index:2}}
@@ -36,16 +39,16 @@
     <div class="form-grid">
       <div class="field"><label for="playerName">玩家暱稱</label><input id="playerName" maxlength="10" autocomplete="nickname" placeholder="輸入你的名字"></div>
       <div class="field"><label for="mathType">我的數學題型</label><select id="mathType"><option value="add20">加法（20 以內）</option><option value="addsub100">加減法（100 以內）</option><option value="mul">九九乘法</option><option value="div">整除除法</option><option value="mixed">四則混合</option></select></div>
-      <div class="field full"><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input id="hostPlays" type="checkbox" checked style="width:22px;min-height:22px;height:22px;accent-color:#ffcf58">建立房間時，房主也加入遊戲（取消勾選＝房主只開房觀戰，6 個坦克位置都留給學生）</label></div>
-      <div class="field full"><label for="roomCode">房間碼（加入遊戲時輸入）</label><input id="roomCode" maxlength="4" minlength="4" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="例如：ABCD" style="text-transform:uppercase;letter-spacing:4px;text-align:center;font-weight:900"></div>
+      <div class="field full"><label for="roomCode">房間碼（加入或觀戰時輸入）</label><input id="roomCode" maxlength="4" minlength="4" inputmode="text" autocomplete="off" autocapitalize="characters" placeholder="例如：ABCD" style="text-transform:uppercase;letter-spacing:4px;text-align:center;font-weight:900"></div>
     </div>
-    <div class="actions"><button id="createBtn" class="pixel-btn primary">建立新房間</button><button id="joinBtn" class="pixel-btn">加入房間</button></div>
+    <div class="actions"><button id="createSpectateBtn" class="pixel-btn spectator">👀 建立觀戰房間（房主不參戰）</button><button id="createBtn" class="pixel-btn primary">建立新房間（房主參戰）</button><button id="joinBtn" class="pixel-btn">加入房間</button><button id="joinSpectateBtn" class="pixel-btn spectator">👀 觀戰加入</button></div>
     <div id="status" role="status">正在連線至 Firebase…</div>
     <div id="roomPanel" class="room-panel">
-      <div style="text-align:center;color:#d9e0c5">分享房間碼，邀請其他玩家加入</div><div id="roomCodeDisplay" class="room-code">------</div><img id="lobbyQr" class="lobby-qr" alt="掃描加入房間"><div style="text-align:center;color:#aebaa3;font-size:12px;margin-bottom:10px">用平板掃描 QR code 也能加入，遊戲開始後仍可隨時加入</div>
+      <div style="text-align:center;color:#d9e0c5">分享房間碼，邀請其他玩家加入</div><div id="roomCodeDisplay" class="room-code">------</div><img id="lobbyQr" class="lobby-qr" alt="掃描加入房間（點擊放大）" title="點擊放大 QR Code" role="button" tabindex="0"><div style="text-align:center;color:#aebaa3;font-size:12px;margin-bottom:10px">🔍 點擊 QR Code 可放大／再點縮小，方便小朋友用平板掃描（開打後仍可隨時加入）</div>
+      <div id="lobbySpectatorBanner" class="spectator-banner"></div>
       <div id="seatList" class="seat-list"></div>
-      <div class="actions" style="justify-content:center"><button id="readyBtn" class="pixel-btn">我準備好了</button><button id="startBtn" class="pixel-btn primary" disabled>開始闖關</button></div>
-      <div class="small-note">最多 6 人一起遊玩，開打後也能隨時加入。每台平板選擇題型並按「準備好了」，房主等所有已加入玩家準備完成後即可開始（房主可選擇只開房觀戰，不佔坦克位置）；開始前房主可移除成員，一人遊玩可直接開始。</div>
+      <div class="actions" style="justify-content:center"><button id="toggleSpectateBtn" class="pixel-btn spectator" style="display:none">👀 改為觀戰模式</button><button id="readyBtn" class="pixel-btn">我準備好了</button><button id="startBtn" class="pixel-btn primary" disabled>開始闖關</button></div>
+      <div class="small-note">最多 6 人一起遊玩，開打後也能隨時加入。房主／版主可選擇觀戰不參戰（6 個坦克位置全留給學生），開打前也能隨時切換參戰或觀戰；所有已加入玩家準備完成後即可開始，一人遊玩可直接開始。</div>
     </div>
     <div class="small-note">本遊戲已設定 Firebase 匿名登入與專用 Firestore 規則；玩家不需要註冊個人帳號即可使用。若換用其他 Firebase 專案，請重新啟用匿名登入並部署規則。</div>
   </div>
@@ -59,8 +62,17 @@
   <div class="hint">鍵盤：方向鍵移動　Space 射擊</div>
   <div id="gameMessage" class="game-message"></div>
   <div id="spectatorNotice" class="spectator-notice" role="status" style="display:none"></div>
-  <div id="joinPanel" class="join-panel"><div>掃描加入遊戲</div><img id="joinQr" alt="加入房間 QR code"><div id="joinCode" class="join-code">----</div></div>
+  <div id="joinPanel" class="join-panel" role="button" tabindex="0" aria-label="點擊放大加入房間 QR code" title="點擊放大 QR Code"><div>掃描加入遊戲</div><img id="joinQr" alt="加入房間 QR code"><div id="joinCode" class="join-code">----</div><div class="join-tap-hint">🔍 點擊放大</div></div>
 </main>
+
+<div id="qrZoomOverlay" class="qr-zoom-overlay" role="dialog" aria-modal="true" aria-label="放大加入房間 QR code">
+  <div class="qr-zoom-card">
+    <div class="qr-zoom-title">📱 用平板掃描 QR Code 加入遊戲</div>
+    <img id="zoomQrImg" class="qr-zoom-img" alt="放大後的加入房間 QR code">
+    <div id="zoomQrCode" class="qr-zoom-code">----</div>
+    <div class="qr-zoom-hint">再點一下畫面即可縮小</div>
+  </div>
+</div>
 
 <div id="quizModal" class="modal"><div class="modal-card"><h2 id="quizTitle">數學挑戰</h2><div id="quizPrompt" class="question-text">5 + 6 = ?</div><div class="answer-row"><input id="answerInput" type="number" inputmode="numeric" aria-label="答案"><button id="answerBtn" class="pixel-btn primary">送出</button></div><div id="answerFeedback" class="answer-feedback"></div></div></div>
 <div id="endModal" class="modal"><div class="modal-card"><h2 id="endTitle">關卡完成！</h2><div id="endText" style="font-size:18px;line-height:1.6;margin:14px 0"></div><div class="actions" style="justify-content:center"><button id="replayBtn" class="pixel-btn primary">再玩一次</button><button id="returnBtn" class="pixel-btn">回房間大廳</button></div></div></div>
@@ -106,6 +118,7 @@ const INPUT_SYNC_MS = 70, WORLD_SYNC_MS = 200;
 const colorBySeat = seat => COLORS[Number(seat) % COLORS.length];
 // 房主不必按準備；其他玩家都準備好才能開始（房主觀戰時至少要有一位玩家）。
 const canStartMatch = () => seats.length > 0 && seats.every(s => s.ready || s.uid === roomData?.hostUid);
+const isSpectator = () => mySeat < 0;
 const isSpectatorHost = () => isHost && mySeat < 0;
 let audioContext=null,seenSoundEventIds=null;
 function unlockGameAudio(){
@@ -176,7 +189,7 @@ async function connectFirebase() {
   } catch(err) {
     console.error(err);
     say(["auth/operation-not-allowed","auth/configuration-not-found"].includes(err.code) ? "Firebase Authentication 尚未完成設定或未啟用匿名登入：請至 Authentication → 開始使用 → Sign-in method 開啟 Anonymous。" : `Firebase 連線失敗：${err.message}`, true);
-    $("createBtn").disabled = $("joinBtn").disabled = true;
+    $("createBtn").disabled = $("createSpectateBtn").disabled = $("joinBtn").disabled = $("joinSpectateBtn").disabled = true;
   }
 }
 
@@ -188,11 +201,36 @@ function detachRoomListeners() {
   if(renderFrame) cancelAnimationFrame(renderFrame); renderFrame=0;
 }
 
-async function createRoom() {
+function setLobbyActionButtonsDisabled(disabled) {
+  $("createBtn").disabled = $("createSpectateBtn").disabled = $("joinBtn").disabled = $("joinSpectateBtn").disabled = disabled;
+}
+
+function syncLobbyRoleUi() {
+  const banner=$("lobbySpectatorBanner"), toggle=$("toggleSpectateBtn");
+  $("readyBtn").style.display=isSpectator()?"none":"";
+  if(isSpectatorHost()){
+    banner.textContent="👀 目前為房主觀戰模式（不佔坦克位置，6 個坦克位置全留給玩家）";
+    banner.style.display="block";
+  } else if(isSpectator()){
+    banner.textContent="👀 目前為觀戰模式（不佔坦克位置，等房主開始即可即時觀戰）";
+    banner.style.display="block";
+  } else {
+    banner.textContent="";
+    banner.style.display="none";
+  }
+  if(isHost&&(!roomData||roomData.status==="lobby")){
+    toggle.style.display="";
+    toggle.textContent=isSpectatorHost()?"🎮 改為加入遊戲":"👀 改為觀戰模式";
+  } else {
+    toggle.style.display="none";
+  }
+}
+
+async function createRoom(hostPlays = true) {
   if(!uid) return;
-  const name=safeText($("playerName").value,10), topic=$("mathType").value, hostPlays=$("hostPlays").checked;
+  const name=safeText($("playerName").value,10), topic=$("mathType").value;
   localStorage.setItem("tankBattleName",name);
-  $("createBtn").disabled=true; say("正在建立房間…");
+  setLobbyActionButtonsDisabled(true); say("正在建立房間…");
   try {
     let created=false;
     for(let i=0;i<4&&!created;i++) {
@@ -202,17 +240,24 @@ async function createRoom() {
     }
     if(!created) throw new Error("暫時無法取得房間碼，請再試一次。");
     enterRoom(); say(hostPlays?"房間已建立，請分享代碼並等待隊友加入。":"房間已建立（房主觀戰模式），請分享代碼，最多 6 位玩家加入。");
-  } catch(err) {console.error(err);say(`建立房間失敗：${err.message}`,true);$("createBtn").disabled=false;}
+  } catch(err) {console.error(err);say(`建立房間失敗：${err.message}`,true);setLobbyActionButtonsDisabled(false);}
 }
 
-async function joinRoom() {
+async function joinRoom(asSpectator = false) {
   if(!uid) return;
   const code=$("roomCode").value.trim().toUpperCase();
   if(!/^[A-HJ-NP-Z]{4}$/.test(code)){say("請輸入 4 個大寫英文字母的房間碼。",true);return;}
   const name=safeText($("playerName").value,10), topic=$("mathType").value;
-  localStorage.setItem("tankBattleName",name); $("joinBtn").disabled=true; say("正在加入房間…");
+  localStorage.setItem("tankBattleName",name); setLobbyActionButtonsDisabled(true); say(asSpectator?"正在以觀戰模式加入房間…":"正在加入房間…");
   try {
-    const r=roomRef(code); let assigned=-1;
+    const r=roomRef(code);
+    if(asSpectator){
+      const snap=await getDoc(r);
+      if(!snap.exists()) throw new Error("找不到這個房間碼。");
+      roomId=code;mySeat=-1;isHost=false;enterRoom();say("已以觀戰模式加入房間，不佔坦克位置。");
+      return;
+    }
+    let assigned=-1;
     await runTransaction(db,async tx=>{
       const room=await tx.get(r); if(!room.exists()) throw new Error("找不到這個房間碼。");
       const refs=[0,1,2,3,4,5].map(i=>seatRef(code,i)); const snaps=[]; for(const ref of refs) snaps.push(await tx.get(ref));
@@ -221,23 +266,60 @@ async function joinRoom() {
       tx.set(refs[assigned],{uid,name,topic,ready:false,seat:assigned,joinedAt:serverTimestamp()});
     });
     roomId=code;mySeat=assigned;isHost=false;enterRoom();say("已加入房間，選好題型後請按準備。");
-  } catch(err) {console.error(err);say(`加入失敗：${err.message}`,true);$("joinBtn").disabled=false;}
+  } catch(err) {console.error(err);say(`加入失敗：${err.message}`,true);setLobbyActionButtonsDisabled(false);}
+}
+
+async function toggleHostSpectate() {
+  if(!isHost||!roomId||roomData?.status!=="lobby") return;
+  const toggle=$("toggleSpectateBtn");
+  toggle.disabled=true;
+  try {
+    if(mySeat>=0){
+      const oldSeat=mySeat;
+      hasSeenMySeat=false; mySeat=-1;
+      await deleteDoc(seatRef(roomId,oldSeat));
+      say("已切換為房主觀戰模式（不佔坦克位置，6 格皆留給玩家）。");
+    } else {
+      const name=safeText($("playerName").value,10), topic=$("mathType").value;
+      localStorage.setItem("tankBattleName",name);
+      let assigned=-1;
+      await runTransaction(db,async tx=>{
+        const refs=[0,1,2,3,4,5].map(i=>seatRef(roomId,i));
+        const snaps=[]; for(const ref of refs) snaps.push(await tx.get(ref));
+        for(let i=0;i<snaps.length;i++) if(snaps[i].exists()&&snaps[i].data().uid===uid){assigned=i;return;}
+        assigned=snaps.findIndex(s=>!s.exists());
+        if(assigned<0) throw new Error("6 個坦克位置都滿了，請先維持觀戰或移除一位成員。");
+        tx.set(refs[assigned],{uid,name,topic,ready:false,seat:assigned,joinedAt:serverTimestamp()});
+      });
+      mySeat=assigned;
+      say("已切換為房主參戰模式，取得坦克位置。");
+    }
+    syncLobbyRoleUi();
+  } catch(err) {
+    console.error(err);
+    say(`切換模式失敗：${err.message}`,true);
+  } finally {
+    toggle.disabled=false;
+  }
 }
 
 function enterRoom() {
-  unsubscribed=false;hasSeenMySeat=false; $("createBtn").disabled=$("joinBtn").disabled=true; $("roomPanel").style.display="block";$("readyBtn").style.display=isSpectatorHost()?"none":"";$("roomCodeDisplay").textContent=roomId;showJoinQr(roomId);$("roomPill").textContent=`房間 ${roomId}`;
+  unsubscribed=false;hasSeenMySeat=false; setLobbyActionButtonsDisabled(true); $("roomPanel").style.display="block";syncLobbyRoleUi();$("roomCodeDisplay").textContent=roomId;showJoinQr(roomId);$("roomPill").textContent=`房間 ${roomId}`;
   offRoom=onSnapshot(roomRef(roomId),snap=>{
     if(!snap.exists()){say("房間已關閉。",true);return;}
     roomData=snap.data();
     renderSeats();
+    syncLobbyRoleUi();
     if(roomData.status==="playing"||roomData.status==="intermission") startGameView();
   },err=>say(`房間讀取失敗：${err.message}`,true));
   offSeats=onSnapshot(collection(db,"tankRooms",roomId,"seats"),snap=>{
     seats=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>Number(a.id)-Number(b.id));
     const mine=seats.find(s=>s.uid===uid);
     if(mine){hasSeenMySeat=true;mySeat=Number(mine.id);}
-    else if(hasSeenMySeat){say("房主已將你移出房間。",true);leaveRoom();return;}
+    else if(hasSeenMySeat&&!isHost){say("房主已將你移出房間。",true);leaveRoom();return;}
+    else if(isHost){mySeat=-1;}
     renderSeats();
+    syncLobbyRoleUi();
     if(isHost){
       const occupied=seats.length>0;
       $("startBtn").disabled=!occupied||!canStartMatch()||roomData?.status!=="lobby";
@@ -342,11 +424,11 @@ function smoothLocalTank(tank,x,y,dir,now) {
 function startGameView() {
   if(offWorld) return;
   $("game").style.display="block"; $("lobby").style.display="none";
-  document.querySelector(".touch-controls").style.display=isSpectatorHost()?"none":"";
-  // 房主的畫面一律顯示加入用 QR code；房主也在玩時縮小，避免擋住戰場。
-  $("joinPanel").style.display=isHost?"block":"none";
+  document.querySelector(".touch-controls").style.display=isSpectator()?"none":"";
+  // 房主與觀戰者畫面顯示加入用 QR code，點擊可放大方便平板掃描；房主也在玩時縮小，避免擋住戰場。
+  $("joinPanel").style.display=(isHost||isSpectator())?"block":"none";
   $("joinPanel").classList.toggle("compact",isHost&&!isSpectatorHost());
-  document.querySelector(".hint").style.visibility=isSpectatorHost()?"hidden":"";
+  document.querySelector(".hint").style.visibility=isSpectator()?"hidden":"";
   offWorld=onSnapshot(worldRef(roomId),snap=>{
     if(!snap.exists()) return;
     const incoming=snap.data();syncWorldSounds(incoming);lastWorldReceivedAt=Date.now();
@@ -574,7 +656,8 @@ function updateHud() {
   });
   if(!isHost&&roomData?.hostBeat?.toMillis&&Date.now()-roomData.hostBeat.toMillis()>18000)showToast("房主連線中斷，遊戲同步暫停");
   const notice=$("spectatorNotice");
-  if(isSpectatorHost()){notice.textContent="房主觀戰模式｜請保持此頁面開啟，遊戲由這台裝置主持";notice.style.display="block";}
+  if(isSpectatorHost()){notice.textContent="👀 房主觀戰模式｜請保持此頁面開啟，遊戲由這台裝置主持";notice.style.display="block";}
+  else if(isSpectator()){notice.textContent="👀 觀戰模式｜不佔坦克位置，正在觀看即時戰況";notice.style.display="block";}
   else if(mine&&mine.lives<=0){notice.textContent=`遊戲結束｜你的得分：${mine.score||0} 分・擊破 ${mine.kills||0} 台｜可繼續觀戰`;notice.style.display="block";}
   else {notice.textContent="";notice.style.display="none";}
 }
@@ -716,9 +799,12 @@ window.addEventListener("keydown",e=>{if(isTextInputTarget(e.target))return;cons
 window.addEventListener("keyup",e=>{if(isTextInputTarget(e.target))return;if(["ArrowUp","ArrowRight","ArrowDown","ArrowLeft"].includes(e.code)){controls.dir="";writeInput(true);}if(e.code==="Space"){controls.fire=false;writeInput(true);}});
 window.addEventListener("blur",()=>{controls.dir="";controls.fire=false;writeInput(true);});
 
-$("createBtn").addEventListener("click",createRoom);
-$("joinBtn").addEventListener("click",joinRoom);
-$("roomCode").addEventListener("keydown",e=>{if(e.key==="Enter")joinRoom();});
+$("createSpectateBtn").addEventListener("click",()=>createRoom(false));
+$("createBtn").addEventListener("click",()=>createRoom(true));
+$("joinBtn").addEventListener("click",()=>joinRoom(false));
+$("joinSpectateBtn").addEventListener("click",()=>joinRoom(true));
+$("toggleSpectateBtn").addEventListener("click",toggleHostSpectate);
+$("roomCode").addEventListener("keydown",e=>{if(e.key==="Enter")joinRoom(false);});
 $("readyBtn").addEventListener("click",async()=>{
   const mine=seats.find(s=>s.uid===uid);if(!mine)return;
   try{await updateDoc(seatRef(roomId,mine.id),{name:safeText($("playerName").value,10),topic:$("mathType").value,ready:!mine.ready});say(mine.ready?"已取消準備。":"已準備，等待隊友…");}
@@ -734,22 +820,42 @@ $("replayBtn").addEventListener("click",async()=>{
 $("answerBtn").addEventListener("click",submitAnswer);
 $("answerInput").addEventListener("keydown",e=>{if(e.key==="Enter")submitAnswer();});
 $("exitBtn").addEventListener("click",leaveRoom);
-$("returnBtn").addEventListener("click",()=>{$("endModal").style.display="none";detachRoomListeners();$("game").style.display="none";$("lobby").style.display="grid";$("roomPanel").style.display="none";$("createBtn").disabled=$("joinBtn").disabled=false;roomId="";mySeat=-1;isHost=false;world=null;});
+$("returnBtn").addEventListener("click",()=>{$("endModal").style.display="none";setQrZoom(false);detachRoomListeners();$("game").style.display="none";$("lobby").style.display="grid";$("roomPanel").style.display="none";setLobbyActionButtonsDisabled(false);roomId="";mySeat=-1;isHost=false;world=null;syncLobbyRoleUi();});
 
 async function leaveRoom() {
+  setQrZoom(false);
   try{if(roomId&&uid&&mySeat>=0)await deleteDoc(seatRef(roomId,mySeat));}catch(err){console.warn("seat release",err);}
-  detachRoomListeners();$("game").style.display="none";$("lobby").style.display="grid";$("roomPanel").style.display="none";$("createBtn").disabled=$("joinBtn").disabled=false;roomId="";mySeat=-1;isHost=false;world=null;controls.dir="";controls.fire=false;
+  detachRoomListeners();$("game").style.display="none";$("lobby").style.display="grid";$("roomPanel").style.display="none";setLobbyActionButtonsDisabled(false);roomId="";mySeat=-1;isHost=false;world=null;controls.dir="";controls.fire=false;syncLobbyRoleUi();
 }
 
 window.addEventListener("beforeunload",()=>{if(roomId&&uid&&mySeat>=0)deleteDoc(seatRef(roomId,mySeat)).catch(()=>{});});
 window.addEventListener("resize",()=>{if(renderFrame){cancelAnimationFrame(renderFrame);renderFrame=requestAnimationFrame(drawLoop);}});
+function setQrZoom(open) {
+  const overlay=$("qrZoomOverlay");
+  if(!overlay)return;
+  if(open&&!$("zoomQrImg").src)return;
+  overlay.classList.toggle("open",Boolean(open));
+}
+function toggleQrZoom(e) {
+  if(e){e.preventDefault();e.stopPropagation();}
+  const overlay=$("qrZoomOverlay");
+  if(!overlay)return;
+  setQrZoom(!overlay.classList.contains("open"));
+}
+$("lobbyQr").addEventListener("click",toggleQrZoom);
+$("lobbyQr").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")toggleQrZoom(e);});
+$("joinPanel").addEventListener("click",toggleQrZoom);
+$("joinPanel").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")toggleQrZoom(e);});
+$("qrZoomOverlay").addEventListener("click",()=>setQrZoom(false));
+window.addEventListener("keydown",e=>{if(e.key==="Escape")setQrZoom(false);});
 // 加入連結帶房間碼，掃描 QR code 後自動填好
 function joinUrl(code) { const url=new URL(location.href); url.search=""; url.hash=""; url.searchParams.set("room",code); return url.toString(); }
 function showJoinQr(code) {
   let src="";
-  try { const qr=window.qrcode(0,"M"); qr.addData(joinUrl(code)); qr.make(); src=qr.createDataURL(6,2); } catch(err) { console.warn("QR code",err); }
-  for(const id of ["lobbyQr","joinQr"]){$(id).src=src;$(id).style.display=src?"":"none";}
+  try { const qr=window.qrcode(0,"M"); qr.addData(joinUrl(code)); qr.make(); src=qr.createDataURL(8,3); } catch(err) { console.warn("QR code",err); }
+  for(const id of ["lobbyQr","joinQr","zoomQrImg"]){$(id).src=src;$(id).style.display=src?"":"none";}
   $("joinCode").textContent=code;
+  $("zoomQrCode").textContent=code;
 }
 {
   const fromLink=(new URLSearchParams(location.search).get("room")||"").toUpperCase();
