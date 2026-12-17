@@ -264,25 +264,40 @@
         const deleteSelectedBtn = document.getElementById('delete-selected-btn');
         const downloadBtn = document.getElementById('download-btn'); 
 
+        const QUESTION_BANK_SOURCES = [
+            'https://api.github.com/repos/ai9550/teacher/contents/exam%20paper1',
+            'https://api.github.com/repos/happy690331/teacher/contents/exam%20paper'
+        ];
+
         async function loadGitHubPdfs() {
-            try {
-                const response = await fetch('https://api.github.com/repos/happy690331/teacher/contents/exam%20paper');
-                if (!response.ok) throw new Error('無法讀取題庫');
-                const data = await response.json();
-                
-                githubPdfSelect.innerHTML = '<option value="">-- 請選擇線上考卷 --</option>';
-                data.forEach(item => {
-                    if (item.name.endsWith('.pdf')) {
-                        const option = document.createElement('option');
-                        option.value = item.download_url; 
-                        option.textContent = item.name;
-                        githubPdfSelect.appendChild(option);
+            const results = await Promise.allSettled(QUESTION_BANK_SOURCES.map(async (url) => {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error(`無法讀取題庫 ${url}`);
+                return response.json();
+            }));
+
+            const pdfs = new Map();
+            results.forEach((result) => {
+                if (result.status === 'rejected') {
+                    console.error('GitHub 題庫載入失敗:', result.reason);
+                    return;
+                }
+                result.value.forEach((item) => {
+                    if (item.name.endsWith('.pdf') && !pdfs.has(item.name)) {
+                        pdfs.set(item.name, item.download_url);
                     }
                 });
-            } catch (error) {
-                console.error('GitHub 題庫載入失敗:', error);
+            });
+
+            if (results.every((result) => result.status === 'rejected')) {
                 githubPdfSelect.innerHTML = '<option value="">載入失敗，請確認網路或 API 限制</option>';
+                return;
             }
+
+            githubPdfSelect.innerHTML = '<option value="">-- 請選擇線上考卷 --</option>';
+            [...pdfs.keys()].sort((a, b) => a.localeCompare(b, 'zh-Hant')).forEach((name) => {
+                githubPdfSelect.add(new Option(name, pdfs.get(name)));
+            });
         }
         
         loadGitHubPdfs();
