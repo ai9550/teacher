@@ -135,12 +135,16 @@ details.bk textarea{min-height:110px;font:13px/1.5 ui-monospace,Consolas,monospa
 .say{border:0;background:none;padding:0;min-height:0;cursor:pointer;color:var(--ink)}
 .say:hover{background:none}
 .cue{display:flex;flex-direction:column;align-items:center;font:400 14px/1.1 "LXGW WenKai TC",serif;color:var(--soft);max-height:var(--tc);overflow:hidden}
+.sheet[data-n="7"] .cols,.sheet[data-n="7"] .row,.sheet[data-n="8"] .cols,.sheet[data-n="8"] .row{--cell:var(--fixcell,calc((100cqw - 62px) * .15))}
+.sheet[data-n="8"]{padding:24px 36px 24px}
+.sheet[data-n="8"] .cols{padding:6px 0 4px}
+.sheet[data-n="8"] .row{padding:5px 0}
 @media(max-width:600px){
 .sel label:not(.chk){flex:1 1 40%}
 .sel select{width:100%}
 body:not(.exp) .sheet{aspect-ratio:auto;padding:22px 16px 28px}
 body:not(.exp) .cols{display:none}
-body:not(.exp) .row{--cell:calc((100cqw - 32px - 24px) / 4);grid-template-columns:minmax(0,1fr);row-gap:10px}
+body:not(.exp) .sheet .row{--cell:calc((100cqw - 32px - 24px) / 4);grid-template-columns:minmax(0,1fr);row-gap:10px}
 body:not(.exp) .foldline{border-left:0;border-top:2px dashed var(--red);width:100%;height:0}
 body:not(.exp) .mh{display:block;grid-column:1/-1;font-size:12px;color:var(--soft)}
 }
@@ -194,6 +198,7 @@ body{background:#fff}
         <option value="4">4 字</option>
         <option value="5">5 字</option>
         <option value="6">6 字</option>
+        <option value="7">7 字</option>
         <option value="8">8 字</option>
       </select></label>
       </span>
@@ -214,6 +219,7 @@ body{background:#fff}
         <option value="0">自動（5 字）</option>
         <option value="5">5 字</option>
         <option value="6">6 字</option>
+        <option value="7">7 字</option>
         <option value="8">8 字</option>
         <option value="10">10 字</option>
       </select></label>
@@ -844,10 +850,10 @@ function render() {
   }
   const pages = [];
   for (let s = 0; s < words.length; s += per) pages.push(words.slice(s, s + per).map((w, j) => rowHtml(w, s + j, st, lv)).join(''));
-  const fix = PRINT ? `;--fixcell:${Math.floor(Math.min(660 * .15, (722 * 1.4142 - 100) / per - 28))}px` : '';
+  const fix = PRINT ? `;--fixcell:${per <= 8 ? 99 : Math.floor(Math.min(660 * .15, (722 * 1.4142 - 100) / per - 28))}px` : '';
   $('pages').innerHTML = list.map(stu => {
     const head = sheetHead(title, tag, stu);
-    return pages.map((rows, p) => `<article class="sheet" style="--n:${per}${fix}">${head}${cols}${rows}
+    return pages.map((rows, p) => `<article class="sheet" data-n="${per}" style="--n:${per}${fix}">${head}${cols}${rows}
       ${pages.length > 1 ? `<div class="pno">第 ${p + 1} / ${pages.length} 頁</div>` : ''}</article>`).join('');
   }).join('');
 }
