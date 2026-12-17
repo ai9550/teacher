@@ -292,10 +292,9 @@
             }
         }
 
-        // 載入 GitHub 線上題庫（合併 ai9550/teacher/exam paper1 與 happy690331/teacher/exam paper）
+        // 載入 GitHub 線上題庫（僅讀取 ai9550/teacher/exam paper1）
         const QUESTION_BANK_SOURCES = [
-            'https://api.github.com/repos/ai9550/teacher/contents/exam%20paper1',
-            'https://api.github.com/repos/happy690331/teacher/contents/exam%20paper'
+            'https://api.github.com/repos/ai9550/teacher/contents/exam%20paper1'
         ];
 
         async function loadGitHubPdfs() {
