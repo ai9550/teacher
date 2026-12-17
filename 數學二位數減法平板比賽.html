@@ -1,1005 +1,3125 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>數學直式減法練習 - 限時挑戰</title>
-    <style>
-        * {
-            box-sizing: border-box;
-            user-select: none; /* 防止連點選取文字 */
-        }
-
-        body {
-            font-family: Arial, sans-serif;
-            background: linear-gradient(135deg, rgb(102, 126, 234) 0%, rgb(118, 75, 162) 100%);
-            min-height: 100vh;
-            margin: 0;
-            padding: 10px;
-            display: flex;
-            justify-content: center;
-            align-items: flex-start;
-        }
-
-        .container {
-            background: white;
-            border-radius: 20px;
-            padding: 20px;
-            box-shadow: rgba(0, 0, 0, 0.1) 0px 20px 40px;
-            max-width: 500px;
-            width: 100%;
-            position: relative;
-            margin-top: 20px;
-        }
-
-        .header-area {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            margin-bottom: 15px;
-            gap: 10px;
-        }
-
-        .title {
-            text-align: center;
-            color: rgb(51, 51, 51);
-            font-size: 24px;
-            font-weight: bold;
-            margin: 0;
-        }
-
-        /* 資訊列 */
-        .status-bar {
-            display: flex;
-            flex-direction: row;
-            justify-content: space-between;
-            align-items: center;
-            width: 100%;
-            background-color: #f0f4f8;
-            padding: 8px 15px;
-            border-radius: 12px;
-            gap: 10px;
-        }
-
-        .timer-display {
-            font-size: 16px;
-            color: rgb(255, 107, 107);
-            font-weight: bold;
-            white-space: nowrap;
-        }
-
-        .score-display {
-            font-size: 16px;
-            color: rgb(76, 175, 80);
-            font-weight: bold;
-            white-space: nowrap;
-        }
-
-        .next-btn-small {
-            background: rgb(74, 144, 226);
-            color: white;
-            border: none;
-            padding: 5px 15px;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: 0.3s;
-            display: none;
-            white-space: nowrap;
-        }
-        .next-btn-small:hover { background: rgb(53, 122, 189); }
-
-        .problem-container {
-            background: rgb(248, 249, 255);
-            border-radius: 15px;
-            padding: 20px 10px;
-            margin-bottom: 10px;
-            border: 2px solid rgb(225, 229, 242);
-            position: relative;
-        }
-
-        .problem-mask {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(255, 255, 255, 0.9);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            border-radius: 13px;
-            z-index: 10;
-            font-size: 24px;
-            font-weight: bold;
-            color: #555;
-            flex-direction: column;
-            gap: 10px;
-        }
-
-        .calculation {
-            font-size: 64px;
-            font-weight: bold;
-            text-align: center;
-            line-height: 1.2;
-            position: relative;
-        }
-
-        .row {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            margin: 15px 0;
-            position: relative;
-        }
-
-        .minuend-row { margin-left: 80px; }
-        .subtrahend-row { margin-left: 80px; }
-        .answer-row { margin-left: 80px; }
-
-        .digit-container {
-            position: relative;
-            margin: 0 10px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            width: 80px;
-        }
-
-        .digit {
-            width: 80px;
-            height: 80px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 48px;
-            font-weight: bold;
-            color: rgb(51, 51, 51);
-            position: relative;
-            cursor: default;
-        }
-
-        .digit.interactive { cursor: pointer; }
-        .digit.interactive:hover { background-color: rgba(0,0,0,0.02); border-radius: 50%; }
-
-        /* 借位樣式 - 被借位後劃掉 */
-        .digit.borrowed { color: rgb(153, 153, 153); }
-        .digit.borrowed::after {
-            content: "";
-            position: absolute;
-            top: 50%; left: 10%; right: 10%;
-            height: 3px;
-            background: rgb(255, 107, 107);
-            transform: rotate(-15deg);
-        }
-
-        /* 借來的 10 顯示 */
-        .borrow-indicator {
-            position: absolute; 
-            top: -40px; /* 參考位置調整 */
-            left: 50%; 
-            transform: translateX(-50%);
-            background: rgb(255, 107, 107); 
-            color: white; 
-            padding: 5px 10px;
-            border-radius: 8px; 
-            font-size: 24px; 
-            font-weight: bold; 
-            display: none;
-        }
-        .borrow-indicator.show { display: block; }
-
-        /* 借位後剩下的數字 */
-        .borrowed-value {
-            position: absolute; 
-            top: -35px; /* 參考位置調整 */
-            left: 50%; 
-            transform: translateX(-50%);
-            color: rgb(74, 144, 226); 
-            font-size: 28px; 
-            font-weight: bold; 
-            display: none;
-        }
-        .borrowed-value.show { display: block; }
-
-        /* --- 新增：借位視覺效果 (連線與符號) --- */
-        .borrow-arc {
-            position: absolute;
-            top: -30px;
-            left: -50px;
-            width: 150px;
-            height: 200px;
-            display: none;
-            z-index: 10;
-            pointer-events: none; /* 避免遮擋點擊 */
-        }
-        .borrow-arc.show { display: block; }
-
-        .borrow-arc svg {
-            width: 100%;
-            height: 100%;
-        }
-
-        .borrow-arc path {
-            fill: none;
-            stroke: #ff6b6b;
-            stroke-width: 3;
-            stroke-dasharray: 5,5;
-            animation: dash 2s linear infinite;
-        }
-
-        @keyframes dash {
-            to { stroke-dashoffset: -20; }
-        }
-
-        .minus-label {
-            position: absolute;
-            top: 40px;
-            right: -55px; /* 依照參考樣式 */
-            background: #ff6b6b;
-            color: white;
-            padding: 4px 8px;
-            border-radius: 6px;
-            font-size: 20px;
-            font-weight: bold;
-            display: none;
-        }
-        .minus-label.show { display: block; }
-
-        .plus-label {
-            position: absolute;
-            top: 50%;
-            right: 5px; /* 依照參考樣式 */
-            transform: translateY(-50%);
-            background: #4caf50;
-            color: white;
-            padding: 2px 6px;
-            border-radius: 4px;
-            font-size: 16px;
-            font-weight: bold;
-            display: none;
-        }
-        .plus-label.show { display: block; }
-        /* ------------------------------------- */
-
-        .minus-sign {
-            font-size: 64px;
-            color: rgb(51, 51, 51);
-            position: absolute;
-            left: -60px; 
-            top: 50%;
-            transform: translateY(-55%);
-        }
-
-        .line {
-            width: 300px;
-            height: 4px;
-            background: rgb(51, 51, 51);
-            margin: 10px auto;
-        }
-
-        .answer-box {
-            width: 80px; height: 80px;
-            border: 3px dashed rgb(74, 144, 226);
-            border-radius: 12px;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 36px; font-weight: bold; color: rgb(74, 144, 226);
-            background: rgb(248, 249, 255);
-            cursor: pointer; transition: 0.3s;
-        }
-
-        .answer-box:hover { background: rgb(232, 242, 255); border-color: rgb(33, 113, 181); }
-        .answer-box.filled { background: rgb(74, 144, 226); color: white; border-style: solid; }
-        .answer-box.correct-answer { background: rgb(76, 175, 80); border-color: rgb(76, 175, 80); color: white; border-style: solid; }
-        .answer-box.wrong-answer { background: rgb(244, 67, 54); border-color: rgb(244, 67, 54); color: white; border-style: solid; }
-
-        .controls {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            margin-top: 10px;
-        }
-
-        .btn {
-            border: none;
-            padding: 15px 30px;
-            border-radius: 10px;
-            font-size: 18px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: 0.3s;
-            width: 100%;
-            max-width: 300px;
-        }
-
-        .start-btn { background: rgb(76, 175, 80); color: white; }
-        .start-btn:hover { background: rgb(67, 160, 71); }
-
-        .feedback {
-            text-align: center;
-            margin-top: 5px;
-            font-size: 20px;
-            font-weight: bold;
-            height: 30px;
-        }
-
-        .overlay {
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0, 0, 0, 0.5); display: none; z-index: 999;
-        }
-
-        .number-picker {
-            position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            background: white; border-radius: 15px; padding: 20px;
-            box-shadow: 0 20px 40px rgba(0,0,0,0.3); display: none; z-index: 1000;
-        }
-
-        .number-grid {
-            display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 15px;
-        }
-
-        .number-btn {
-            width: 60px; height: 60px;
-            border: 2px solid rgb(74, 144, 226); border-radius: 10px;
-            background: white; font-size: 24px; font-weight: bold; color: rgb(74, 144, 226);
-            cursor: pointer;
-        }
-
-        .number-btn:hover { background: rgb(74, 144, 226); color: white; }
-
-        .close-picker-btn {
-            width: 100%; padding: 10px; background: rgb(255, 107, 107);
-            color: white; border: none; border-radius: 8px; cursor: pointer;
-        }
-
-        @media (max-width: 480px) {
-            .calculation { font-size: 48px; }
-            .digit, .answer-box { width: 50px; height: 50px; font-size: 28px; }
-            .digit-container { width: 50px; }
-            .minuend-row, .subtrahend-row, .answer-row { margin-left: 50px; }
-            .minus-sign { left: -40px; font-size: 48px; }
-            .line { width: 200px; }
-            .number-btn { width: 45px; height: 45px; }
-            .status-bar { flex-wrap: wrap; justify-content: center; }
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>小猴爬樹數學大賽 — 直式計算連線挑戰</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
   <style>
-    /* 強制將生字、語詞、題目的字體改為非粗體 (正常標楷體) */
-    .character, .char, .word, .vocab, .meaning, .question, .answer, .answer-char, .character-card, .overlay-char, .block, strong, b, .char-display, .word-display, .bingo-cell, .mole-char, .question-char, .stage0-char, .stage2-char, .hint-text, .question-text {
-        font-weight: normal !important;
+    :root {
+      --sky-top: #9be7ff;
+      --sky-mid: #d7f5ff;
+      --sky-bot: #fff8dc;
+      --grass-1: #7ed957;
+      --grass-2: #58b947;
+      --card-bg: rgba(255, 255, 255, 0.96);
+      --border-soft: #ffe29a;
+      --ink: #3c2a1e;
+      --muted: #7d6755;
+      --primary: #ff8a3d;
+      --primary-dark: #df6418;
+      --green: #4ec75b;
+      --green-dark: #2ea13b;
+      --blue: #4aa3ff;
+      --blue-dark: #2279d6;
+      --pink: #ff6f91;
+      --pink-dark: #d9466a;
+      --yellow: #ffd24c;
+      --yellow-dark: #e0a718;
+      --purple: #9b7bff;
+      --purple-dark: #7452db;
+      --shadow: 0 12px 28px rgba(74, 52, 26, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: 'Fredoka', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-mid) 52%, var(--sky-bot) 100%);
+      overflow-x: hidden;
+    }
+
+    /* 可愛背景裝飾 */
+    .bg-scene {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .cloud {
+      position: absolute;
+      background: rgba(255, 255, 255, 0.88);
+      border-radius: 999px;
+      box-shadow: 0 8px 20px rgba(102, 178, 224, 0.16);
+      animation: floatCloud linear infinite;
+    }
+    .cloud::before, .cloud::after {
+      content: "";
+      position: absolute;
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 50%;
+    }
+    .cloud.c1 { width: 130px; height: 44px; top: 7%; left: -140px; animation-duration: 42s; }
+    .cloud.c1::before { width: 54px; height: 54px; top: -24px; left: 22px; }
+    .cloud.c1::after { width: 42px; height: 42px; top: -16px; right: 22px; }
+    .cloud.c2 { width: 105px; height: 36px; top: 18%; left: -120px; animation-duration: 56s; animation-delay: -22s; opacity: 0.8; }
+    .cloud.c2::before { width: 44px; height: 44px; top: -20px; left: 18px; }
+    .cloud.c2::after { width: 34px; height: 34px; top: -14px; right: 18px; }
+    .cloud.c3 { width: 150px; height: 48px; top: 12%; left: -170px; animation-duration: 64s; animation-delay: -40s; opacity: 0.72; }
+    .cloud.c3::before { width: 62px; height: 62px; top: -28px; left: 28px; }
+    .cloud.c3::after { width: 46px; height: 46px; top: -18px; right: 26px; }
+    @keyframes floatCloud {
+      from { transform: translateX(0); }
+      to { transform: translateX(calc(100vw + 260px)); }
+    }
+    .hill {
+      position: absolute;
+      bottom: -60px;
+      border-radius: 50%;
+    }
+    .hill.h1 { width: 65vw; height: 200px; left: -12vw; background: #a8eb7f; }
+    .hill.h2 { width: 70vw; height: 220px; right: -14vw; background: #8be063; }
+    .hill.h3 { width: 50vw; height: 150px; left: 25vw; bottom: -75px; background: #74cf52; }
+
+    /* 主容器 */
+    .app-wrap {
+      position: relative;
+      z-index: 2;
+      min-height: 100vh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 14px;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+    }
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* 通用可愛按鈕 */
+    .cute-btn {
+      border: none;
+      border-radius: 18px;
+      padding: 13px 22px;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+      box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18);
+    }
+    .cute-btn:hover:not(:disabled) { filter: brightness(1.04); transform: translateY(-2px); }
+    .cute-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18); }
+    .cute-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-orange { background: linear-gradient(180deg, #ffa458, var(--primary)); box-shadow: 0 5px 0 var(--primary-dark); }
+    .btn-green { background: linear-gradient(180deg, #69df76, var(--green)); box-shadow: 0 5px 0 var(--green-dark); }
+    .btn-blue { background: linear-gradient(180deg, #6db8ff, var(--blue)); box-shadow: 0 5px 0 var(--blue-dark); }
+    .btn-pink { background: linear-gradient(180deg, #ff8ba7, var(--pink)); box-shadow: 0 5px 0 var(--pink-dark); }
+    .btn-yellow { background: linear-gradient(180deg, #ffe27a, var(--yellow)); color: #5b3b00; box-shadow: 0 5px 0 var(--yellow-dark); }
+    .btn-purple { background: linear-gradient(180deg, #b299ff, var(--purple)); box-shadow: 0 5px 0 var(--purple-dark); }
+    .btn-sm { padding: 8px 14px; font-size: 14px; border-radius: 13px; }
+
+    /* 可愛卡片 */
+    .cute-card {
+      background: var(--card-bg);
+      border: 4px solid #fff;
+      border-radius: 28px;
+      box-shadow: var(--shadow), 0 0 0 3px rgba(255, 210, 76, 0.45);
+      padding: 22px;
+    }
+
+    /* 標題橫幅 */
+    .hero-banner {
+      text-align: center;
+      margin: 6px 0 16px;
+    }
+    .hero-title {
+      font-size: clamp(26px, 4.2vw, 40px);
+      font-weight: 900;
+      color: #5b3314;
+      margin: 0;
+      text-shadow: 0 3px 0 #fff, 0 6px 14px rgba(255, 165, 0, 0.25);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .hero-sub {
+      margin: 6px 0 0;
+      font-size: 15px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    /* 入口畫面 */
+    .entry-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 20px;
+      width: 100%;
+      max-width: 780px;
+      margin-top: 8px;
+    }
+    .entry-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+    }
+    .entry-icon {
+      width: 82px;
+      height: 82px;
+      border-radius: 26px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 44px;
+      box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.08);
+    }
+    .entry-icon.host { background: #fff0c2; }
+    .entry-icon.player { background: #d6f5d6; }
+    .entry-card h2 { margin: 0; font-size: 24px; color: var(--ink); }
+    .entry-card p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.5; }
+
+    .cute-input {
+      width: 100%;
+      padding: 13px 16px;
+      border-radius: 16px;
+      border: 3px solid #ffd88a;
+      background: #fffdf7;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+      text-align: center;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      user-select: text;
+    }
+    .cute-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(255, 138, 61, 0.2);
+    }
+    .code-input {
+      letter-spacing: 6px;
+      text-transform: uppercase;
+      font-size: 24px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 2px solid #ffe08a;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .status-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #f59e0b;
+    }
+    .status-dot.ok { background: #22c55e; }
+    .status-dot.err { background: #ef4444; }
+
+    .msg-line {
+      min-height: 22px;
+      font-size: 14px;
+      font-weight: 700;
+      color: #d9466a;
+      text-align: center;
+    }
+
+    /* 房主大廳 */
+    .host-lobby-layout {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 18px;
+      width: 100%;
+      max-width: 1140px;
+      align-items: start;
+    }
+    @media (max-width: 860px) {
+      .host-lobby-layout { grid-template-columns: 1fr; }
+    }
+
+    .qr-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 10px;
+    }
+    .qr-clickable {
+      background: #fff;
+      padding: 12px;
+      border-radius: 22px;
+      border: 4px dashed #ffb84d;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .qr-clickable:hover {
+      transform: scale(1.03);
+      box-shadow: 0 10px 24px rgba(255, 138, 61, 0.25);
+    }
+    .qr-clickable img {
+      width: 210px;
+      height: 210px;
+      image-rendering: pixelated;
+      border-radius: 10px;
+      display: block;
+    }
+    .qr-zoom-hint {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      background: #fff3dd;
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+    .room-code-big {
+      font-size: 38px;
+      font-weight: 900;
+      letter-spacing: 8px;
+      color: #ff6b2b;
+      background: #fff6df;
+      padding: 6px 18px 6px 24px;
+      border-radius: 16px;
+      border: 3px solid #ffd573;
+    }
+
+    .section-title {
+      font-size: 17px;
+      font-weight: 900;
+      color: #5b3314;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* 時間與題型選擇 */
+    .option-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .pill-choice {
+      border: 3px solid #e6dec8;
+      background: #fffdf7;
+      color: var(--ink);
+      border-radius: 16px;
+      padding: 9px 14px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .pill-choice:hover { border-color: #ffb84d; background: #fff7e2; }
+    .pill-choice.selected {
+      background: linear-gradient(180deg, #ffdf73, #ffc43d);
+      border-color: #e69d00;
+      color: #532c00;
+      box-shadow: 0 4px 0 #d99300;
+      transform: translateY(-1px);
+    }
+
+    .topic-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .topic-btn {
+      border: 3px solid #e5effa;
+      background: #f8fcff;
+      color: var(--ink);
+      border-radius: 18px;
+      padding: 11px 12px;
+      text-align: left;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+    .topic-btn .t-name { font-size: 15px; font-weight: 900; }
+    .topic-btn .t-ex { font-size: 12px; color: var(--muted); font-weight: 700; }
+    .topic-btn:hover { border-color: #7cc4ff; background: #eef7ff; }
+    .topic-btn.selected {
+      background: linear-gradient(180deg, #74c2ff, #459eff);
+      border-color: #1f74d1;
+      color: #fff;
+      box-shadow: 0 4px 0 #1c65b5;
+      transform: translateY(-1px);
+    }
+    .topic-btn.selected .t-ex { color: rgba(255, 255, 255, 0.92); }
+
+    .hint-toggle-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #fff6df;
+      border: 2px solid #ffe08a;
+      border-radius: 16px;
+      padding: 10px 14px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .toggle-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .toggle-switch input { width: 20px; height: 20px; accent-color: var(--green); cursor: pointer; }
+
+    /* 玩家列表（8 席） */
+    .players-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .player-slot {
+      border-radius: 18px;
+      padding: 10px;
+      border: 3px dashed #dcd4c0;
+      background: #faf8f2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      position: relative;
+      min-height: 112px;
+      justify-content: center;
+    }
+    .player-slot.filled {
+      border-style: solid;
+      border-color: #8ce08a;
+      background: #f3fff2;
+      box-shadow: 0 4px 10px rgba(78, 199, 91, 0.12);
+    }
+    .slot-empty-text {
+      font-size: 13px;
+      color: #aba092;
+      font-weight: 700;
+    }
+    .slot-name {
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--ink);
+      max-width: 125px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .kick-btn {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      border: none;
+      background: #ffe1e8;
+      color: #d9385a;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+    }
+    .kick-btn:hover { background: #ff5d82; color: #fff; }
+
+    /* 玩家等候畫面 */
+    .wait-card {
+      max-width: 460px;
+      width: 100%;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .bounce-monkey {
+      animation: monkeyHop 1.4s ease-in-out infinite;
+    }
+    @keyframes monkeyHop {
+      0%, 100% { transform: translateY(0) rotate(-2deg); }
+      50% { transform: translateY(-12px) rotate(2deg); }
+    }
+
+    /* 右上角遊戲中 QR code 懸浮區 */
+    .floating-qr {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 60;
+      background: rgba(255, 255, 255, 0.96);
+      border: 3px solid #ffb84d;
+      border-radius: 18px;
+      padding: 7px;
+      box-shadow: 0 8px 22px rgba(60, 42, 30, 0.2);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .floating-qr.show { display: flex; }
+    .floating-qr:hover { transform: scale(1.05); }
+    .floating-qr img {
+      width: 82px;
+      height: 82px;
+      image-rendering: pixelated;
+      border-radius: 8px;
+      display: block;
+    }
+    .floating-qr .fqr-code {
+      font-size: 12px;
+      font-weight: 900;
+      color: #e06115;
+      letter-spacing: 2px;
+    }
+    .floating-qr .fqr-tip {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    @media (max-width: 600px) {
+      .floating-qr img { width: 58px; height: 58px; }
+      .floating-qr { top: 8px; right: 8px; padding: 5px; }
+    }
+
+    /* QR Code 放大彈窗 */
+    .qr-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(34, 24, 15, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .qr-modal.show { display: flex; }
+    .qr-modal-card {
+      background: #fff;
+      border-radius: 32px;
+      border: 6px solid #ffd24c;
+      padding: 20px 24px;
+      text-align: center;
+      max-width: 440px;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      animation: popIn 0.18s ease-out;
+    }
+    @keyframes popIn {
+      from { transform: scale(0.86); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .qr-modal-card img {
+      width: min(68vw, 48vh, 320px);
+      height: min(68vw, 48vh, 320px);
+      image-rendering: pixelated;
+      border-radius: 16px;
+      border: 3px solid #fff0c2;
+    }
+
+    /* ================= 房主第二頁：猴子爬樹大賽 ================= */
+    .race-wrapper {
+      width: 100%;
+      max-width: 1320px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding-right: 118px; /* 避開右上角 QR code */
+    }
+    @media (max-width: 960px) {
+      .race-wrapper { padding-right: 0; padding-top: 106px; }
+    }
+
+    .race-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 3px solid #ffe08a;
+      border-radius: 22px;
+      padding: 10px 18px;
+      box-shadow: var(--shadow);
+    }
+    .race-topic-badge {
+      background: #e7f4ff;
+      color: #1d6ec7;
+      border: 2px solid #9bd0ff;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 900;
+    }
+    .race-timer-big {
+      font-size: 30px;
+      font-weight: 900;
+      color: #ff5630;
+      background: #fff0ea;
+      border: 3px solid #ffb39e;
+      padding: 4px 18px;
+      border-radius: 16px;
+      min-width: 145px;
+      text-align: center;
+    }
+    .race-timer-big.urgent {
+      animation: pulseUrgent 0.6s infinite alternate;
+      background: #ffe0e0;
+      border-color: #ff4d4f;
+    }
+    @keyframes pulseUrgent {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+
+    .jungle-stage {
+      position: relative;
+      width: 100%;
+      min-height: 540px;
+      height: calc(100vh - 155px);
+      max-height: 700px;
+      background: linear-gradient(180deg, #8be0ff 0%, #c8f3ff 56%, #fff4cf 80%, #7ad856 80%, #58b843 100%);
+      border: 5px solid #fff;
+      border-radius: 30px;
+      box-shadow: var(--shadow), 0 0 0 3px rgba(255, 210, 76, 0.5);
+      overflow: hidden;
+      padding: 18px 16px 16px;
+      display: flex;
+      flex-direction: column;
+    }
+    .trees-arena {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      gap: 10px;
+      align-items: stretch;
+      position: relative;
+      z-index: 2;
+    }
+    .tree-lane {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      min-width: 0;
+    }
+    .lane-top-info {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      z-index: 5;
+      margin-bottom: 4px;
+      position: relative;
+      width: 100%;
+    }
+    .lane-rank {
+      font-size: 18px;
+      line-height: 1;
+    }
+    .lane-score-pill {
+      background: #fff9db;
+      border: 2px solid #ffbe3b;
+      color: #8a4b00;
+      font-size: 15px;
+      font-weight: 900;
+      padding: 2px 10px;
+      border-radius: 999px;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.1);
+      white-space: nowrap;
+    }
+    .lane-kick {
+      position: absolute;
+      top: -2px;
+      right: 2px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.85);
+      color: #d9385a;
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.7;
+    }
+    .lane-kick:hover { opacity: 1; background: #ff5d82; color: #fff; }
+
+    .tree-column {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+    /* 樹冠與香蕉 */
+    .tree-canopy {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 108px;
+      height: 62px;
+      z-index: 3;
+      pointer-events: none;
+    }
+    /* 樹幹 */
+    .tree-trunk {
+      position: absolute;
+      top: 38px;
+      bottom: 8px;
+      width: 34px;
+      border-radius: 16px;
+      background: repeating-linear-gradient(
+        180deg,
+        #b87333 0px,
+        #b87333 18px,
+        #9c5d24 18px,
+        #9c5d24 22px
+      );
+      border: 3px solid #7a4517;
+      box-shadow: inset -6px 0 0 rgba(0, 0, 0, 0.12);
+      overflow: hidden;
+    }
+    .tree-progress-fill {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(180deg, #ffe259, #ffa751);
+      opacity: 0.75;
+      transition: height 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    /* 猴子本體 */
+    .climber-monkey {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 10px;
+      z-index: 6;
+      transition: bottom 0.55s cubic-bezier(0.34, 1.56, 0.64, 1);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+    }
+    .climber-monkey.cheering {
+      animation: climbPop 0.55s ease;
+    }
+    @keyframes climbPop {
+      0% { transform: translateX(-50%) scale(1); }
+      40% { transform: translateX(-50%) scale(1.22) rotate(-6deg); }
+      70% { transform: translateX(-50%) scale(1.12) rotate(6deg); }
+      100% { transform: translateX(-50%) scale(1); }
+    }
+    .banana-burst {
+      position: absolute;
+      top: -22px;
+      font-size: 20px;
+      font-weight: 900;
+      color: #ff8a00;
+      text-shadow: 0 2px 0 #fff;
+      opacity: 0;
+      pointer-events: none;
+    }
+    .climber-monkey.cheering .banana-burst {
+      animation: floatUpFade 0.8s ease-out forwards;
+    }
+    @keyframes floatUpFade {
+      0% { opacity: 1; transform: translateY(0) scale(0.8); }
+      100% { opacity: 0; transform: translateY(-34px) scale(1.25); }
+    }
+
+    .lane-name-tag {
+      margin-top: 4px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 2px solid #58b947;
+      color: var(--ink);
+      font-size: 15px;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 12px;
+      max-width: 118px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      box-shadow: 0 3px 6px rgba(0, 0, 0, 0.12);
+      z-index: 5;
+    }
+
+    .empty-jungle-msg {
+      margin: auto;
+      background: rgba(255, 255, 255, 0.92);
+      padding: 24px 30px;
+      border-radius: 24px;
+      border: 3px dashed #ffb84d;
+      text-align: center;
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--muted);
+    }
+
+    /* ================= 玩家第二頁：直式數學計算畫面 ================= */
+    .player-game-wrap {
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-bottom: 12px;
+    }
+
+    .player-hud {
+      background: rgba(255, 255, 255, 0.96);
+      border: 3px solid #ffe08a;
+      border-radius: 22px;
+      padding: 10px 14px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-right: 92px; /* 避開右上角小 QR */
+    }
+    @media (max-width: 520px) {
+      .player-hud { margin-right: 74px; padding: 8px 10px; }
+    }
+    .hud-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .hud-me {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 16px;
+      font-weight: 900;
+    }
+    .hud-timer {
+      background: #fff0ea;
+      color: #ff5630;
+      border: 2px solid #ffb39e;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 900;
+    }
+    .hud-score {
+      background: #e9fbe9;
+      color: #248f32;
+      border: 2px solid #8ae08d;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 900;
+    }
+    .mini-climb-bar {
+      height: 12px;
+      background: #f3ead3;
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+    .mini-climb-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #7ed957, #ffd24c, #ff8a3d);
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .math-stage-card {
+      background: #fff;
+      border: 4px solid #fff;
+      box-shadow: var(--shadow), 0 0 0 3px rgba(116, 194, 255, 0.45);
+      border-radius: 26px;
+      padding: 16px 14px 14px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .math-stage-header {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .math-mode-tag {
+      font-size: 14px;
+      font-weight: 900;
+      color: #2c6cb0;
+      background: #eaf5ff;
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+    .math-action-row {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .problem-board {
+      width: 100%;
+      min-height: 225px;
+      background: #fafcff;
+      border: 3px solid #e1eeff;
+      border-radius: 20px;
+      padding: 28px 12px 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow-x: auto;
+    }
+
+    /* 直式加減乘樣式 */
+    .v-calc {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-end;
+      position: relative;
+      padding-top: 12px;
+    }
+    .v-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin: 4px 0;
+      position: relative;
+    }
+    .v-op {
+      width: 44px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      font-weight: 900;
+      color: #ff7b3a;
+    }
+    .v-cell {
+      width: 58px;
+      height: 58px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 42px;
+      font-weight: 900;
+      color: var(--ink);
+      position: relative;
+    }
+    .v-line {
+      width: 100%;
+      height: 5px;
+      background: #4e3726;
+      border-radius: 999px;
+      margin: 6px 0 10px;
+    }
+
+    /* 借位互動樣式（延續原版大受好評的視覺！） */
+    .v-cell.can-borrow {
+      cursor: pointer;
+      border-radius: 50%;
+      background: rgba(255, 196, 61, 0.22);
+      border: 2px dashed #ffb020;
+    }
+    .v-cell.can-borrow:hover { background: rgba(255, 196, 61, 0.38); }
+    .v-cell.borrowed {
+      color: #b4a79d;
+      background: transparent;
+      border-color: transparent;
+    }
+    .v-cell.borrowed::after {
+      content: "";
+      position: absolute;
+      top: 50%; left: 10%; right: 10%;
+      height: 4px;
+      background: #ff5d73;
+      border-radius: 2px;
+      transform: rotate(-18deg);
+    }
+    .borrow-new-tens {
+      position: absolute;
+      top: -32px;
+      left: 50%;
+      transform: translateX(-50%);
+      color: #2b82e6;
+      font-size: 24px;
+      font-weight: 900;
+      display: none;
+    }
+    .borrow-new-tens.show { display: block; }
+    .borrow-ten-badge {
+      position: absolute;
+      top: -34px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #ff5d73;
+      color: #fff;
+      font-size: 18px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 10px;
+      display: none;
+      box-shadow: 0 3px 6px rgba(255, 93, 115, 0.3);
+    }
+    .borrow-ten-badge.show { display: block; }
+
+    /* 進位小氣泡（加法/乘法輔助） */
+    .carry-bubble {
+      position: absolute;
+      top: -32px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 2px dashed #ff9f43;
+      background: #fff9eb;
+      color: #e67e22;
+      font-size: 17px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .carry-bubble.active {
+      border-style: solid;
+      background: #ff9f43;
+      color: #fff;
+      box-shadow: 0 3px 8px rgba(255, 159, 67, 0.35);
+    }
+
+    /* 答案填寫格 */
+    .ans-box {
+      width: 58px;
+      height: 58px;
+      border: 3px dashed #5ba8ff;
+      border-radius: 15px;
+      background: #f2f8ff;
+      color: #2a7ae2;
+      font-size: 34px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .ans-box.active-box {
+      border-style: solid;
+      border-color: #ff8a3d;
+      background: #fff5e6;
+      box-shadow: 0 0 0 4px rgba(255, 138, 61, 0.25);
+      transform: scale(1.06);
+    }
+    .ans-box.filled {
+      border-style: solid;
+      background: #4aa3ff;
+      border-color: #2279d6;
+      color: #fff;
+    }
+    .ans-box.filled.active-box {
+      background: #ff9f43;
+      border-color: #df6418;
+    }
+    .ans-box.ok {
+      background: #4ec75b !important;
+      border-color: #2ea13b !important;
+      color: #fff !important;
+    }
+    .ans-box.wrong {
+      background: #ff5d73 !important;
+      border-color: #d9385a !important;
+      color: #fff !important;
+      animation: shakeX 0.35s ease;
+    }
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+
+    /* 直式長除法樣式 */
+    .div-grid {
+      display: inline-grid;
+      gap: 4px 5px;
+      align-items: center;
+      justify-items: center;
+      position: relative;
+    }
+    .div-digit {
+      width: 46px;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--ink);
+    }
+    .div-divisor {
+      color: #ff7b3a;
+      border-right: 4px solid #4e3726;
+      border-bottom-right-radius: 12px;
+      padding-right: 6px;
+      height: 50px;
+    }
+    .div-dividend-cell {
+      border-top: 4px solid #4e3726;
+      width: 48px;
+      height: 50px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      font-weight: 900;
+    }
+    .div-box {
+      width: 44px;
+      height: 44px;
+      font-size: 26px;
+      border-radius: 12px;
+    }
+    .div-bringdown {
+      width: 44px;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 900;
+      color: #2b82e6;
+      background: #edf6ff;
+      border-radius: 10px;
+      position: relative;
+    }
+    .div-bringdown::before {
+      content: "↓";
+      position: absolute;
+      top: -12px;
+      font-size: 11px;
+      color: #6bb2ff;
+    }
+    .div-bar {
+      height: 4px;
+      background: #4e3726;
+      border-radius: 99px;
+      width: 100%;
+    }
+    .div-rem-label {
+      font-size: 12px;
+      font-weight: 900;
+      color: #e67e22;
+      white-space: nowrap;
+    }
+
+    .feedback-bar {
+      min-height: 28px;
+      margin-top: 8px;
+      font-size: 18px;
+      font-weight: 900;
+      text-align: center;
+    }
+    .helper-tip {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 700;
+      margin-top: 4px;
+      text-align: center;
+    }
+
+    /* 可愛內嵌數字鍵盤（平板超好按！） */
+    .numpad-card {
+      background: rgba(255, 255, 255, 0.96);
+      border: 3px solid #ffe08a;
+      border-radius: 22px;
+      padding: 12px;
+      box-shadow: var(--shadow);
+      width: 100%;
+    }
+    .numpad-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+    .num-key {
+      height: 54px;
+      border: none;
+      border-radius: 15px;
+      background: linear-gradient(180deg, #ffffff, #f2f7ff);
+      border: 2px solid #b8d8ff;
+      box-shadow: 0 4px 0 #8ec0fa;
+      font-family: inherit;
+      font-size: 26px;
+      font-weight: 900;
+      color: #2062b0;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+    .num-key:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #8ec0fa;
+      background: #4aa3ff;
+      color: #fff;
+    }
+    .numpad-tools {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.3fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    /* 九九乘法提示彈窗 */
+    .mul-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 180;
+      background: rgba(34, 24, 15, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .mul-modal.show { display: flex; }
+    .mul-modal-card {
+      background: #fffdf7;
+      border: 5px solid #ffd24c;
+      border-radius: 28px;
+      padding: 18px;
+      max-width: 440px;
+      width: 100%;
+      max-height: 86vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+      animation: popIn 0.16s ease-out;
+    }
+    .mul-focus-list {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .mul-chip {
+      background: #fff3d1;
+      border: 2px solid #ffc94d;
+      border-radius: 14px;
+      padding: 9px 6px;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 900;
+      color: #6b3d00;
+    }
+    .mul-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      margin-bottom: 10px;
+    }
+    .mul-tab {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 2px solid #ffd573;
+      background: #fff;
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 900;
+      color: #8a4b00;
+      cursor: pointer;
+    }
+    .mul-tab.active {
+      background: #ff8a3d;
+      border-color: #df6418;
+      color: #fff;
+    }
+
+    /* 結算頒獎台彈窗 */
+    .podium-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 190;
+      background: rgba(34, 24, 15, 0.68);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .podium-modal.show { display: flex; }
+    .podium-card {
+      background: #fffdf7;
+      border: 5px solid #ffd24c;
+      border-radius: 30px;
+      padding: 22px;
+      max-width: 600px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+      animation: popIn 0.2s ease-out;
+    }
+    .podium-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 12px;
+      margin: 14px 0 18px;
+    }
+    .podium-step {
+      flex: 1;
+      max-width: 150px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .podium-block {
+      width: 100%;
+      border-radius: 16px 16px 8px 8px;
+      color: #fff;
+      font-weight: 900;
+      padding: 10px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .podium-1 .podium-block { background: linear-gradient(180deg, #ffd84d, #f5a623); min-height: 106px; color: #5b3300; }
+    .podium-2 .podium-block { background: linear-gradient(180deg, #cfd8e3, #9aa8b8); min-height: 82px; color: #2b3847; }
+    .podium-3 .podium-block { background: linear-gradient(180deg, #f2b07e, #d48048); min-height: 66px; }
+    .rank-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 16px;
+      text-align: left;
+    }
+    .rank-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 14px;
+      background: #fff7e2;
+      border-radius: 14px;
+      font-weight: 700;
+    }
+
+    /* 音效開關 */
+    .sound-btn {
+      position: fixed;
+      bottom: 12px;
+      left: 12px;
+      z-index: 65;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 3px solid #ffe08a;
+      background: rgba(255, 255, 255, 0.94);
+      font-size: 20px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @media (max-width: 480px) {
+      .v-cell, .ans-box { width: 48px; height: 48px; font-size: 32px; }
+      .v-op { width: 34px; height: 48px; font-size: 32px; }
+      .div-digit, .div-dividend-cell { width: 38px; height: 42px; font-size: 26px; }
+      .div-box, .div-bringdown { width: 38px; height: 38px; font-size: 22px; }
+      .num-key { height: 48px; font-size: 22px; }
     }
   </style>
 </head>
 <body>
+  <!-- 可愛背景 -->
+  <div class="bg-scene" aria-hidden="true">
+    <div class="cloud c1"></div>
+    <div class="cloud c2"></div>
+    <div class="cloud c3"></div>
+    <div class="hill h1"></div>
+    <div class="hill h2"></div>
+    <div class="hill h3"></div>
+  </div>
 
-<main class="container">
-    <div class="header-area">
-        <h1 class="title">二位數直式減法練習</h1>
-        <div class="status-bar">
-            <div class="timer-display" id="timer">時間: 60秒</div>
-            <div class="score-display" id="score">答對: 0</div>
-            <button class="next-btn-small" id="nextBtn" onclick="nextQuestion()">下一題</button>
+  <!-- 音效開關 -->
+  <button class="sound-btn" id="soundToggleBtn" title="切換音效">🔊</button>
+
+  <!-- 遊戲進行中右上角懸浮 QR Code（點擊可放大） -->
+  <div class="floating-qr" id="floatingQr" title="點一下放大 QR Code">
+    <img id="floatingQrImg" alt="加入房間 QR Code" />
+    <div class="fqr-code" id="floatingQrCode">----</div>
+    <div class="fqr-tip">點我放大掃描</div>
+  </div>
+
+  <!-- QR Code 放大彈窗 -->
+  <div class="qr-modal" id="qrModal">
+    <div class="qr-modal-card" onclick="event.stopPropagation()">
+      <h2 style="margin:0;font-size:24px;color:#5b3314;">📱 掃描 QR Code 加入比賽</h2>
+      <img id="qrModalImg" alt="放大版 QR Code" />
+      <div class="room-code-big" id="qrModalCode">----</div>
+      <div style="font-size:14px;color:#7d6755;font-weight:700;">遊戲進行中也可以隨時掃描加入喔！</div>
+      <button class="cute-btn btn-orange" id="closeQrModalBtn" style="width:100%;max-width:240px;">關閉</button>
+    </div>
+  </div>
+
+  <!-- 九九乘法提示彈窗 -->
+  <div class="mul-modal" id="mulModal">
+    <div class="mul-modal-card" onclick="event.stopPropagation()">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        <h3 style="margin:0;font-size:20px;color:#5b3314;">💡 九九乘法小幫手</h3>
+        <button class="cute-btn btn-pink btn-sm" id="closeMulModalBtn">✕ 關閉</button>
+      </div>
+      <div style="font-size:13px;color:#7d6755;font-weight:700;margin:6px 0 10px;">
+        已自動幫你翻到本題會用到的乘法表，也可以點下面數字切換喔！
+      </div>
+      <div class="mul-tabs" id="mulTabs"></div>
+      <div class="mul-focus-list" id="mulFocusList"></div>
+    </div>
+  </div>
+
+  <!-- 結算頒獎台彈窗 -->
+  <div class="podium-modal" id="podiumModal">
+    <div class="podium-card">
+      <h2 style="margin:0;font-size:28px;color:#5b3314;">🏆 比賽結束！小猴頒獎典禮</h2>
+      <div style="font-size:14px;color:#7d6755;font-weight:700;margin-top:4px;" id="podiumSub"></div>
+      <div class="podium-row" id="podiumTop3"></div>
+      <div class="rank-list" id="podiumRankList"></div>
+      <div id="podiumHostActions" style="display:none;gap:10px;justify-content:center;flex-wrap:wrap;">
+        <button class="cute-btn btn-green" id="playAgainSameBtn">🔄 同設定再比一次</button>
+        <button class="cute-btn btn-blue" id="backToLobbyBtn">⚙️ 回大廳換題型</button>
+      </div>
+      <div id="podiumPlayerNote" style="display:none;font-size:16px;font-weight:900;color:#ff8a3d;">
+        🍌 太棒了！等待老師開始下一局…
+      </div>
+    </div>
+  </div>
+
+  <div class="app-wrap">
+    <!-- ==================== 畫面 0：入口頁 ==================== -->
+    <section class="screen active" id="screenEntry">
+      <div class="hero-banner">
+        <h1 class="hero-title">🐵 小猴爬樹數學大賽 🌴</h1>
+        <p class="hero-sub">直式計算連線挑戰・最多 8 位小猴同場競速！</p>
+      </div>
+      <div class="status-pill">
+        <span class="status-dot" id="connDot"></span>
+        <span id="connText">正在連線至雲端遊戲房…</span>
+      </div>
+
+      <div class="entry-grid">
+        <!-- 房主區 -->
+        <div class="cute-card entry-card" id="hostEntryCard">
+          <div class="entry-icon host">👑</div>
+          <h2>老師 / 房主建立房間</h2>
+          <p>建立房間產生 QR Code 給學生掃描。<br/>房主不參加答題，專心控場並在大螢幕觀看 8 隻小猴爬樹！</p>
+          <button class="cute-btn btn-orange" id="createRoomBtn" style="width:100%;" disabled>✨ 建立新房間</button>
         </div>
-    </div>
 
-    <div class="problem-container">
-        <div class="problem-mask" id="problemMask">
-            <span>準備好了嗎？</span>
-            <span style="font-size: 16px;">請按下開始計時</span>
+        <!-- 學生加入區 -->
+        <div class="cute-card entry-card" id="playerEntryCard">
+          <div class="entry-icon player">🐵</div>
+          <h2>學生 / 玩家加入比賽</h2>
+          <p id="joinGuideText">輸入老師畫面上的 4 碼房號與名字，就可以加入爬樹比賽！</p>
+          <input class="cute-input code-input" id="joinCodeInput" maxlength="4" placeholder="輸入 4 碼房號" autocomplete="off" />
+          <input class="cute-input" id="joinNameInput" maxlength="10" placeholder="輸入你的名字（例如：小明）" autocomplete="off" />
+          <button class="cute-btn btn-green" id="joinRoomBtn" style="width:100%;" disabled>🚀 加入房間</button>
+          <div class="msg-line" id="entryMsg"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 畫面 1A：房主第一頁（大廳設定） ==================== -->
+    <section class="screen" id="screenHostLobby">
+      <div class="hero-banner" style="margin-bottom:10px;">
+        <h1 class="hero-title">🌴 房主大廳 — 準備開賽！</h1>
+      </div>
+
+      <div class="host-lobby-layout">
+        <!-- 左欄：QR Code 與房號 -->
+        <div class="cute-card qr-panel">
+          <div class="section-title" style="margin-bottom:4px;">📱 學生掃描加入（最多 8 人）</div>
+          <div class="qr-clickable" id="lobbyQrBox" title="點一下放大 QR Code">
+            <img id="lobbyQrImg" alt="房間 QR Code" />
+            <span class="qr-zoom-hint">🔍 點一下放大 QR Code</span>
+          </div>
+          <div class="room-code-big" id="lobbyRoomCode">----</div>
+          <button class="cute-btn btn-blue btn-sm" id="copyLinkBtn" style="width:100%;">🔗 複製加入連結</button>
+          <div style="font-size:13px;color:#7d6755;font-weight:700;line-height:1.45;">
+            房主不用加入遊戲，開賽後本畫面會自動切換為「猴子爬樹進度大螢幕」！
+          </div>
         </div>
 
-        <div class="calculation">
-            <!-- 被減數 (上方) -->
-            <div class="row minuend-row">
-                <div class="digit-container">
-                    <div class="borrowed-value" id="borrow-left-val"></div>
-                    <!-- 點擊十位數觸發借位 -->
-                    <div class="digit" id="minuend-tens" onclick="toggleBorrow()"></div>
-                </div>
-                <div class="digit-container">
-                    <div class="borrow-indicator" id="borrow-ones-indicator">10</div>
-                    
-                    <!-- 新增的視覺元素 (放在個位數容器內，配合相對定位) -->
-                    <div class="borrow-arc" id="borrow-arc">
-                        <svg>
-                            <path d="M 150 15 Q 150 100 150 155" /> 
-                            <path d="M 100 15 L 150 15" /> 
-                            <path d="M 100 155 L 150 155" />
-                        </svg>
-                    </div>
-                    <div class="minus-label" id="minus-label">−</div>
-                    <div class="plus-label" id="plus-label">+</div>
-                    
-                    <div class="digit" id="minuend-ones"></div>
-                </div>
-            </div>
+        <!-- 右欄：時間、題型、玩家名單、開始按鈕 -->
+        <div class="cute-card">
+          <div class="section-title">⏱️ 1. 選擇遊戲時間</div>
+          <div class="option-row" id="durationRow">
+            <button class="pill-choice" data-sec="60">1 分鐘 (60秒)</button>
+            <button class="pill-choice selected" data-sec="120">2 分鐘 (120秒)</button>
+            <button class="pill-choice" data-sec="180">3 分鐘 (180秒)</button>
+            <button class="pill-choice" data-sec="300">5 分鐘 (300秒)</button>
+          </div>
 
-            <!-- 減數 (中間) -->
-            <div class="row subtrahend-row">
-                <div class="minus-sign">−</div>
-                <div class="digit-container">
-                    <div class="digit" id="subtrahend-tens"></div>
-                </div>
-                <div class="digit-container">
-                    <div class="digit" id="subtrahend-ones"></div>
-                </div>
-            </div>
+          <div class="section-title">🧮 2. 選擇直式數學題型</div>
+          <div class="topic-grid" id="topicGrid"></div>
 
-            <div class="line"></div>
-
-            <!-- 答案 (下方) -->
-            <div class="row answer-row">
-                <div class="digit-container">
-                    <div class="answer-box" id="answer-tens" onclick="openPicker('tens')">?</div>
-                </div>
-                <div class="digit-container">
-                    <div class="answer-box" id="answer-ones" onclick="openPicker('ones')">?</div>
-                </div>
+          <div class="hint-toggle-bar">
+            <div style="font-size:14px;font-weight:900;color:#6b3d00;">
+              💡 乘法與除法題型 — 九九乘法提示
             </div>
+            <label class="toggle-switch">
+              <input type="checkbox" id="mulHintToggle" checked />
+              <span>開放學生查看九九乘法提示</span>
+            </label>
+          </div>
+
+          <div class="section-title">
+            <span>🐵 3. 已加入的玩家（<span id="playerCountText">0</span> / 8）</span>
+          </div>
+          <div class="players-grid" id="lobbyPlayersGrid"></div>
+
+          <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+            <button class="cute-btn btn-green" id="startGameBtn" style="flex:1;min-width:220px;font-size:22px;padding:15px 24px;">
+              🚀 開始遊戲！
+            </button>
+            <button class="cute-btn btn-pink btn-sm" id="closeRoomBtn">結束房間</button>
+          </div>
+          <div class="msg-line" id="hostLobbyMsg" style="margin-top:6px;"></div>
         </div>
-    </div>
+      </div>
+    </section>
 
-    <div class="feedback" id="feedback"></div>
+    <!-- ==================== 畫面 1B：玩家等候室 ==================== -->
+    <section class="screen" id="screenPlayerWait">
+      <div class="cute-card wait-card" style="margin-top:26px;">
+        <div class="bounce-monkey" id="waitMonkeySvg"></div>
+        <h2 style="margin:0;font-size:26px;color:#5b3314;">嗨，<span id="waitPlayerName">小猴</span>！準備好了嗎？</h2>
+        <div style="background:#fff6df;border:2px solid #ffd573;border-radius:16px;padding:12px 18px;width:100%;font-weight:700;color:#6b3d00;line-height:1.7;">
+          <div>房號：<strong id="waitRoomCode">----</strong></div>
+          <div>題型：<strong id="waitTopicName">載入中…</strong></div>
+          <div>時間：<strong id="waitDurationText">-- 秒</strong></div>
+        </div>
+        <div style="font-size:17px;font-weight:900;color:#4aa3ff;">⏳ 等待老師按下「開始遊戲」…</div>
+        <button class="cute-btn btn-pink btn-sm" id="leaveWaitBtn">離開房間</button>
+      </div>
+    </section>
 
-    <div class="controls">
-        <button class="btn start-btn" id="startBtn" onclick="startGame()">開始計時 (1分鐘)</button>
-    </div>
-</main>
+    <!-- ==================== 畫面 2A：房主第二頁（猴子爬樹大螢幕） ==================== -->
+    <section class="screen" id="screenHostRace">
+      <div class="race-wrapper">
+        <div class="race-topbar">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span style="font-size:22px;font-weight:900;color:#5b3314;">🐵 猴子爬樹即時戰況</span>
+            <span class="race-topic-badge" id="raceTopicBadge">直式計算</span>
+          </div>
+          <div class="race-timer-big" id="hostTimerDisplay">02:00</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="cute-btn btn-pink btn-sm" id="endRaceEarlyBtn">⏹️ 提前結束</button>
+            <button class="cute-btn btn-blue btn-sm" id="raceBackLobbyBtn">⚙️ 回大廳</button>
+          </div>
+        </div>
 
-<!-- 數字鍵盤 Modal -->
-<div class="overlay" id="overlay" onclick="closePicker()"></div>
-<div class="number-picker" id="numberPicker">
-    <div class="number-grid">
-        <button class="number-btn" onclick="selectNumber(1)">1</button>
-        <button class="number-btn" onclick="selectNumber(2)">2</button>
-        <button class="number-btn" onclick="selectNumber(3)">3</button>
-        <button class="number-btn" onclick="selectNumber(4)">4</button>
-        <button class="number-btn" onclick="selectNumber(5)">5</button>
-        <button class="number-btn" onclick="selectNumber(6)">6</button>
-        <button class="number-btn" onclick="selectNumber(7)">7</button>
-        <button class="number-btn" onclick="selectNumber(8)">8</button>
-        <button class="number-btn" onclick="selectNumber(9)">9</button>
-        <button class="number-btn" onclick="selectNumber(0)">0</button>
-    </div>
-    <button class="close-picker-btn" onclick="closePicker()">取消</button>
-</div>
+        <div class="jungle-stage">
+          <div class="trees-arena" id="treesArena"></div>
+        </div>
+      </div>
+    </section>
 
-<script>
-    let gameState = {
-        isPlaying: false,
-        timeLeft: 60,
-        score: 0,
-        timerId: null,
-        currentProblem: {},
-        userAnswer: { tens: null, ones: null },
-        isBorrowed: false,
-        activeField: null 
+    <!-- ==================== 畫面 2B：玩家第二頁（直式數學練習） ==================== -->
+    <section class="screen" id="screenPlayerGame">
+      <div class="player-game-wrap">
+        <div class="player-hud">
+          <div class="hud-top-row">
+            <div class="hud-me">
+              <span id="hudMonkeyIcon" style="display:inline-flex;align-items:center;"></span>
+              <span id="hudPlayerName">玩家</span>
+            </div>
+            <div class="hud-score" id="hudScore">🍌 0 題</div>
+            <div class="hud-timer" id="playerTimerDisplay">⏱️ 02:00</div>
+          </div>
+          <div class="mini-climb-bar" title="你的爬樹進度">
+            <div class="mini-climb-fill" id="miniClimbFill"></div>
+          </div>
+        </div>
+
+        <div class="math-stage-card">
+          <div class="math-stage-header">
+            <span class="math-mode-tag" id="playerTopicTag">直式計算</span>
+            <div class="math-action-row">
+              <button class="cute-btn btn-yellow btn-sm" id="openMulHintBtn" style="display:none;">💡 九九乘法提示</button>
+              <button class="cute-btn btn-purple btn-sm" id="skipQuestionBtn">跳過換題</button>
+            </div>
+          </div>
+
+          <div class="problem-board" id="problemBoard"></div>
+
+          <div class="feedback-bar" id="mathFeedback"></div>
+          <div class="helper-tip" id="mathHelperTip">點選問號格子，再用下方數字鍵盤填入答案！</div>
+        </div>
+
+        <div class="numpad-card">
+          <div class="numpad-grid">
+            <button class="num-key" data-num="1">1</button>
+            <button class="num-key" data-num="2">2</button>
+            <button class="num-key" data-num="3">3</button>
+            <button class="num-key" data-num="4">4</button>
+            <button class="num-key" data-num="5">5</button>
+            <button class="num-key" data-num="6">6</button>
+            <button class="num-key" data-num="7">7</button>
+            <button class="num-key" data-num="8">8</button>
+            <button class="num-key" data-num="9">9</button>
+            <button class="num-key" data-num="0">0</button>
+          </div>
+          <div class="numpad-tools">
+            <button class="cute-btn btn-pink btn-sm" id="clearBoxBtn">⌫ 清除</button>
+            <button class="cute-btn btn-blue btn-sm" id="resetAllBoxesBtn">🔄 重填</button>
+            <button class="cute-btn btn-green btn-sm" id="checkAnsBtn">✅ 檢查答案</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module">
+    'use strict';
+
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getFirestore, collection, doc, getDoc, setDoc, updateDoc, deleteDoc,
+      onSnapshot, serverTimestamp, query, where
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    // 共用課堂 Firebase 專案設定（與多人貪食蛇相同，免登入即開即玩）
+    const firebaseConfig = {
+      projectId: "mygame-1af09",
+      appId: "1:388340775447:web:0769fb994834e68939ba52",
+      storageBucket: "mygame-1af09.firebasestorage.app",
+      apiKey: "AIzaSyBFzKZyy3sUSfh0GkMcYOtC1e7NyqEfyOM",
+      authDomain: "mygame-1af09.firebaseapp.com",
+      messagingSenderId: "388340775447"
+    };
+    const fbApp = initializeApp(firebaseConfig, "math-monkey-climb");
+    const db = getFirestore(fbApp);
+
+    const ROOMS_COL = 'snake_rooms';
+    const PLAYERS_COL = 'snake_players';
+    const ROOM_PREFIX = 'MATH_';
+    const MAX_PLAYERS = 8;
+
+    // ============== 題型定義 ==============
+    const TOPICS = [
+      { id: 'add18',  name: '18 以內的加法',   ex: '例如：9 + 7 = 16',     hasMulHint: false },
+      { id: 'sub18',  name: '18 以內的減法',   ex: '例如：15 − 8 = 7',     hasMulHint: false },
+      { id: 'add2_1', name: '二位數加一位數',  ex: '例如：38 + 7 = 45',    hasMulHint: false },
+      { id: 'add2_2', name: '二位數加二位數',  ex: '例如：47 + 36 = 83',   hasMulHint: false },
+      { id: 'sub2_1', name: '二位數減一位數',  ex: '例如：43 − 8 = 35',    hasMulHint: false },
+      { id: 'sub2_2', name: '二位數減二位數',  ex: '例如：62 − 28 = 34',   hasMulHint: false },
+      { id: 'mul2_1', name: '二位數乘以一位數', ex: '例如：34 × 6 = 204',   hasMulHint: true  },
+      { id: 'div2_1', name: '二位數除以一位數', ex: '例如：75 ÷ 3 = 25',    hasMulHint: true  },
+      { id: 'div3_1', name: '三位數除以一位數', ex: '例如：438 ÷ 6 = 73',   hasMulHint: true  }
+    ];
+
+    // 8 種可愛小猴配色與配飾
+    const MONKEY_STYLES = [
+      { fur: '#b56734', belly: '#ffe0bd', accent: '#ff5d73', accessory: 'bandana' }, // 紅領巾
+      { fur: '#a05a2c', belly: '#ffe5c4', accent: '#3b9cff', accessory: 'cap'     }, // 藍鴨舌帽
+      { fur: '#c67c48', belly: '#ffebd2', accent: '#ff85b3', accessory: 'bow'     }, // 粉蝴蝶結
+      { fur: '#8d5128', belly: '#fde0b6', accent: '#ffd23f', accessory: 'crown'   }, // 金皇冠
+      { fur: '#b96d3b', belly: '#ffe3c2', accent: '#9b7bff', accessory: 'glasses' }, // 紫酷眼鏡
+      { fur: '#9c6239', belly: '#fce4c4', accent: '#4ec75b', accessory: 'leaf'    }, // 嫩葉芽
+      { fur: '#c27438', belly: '#ffdfba', accent: '#ff9636', accessory: 'star'    }, // 橘星星
+      { fur: '#7d4a26', belly: '#f9dbb2', accent: '#25c4b8', accessory: 'scarf'   }  // 青圍巾
+    ];
+
+    function monkeySvg(styleIdx, size = 64) {
+      const s = MONKEY_STYLES[styleIdx % MONKEY_STYLES.length];
+      let extra = '';
+      if (s.accessory === 'bandana') {
+        extra = `<path d="M22 49 Q32 58 42 49 L32 60 Z" fill="${s.accent}"/>`;
+      } else if (s.accessory === 'cap') {
+        extra = `<path d="M18 19 Q32 6 46 19 Z" fill="${s.accent}"/><rect x="16" y="17" width="34" height="5" rx="2.5" fill="${s.accent}"/>`;
+      } else if (s.accessory === 'bow') {
+        extra = `<ellipse cx="26" cy="12" rx="6" ry="4" fill="${s.accent}"/><ellipse cx="38" cy="12" rx="6" ry="4" fill="${s.accent}"/><circle cx="32" cy="12" r="3" fill="#fff"/>`;
+      } else if (s.accessory === 'crown') {
+        extra = `<polygon points="22,17 25,8 32,14 39,8 42,17" fill="${s.accent}" stroke="#d99300" stroke-width="1.5"/>`;
+      } else if (s.accessory === 'glasses') {
+        extra = `<circle cx="25" cy="30" r="5" fill="none" stroke="${s.accent}" stroke-width="2.5"/><circle cx="39" cy="30" r="5" fill="none" stroke="${s.accent}" stroke-width="2.5"/><line x1="30" y1="30" x2="34" y2="30" stroke="${s.accent}" stroke-width="2.5"/>`;
+      } else if (s.accessory === 'leaf') {
+        extra = `<path d="M32 14 Q36 4 44 8 Q39 16 32 14 Z" fill="${s.accent}"/><path d="M32 14 Q28 5 22 9 Q26 16 32 14 Z" fill="#7ed957"/>`;
+      } else if (s.accessory === 'star') {
+        extra = `<circle cx="32" cy="13" r="5" fill="${s.accent}"/><circle cx="32" cy="13" r="2" fill="#fff"/>`;
+      } else if (s.accessory === 'scarf') {
+        extra = `<rect x="20" y="48" width="24" height="6" rx="3" fill="${s.accent}"/><rect x="35" y="51" width="6" height="10" rx="3" fill="${s.accent}"/>`;
+      }
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">
+          <!-- 耳朵 -->
+          <circle cx="13" cy="29" r="8" fill="${s.fur}"/>
+          <circle cx="13" cy="29" r="4.5" fill="${s.belly}"/>
+          <circle cx="51" cy="29" r="8" fill="${s.fur}"/>
+          <circle cx="51" cy="29" r="4.5" fill="${s.belly}"/>
+          <!-- 身體 -->
+          <ellipse cx="32" cy="52" rx="14" ry="10" fill="${s.fur}"/>
+          <ellipse cx="32" cy="53" rx="8" ry="6" fill="${s.belly}"/>
+          <!-- 手臂抱樹感 -->
+          <circle cx="17" cy="49" r="5" fill="${s.fur}"/>
+          <circle cx="47" cy="49" r="5" fill="${s.fur}"/>
+          <!-- 頭 -->
+          <circle cx="32" cy="31" r="18" fill="${s.fur}"/>
+          <!-- 臉部心形 -->
+          <circle cx="26" cy="29" r="8" fill="${s.belly}"/>
+          <circle cx="38" cy="29" r="8" fill="${s.belly}"/>
+          <ellipse cx="32" cy="37" rx="13" ry="9" fill="${s.belly}"/>
+          <!-- 眼睛 -->
+          <circle cx="25" cy="30" r="3" fill="#2c1a0e"/>
+          <circle cx="24" cy="29" r="1" fill="#fff"/>
+          <circle cx="39" cy="30" r="3" fill="#2c1a0e"/>
+          <circle cx="38" cy="29" r="1" fill="#fff"/>
+          <!-- 腮紅 -->
+          <ellipse cx="20" cy="35" rx="3" ry="1.8" fill="#ff8ba7" opacity="0.65"/>
+          <ellipse cx="44" cy="35" rx="3" ry="1.8" fill="#ff8ba7" opacity="0.65"/>
+          <!-- 微笑 -->
+          <path d="M27 38 Q32 43 37 38" fill="none" stroke="#5b3314" stroke-width="2.4" stroke-linecap="round"/>
+          ${extra}
+        </svg>`;
+    }
+
+    function treeCanopySvg() {
+      return `
+        <svg viewBox="0 0 120 70" width="108" height="62" aria-hidden="true">
+          <ellipse cx="32" cy="34" rx="26" ry="16" fill="#4ec75b" transform="rotate(-18 32 34)"/>
+          <ellipse cx="88" cy="34" rx="26" ry="16" fill="#4ec75b" transform="rotate(18 88 34)"/>
+          <ellipse cx="60" cy="24" rx="30" ry="18" fill="#6ae072"/>
+          <ellipse cx="44" cy="42" rx="20" ry="12" fill="#3da849"/>
+          <ellipse cx="76" cy="42" rx="20" ry="12" fill="#3da849"/>
+          <!-- 黃金香蕉串 -->
+          <text x="60" y="42" text-anchor="middle" font-size="22">🍌</text>
+        </svg>`;
+    }
+
+    // ============== 可愛音效（Web Audio API） ==============
+    let soundEnabled = true;
+    let audioCtx = null;
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+    function playTone(freq, dur, type = 'sine', gainVal = 0.12, delay = 0) {
+      const ctx = ensureAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(gainVal, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + dur);
+    }
+    function sfxCorrect() {
+      playTone(523.25, 0.12, 'triangle', 0.16, 0);
+      playTone(659.25, 0.12, 'triangle', 0.16, 0.08);
+      playTone(783.99, 0.22, 'triangle', 0.18, 0.16);
+    }
+    function sfxWrong() {
+      playTone(260, 0.14, 'sawtooth', 0.08, 0);
+      playTone(210, 0.18, 'sawtooth', 0.08, 0.1);
+    }
+    function sfxClick() {
+      playTone(620, 0.05, 'sine', 0.07, 0);
+    }
+    function sfxStart() {
+      playTone(440, 0.12, 'triangle', 0.14, 0);
+      playTone(554, 0.12, 'triangle', 0.14, 0.12);
+      playTone(659, 0.12, 'triangle', 0.14, 0.24);
+      playTone(880, 0.28, 'triangle', 0.18, 0.36);
+    }
+    function sfxFinish() {
+      [523, 659, 784, 1046].forEach((f, i) => playTone(f, 0.22, 'triangle', 0.15, i * 0.1));
+    }
+
+    // ============== 全域狀態 ==============
+    const $ = id => document.getElementById(id);
+
+    const state = {
+      role: null, // 'host' | 'player'
+      roomCode: '', // 4 碼顯示用
+      roomDocId: '', // MATH_XXXX
+      roomData: null,
+      players: [],
+      prevScores: {},
+      myPlayerId: '',
+      myName: '',
+      myStyleIdx: 0,
+      myScore: 0,
+      selectedDuration: 120,
+      selectedTopic: 'sub2_2',
+      allowMulHint: true,
+      serverOffset: 0,
+      timerInterval: null,
+      offRoom: null,
+      offPlayers: null,
+      roundSeen: -1,
+      podiumShownRound: -1,
+      isGuestLocked: false,
+      // 當前數學題狀態
+      problem: null,
+      boxIds: [],
+      activeBoxId: null,
+      userBoxes: {},
+      isBorrowed: false,
+      carryVal: 0,
+      problemLocked: false,
+      mulHintBase: 2
     };
 
-    const els = {
-        timer: document.getElementById('timer'),
-        score: document.getElementById('score'),
-        mask: document.getElementById('problemMask'),
-        startBtn: document.getElementById('startBtn'),
-        nextBtn: document.getElementById('nextBtn'),
-        feedback: document.getElementById('feedback'),
-        overlay: document.getElementById('overlay'),
-        picker: document.getElementById('numberPicker'),
-        mTens: document.getElementById('minuend-tens'),
-        mOnes: document.getElementById('minuend-ones'),
-        sTens: document.getElementById('subtrahend-tens'),
-        sOnes: document.getElementById('subtrahend-ones'),
-        aTens: document.getElementById('answer-tens'),
-        aOnes: document.getElementById('answer-ones'),
-        // 借位視覺元素
-        borrowLeftVal: document.getElementById('borrow-left-val'),
-        borrowOnesInd: document.getElementById('borrow-ones-indicator'),
-        borrowArc: document.getElementById('borrow-arc'),
-        minusLabel: document.getElementById('minus-label'),
-        plusLabel: document.getElementById('plus-label')
-    };
-
-    function init() {
-        generateProblem();
+    // ============== 工具函式 ==============
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+      $(id).classList.add('active');
+      window.scrollTo(0, 0);
     }
 
-    function generateProblem() {
-        let min, sub;
-        const forceBorrow = Math.random() > 0.5;
+    function formatTime(sec) {
+      const s = Math.max(0, Math.ceil(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
 
-        do {
-            min = Math.floor(Math.random() * 90) + 10; 
-            sub = Math.floor(Math.random() * 90) + 10; 
-            
-            let minOnes = min % 10;
-            let subOnes = sub % 10;
+    function getTopicObj(id) {
+      return TOPICS.find(t => t.id === id) || TOPICS[0];
+    }
 
-            if (forceBorrow && minOnes >= subOnes) {
-                continue; 
-            }
+    function makeRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+      return Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join('');
+    }
 
-        } while (min <= sub);
+    function joinUrl(code) {
+      const u = new URL(location.href);
+      u.search = '';
+      u.hash = '';
+      u.searchParams.set('room', code);
+      return u.toString();
+    }
 
-        gameState.currentProblem = {
-            min: min,
-            sub: sub,
-            ans: min - sub
-        };
+    function renderQrCodes(code) {
+      if (!code || !window.qrcode) return;
+      try {
+        const qr = window.qrcode(0, 'M');
+        qr.addData(joinUrl(code));
+        qr.make();
+        const normalSrc = qr.createDataURL(6, 2);
+        const bigSrc = qr.createDataURL(12, 4);
+        $('lobbyQrImg').src = normalSrc;
+        $('floatingQrImg').src = normalSrc;
+        $('qrModalImg').src = bigSrc;
+        $('lobbyRoomCode').textContent = code;
+        $('floatingQrCode').textContent = code;
+        $('qrModalCode').textContent = code;
+      } catch (e) {
+        console.warn('QR generate failed:', e);
+      }
+    }
 
-        gameState.userAnswer = { tens: null, ones: null };
-        gameState.isBorrowed = false;
-        
-        renderProblem();
-        resetAnswerStyles();
-        els.feedback.textContent = "";
-        
-        if (gameState.isPlaying) {
-            els.nextBtn.style.display = 'block';
+    function openQrModal() {
+      if (!state.roomCode) return;
+      renderQrCodes(state.roomCode);
+      $('qrModal').classList.add('show');
+    }
+
+    function closeQrModal() {
+      $('qrModal').classList.remove('show');
+    }
+
+    function setFloatingQrVisible(visible) {
+      if (visible && state.roomCode) {
+        renderQrCodes(state.roomCode);
+        $('floatingQr').classList.add('show');
+      } else {
+        $('floatingQr').classList.remove('show');
+      }
+    }
+
+    async function measureServerOffset(ref, field) {
+      try {
+        const t0 = Date.now();
+        const snap = await getDoc(ref);
+        const ms = snap.data()?.[field]?.toMillis?.();
+        if (ms) state.serverOffset = ms - t0;
+      } catch (e) {}
+    }
+
+    function nowServerMs() {
+      return Date.now() + state.serverOffset;
+    }
+
+    // ============== 初始化 UI ==============
+    function initTopicButtons() {
+      const grid = $('topicGrid');
+      grid.innerHTML = '';
+      TOPICS.forEach(t => {
+        const btn = document.createElement('button');
+        btn.className = 'topic-btn' + (t.id === state.selectedTopic ? ' selected' : '');
+        btn.dataset.topic = t.id;
+        btn.innerHTML = `<span class="t-name">${t.name}</span><span class="t-ex">${t.ex}</span>`;
+        btn.addEventListener('click', () => {
+          sfxClick();
+          state.selectedTopic = t.id;
+          grid.querySelectorAll('.topic-btn').forEach(b => b.classList.toggle('selected', b.dataset.topic === t.id));
+          syncHostSettings();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function initDurationButtons() {
+      $('durationRow').querySelectorAll('.pill-choice').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sfxClick();
+          state.selectedDuration = Number(btn.dataset.sec);
+          $('durationRow').querySelectorAll('.pill-choice').forEach(b => b.classList.toggle('selected', b === btn));
+          syncHostSettings();
+        });
+      });
+    }
+
+    function initMulTabs() {
+      const wrap = $('mulTabs');
+      wrap.innerHTML = '';
+      for (let n = 2; n <= 9; n++) {
+        const btn = document.createElement('button');
+        btn.className = 'mul-tab';
+        btn.textContent = n;
+        btn.dataset.n = n;
+        btn.addEventListener('click', () => {
+          sfxClick();
+          renderMulTable(n);
+        });
+        wrap.appendChild(btn);
+      }
+    }
+
+    function renderMulTable(n) {
+      state.mulHintBase = n;
+      $('mulTabs').querySelectorAll('.mul-tab').forEach(b => b.classList.toggle('active', Number(b.dataset.n) === n));
+      const list = $('mulFocusList');
+      list.innerHTML = '';
+      for (let i = 1; i <= 9; i++) {
+        const div = document.createElement('div');
+        div.className = 'mul-chip';
+        div.textContent = `${n} × ${i} = ${n * i}`;
+        list.appendChild(div);
+      }
+    }
+
+    // ============== 連線檢查與網址參數 ==============
+    async function initConnection() {
+      const fromUrl = (new URLSearchParams(location.search).get('room') || '').trim().toUpperCase();
+      if (/^[A-Z]{4}$/.test(fromUrl)) {
+        state.isGuestLocked = true;
+        $('joinCodeInput').value = fromUrl;
+        $('hostEntryCard').style.display = 'none';
+        $('joinGuideText').textContent = `已自動帶入房號 ${fromUrl}！輸入你的名字就能加入小猴爬樹比賽！`;
+      }
+
+      // 測試 Firestore 連線
+      try {
+        $('connDot').classList.add('ok');
+        $('connText').textContent = '雲端連線已就緒，隨時可以開房或加入！';
+        $('createRoomBtn').disabled = false;
+        $('joinRoomBtn').disabled = false;
+      } catch (err) {
+        $('connDot').classList.add('err');
+        $('connText').textContent = '連線失敗，請重新整理頁面。';
+      }
+    }
+
+    // ============== 房間建立 / 加入 / 同步 ==============
+    async function createRoom() {
+      sfxClick();
+      $('createRoomBtn').disabled = true;
+      $('entryMsg').textContent = '';
+
+      try {
+        let code = '';
+        let docId = '';
+        for (let tries = 0; tries < 8; tries++) {
+          code = makeRoomCode();
+          docId = ROOM_PREFIX + code;
+          const snap = await getDoc(doc(db, ROOMS_COL, docId));
+          if (!snap.exists()) break;
         }
+
+        const roomRef = doc(db, ROOMS_COL, docId);
+        await setDoc(roomRef, {
+          gameType: 'math_climb',
+          code,
+          status: 'lobby',
+          topic: state.selectedTopic,
+          duration: state.selectedDuration,
+          allowMulHint: state.allowMulHint,
+          round: 0,
+          endsAtMs: 0,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+        await measureServerOffset(roomRef, 'updatedAt');
+
+        state.role = 'host';
+        state.roomCode = code;
+        state.roomDocId = docId;
+
+        renderQrCodes(code);
+        subscribeRoomAndPlayers();
+        showScreen('screenHostLobby');
+        setFloatingQrVisible(false);
+      } catch (err) {
+        console.error(err);
+        $('entryMsg').textContent = '建立房間失敗，請檢查網路後再試一次。';
+        $('createRoomBtn').disabled = false;
+      }
     }
 
-    function renderProblem() {
-        const p = gameState.currentProblem;
-        const mStr = p.min.toString();
-        const sStr = p.sub.toString().padStart(2, '0'); 
+    async function syncHostSettings() {
+      if (state.role !== 'host' || !state.roomDocId) return;
+      try {
+        await updateDoc(doc(db, ROOMS_COL, state.roomDocId), {
+          topic: state.selectedTopic,
+          duration: state.selectedDuration,
+          allowMulHint: state.allowMulHint,
+          updatedAt: serverTimestamp()
+        });
+      } catch (e) { console.warn(e); }
+    }
 
-        els.mTens.textContent = mStr.length === 2 ? mStr[0] : '';
-        els.mOnes.textContent = mStr.length === 2 ? mStr[1] : mStr[0];
-        
-        if (mStr.length === 2) {
-            els.borrowLeftVal.textContent = parseInt(mStr[0]) - 1;
+    async function joinRoom() {
+      sfxClick();
+      const code = ($('joinCodeInput').value || '').trim().toUpperCase();
+      const name = ($('joinNameInput').value || '').trim().slice(0, 10) || '小猴玩家';
+      if (!/^[A-Z]{4}$/.test(code)) {
+        $('entryMsg').textContent = '請輸入 4 個英文字母的房號喔！';
+        return;
+      }
+
+      $('joinRoomBtn').disabled = true;
+      $('entryMsg').textContent = '正在加入房間…';
+
+      try {
+        const docId = ROOM_PREFIX + code;
+        const roomRef = doc(db, ROOMS_COL, docId);
+        const snap = await getDoc(roomRef);
+        if (!snap.exists() || snap.data()?.gameType !== 'math_climb') {
+          $('entryMsg').textContent = `找不到房號 ${code}，請確認房號是否正確。`;
+          $('joinRoomBtn').disabled = false;
+          return;
+        }
+
+        // 檢查是否已有 8 位玩家
+        const pId = 'p_' + Math.random().toString(36).slice(2, 10);
+        const styleIdx = Math.floor(Math.random() * MONKEY_STYLES.length);
+        const pRef = doc(db, PLAYERS_COL, `${docId}_${pId}`);
+
+        await setDoc(pRef, {
+          roomCode: docId,
+          gameType: 'math_climb',
+          playerId: pId,
+          name,
+          styleIdx,
+          score: 0,
+          joinedAt: Date.now(),
+          updatedAt: serverTimestamp()
+        });
+        await measureServerOffset(pRef, 'updatedAt');
+
+        state.role = 'player';
+        state.roomCode = code;
+        state.roomDocId = docId;
+        state.myPlayerId = pId;
+        state.myName = name;
+        state.myStyleIdx = styleIdx;
+        state.myScore = 0;
+
+        $('waitPlayerName').textContent = name;
+        $('waitRoomCode').textContent = code;
+        $('waitMonkeySvg').innerHTML = monkeySvg(styleIdx, 96);
+        $('hudPlayerName').textContent = name;
+        $('hudMonkeyIcon').innerHTML = monkeySvg(styleIdx, 34);
+
+        subscribeRoomAndPlayers();
+      } catch (err) {
+        console.error(err);
+        $('entryMsg').textContent = '加入房間失敗，請稍後再試。';
+        $('joinRoomBtn').disabled = false;
+      }
+    }
+
+    function unsubscribeAll() {
+      if (state.offRoom) { state.offRoom(); state.offRoom = null; }
+      if (state.offPlayers) { state.offPlayers(); state.offPlayers = null; }
+      if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
+    }
+
+    function subscribeRoomAndPlayers() {
+      unsubscribeAll();
+      const roomRef = doc(db, ROOMS_COL, state.roomDocId);
+
+      state.offRoom = onSnapshot(roomRef, snap => {
+        if (!snap.exists()) {
+          if (state.role === 'player') {
+            alert('房主已關閉房間！');
+            leaveToEntry();
+          }
+          return;
+        }
+        const data = snap.data();
+        state.roomData = data;
+        handleRoomUpdate(data);
+      });
+
+      const q = query(collection(db, PLAYERS_COL), where('roomCode', '==', state.roomDocId));
+      state.offPlayers = onSnapshot(q, snap => {
+        const list = [];
+        snap.forEach(d => list.push({ docId: d.id, ...d.data() }));
+        list.sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+
+        // 超過 8 人的保護：若是玩家自己且不在前 8 名則退出
+        if (state.role === 'player') {
+          const meIdx = list.findIndex(p => p.playerId === state.myPlayerId);
+          if (meIdx === -1) {
+            alert('你已被房主移出房間囉！');
+            leaveToEntry();
+            return;
+          }
+          if (meIdx >= MAX_PLAYERS) {
+            deleteDoc(doc(db, PLAYERS_COL, `${state.roomDocId}_${state.myPlayerId}`)).catch(() => {});
+            alert('房間已經滿 8 位玩家囉！');
+            leaveToEntry();
+            return;
+          }
+          const me = list[meIdx];
+          state.myScore = me.score || 0;
+          $('hudScore').textContent = `🍌 ${state.myScore} 題`;
+        }
+
+        state.players = list.slice(0, MAX_PLAYERS);
+        if (state.role === 'host') {
+          renderLobbyPlayers();
+          if (state.roomData?.status === 'playing' || state.roomData?.status === 'finished') {
+            renderMonkeyTrees();
+          }
+        }
+        if (state.roomData?.status === 'finished') {
+          renderPodium();
+        }
+      });
+    }
+
+    function handleRoomUpdate(data) {
+      const topicObj = getTopicObj(data.topic);
+
+      if (state.role === 'host') {
+        $('raceTopicBadge').textContent = `🧮 ${topicObj.name}`;
+        if (data.status === 'lobby') {
+          $('podiumModal').classList.remove('show');
+          showScreen('screenHostLobby');
+          setFloatingQrVisible(false);
+          stopCountdown();
+        } else if (data.status === 'playing') {
+          $('podiumModal').classList.remove('show');
+          showScreen('screenHostRace');
+          setFloatingQrVisible(true);
+          renderMonkeyTrees();
+          startCountdown(data.endsAtMs);
+        } else if (data.status === 'finished') {
+          showScreen('screenHostRace');
+          setFloatingQrVisible(true);
+          stopCountdown();
+          $('hostTimerDisplay').textContent = '00:00';
+          if (state.podiumShownRound !== data.round) {
+            state.podiumShownRound = data.round;
+            sfxFinish();
+          }
+          renderPodium();
+        }
+      } else if (state.role === 'player') {
+        $('waitTopicName').textContent = topicObj.name;
+        $('waitDurationText').textContent = `${data.duration || 120} 秒`;
+        $('playerTopicTag').textContent = `🧮 ${topicObj.name}`;
+
+        // 乘除法九九乘法提示按鈕
+        const showHint = topicObj.hasMulHint && data.allowMulHint !== false;
+        $('openMulHintBtn').style.display = showHint ? 'inline-flex' : 'none';
+
+        if (data.status === 'lobby') {
+          $('podiumModal').classList.remove('show');
+          $('mulModal').classList.remove('show');
+          showScreen('screenPlayerWait');
+          setFloatingQrVisible(false);
+          stopCountdown();
+        } else if (data.status === 'playing') {
+          $('podiumModal').classList.remove('show');
+          showScreen('screenPlayerGame');
+          setFloatingQrVisible(true); // 遊戲進行中右上角呈現 QR Code（點擊放大）
+          startCountdown(data.endsAtMs);
+
+          // 新的一局或中途剛加入：產生題目
+          if (state.roundSeen !== data.round) {
+            state.roundSeen = data.round;
+            sfxStart();
+            nextMathProblem();
+          }
+        } else if (data.status === 'finished') {
+          stopCountdown();
+          $('mulModal').classList.remove('show');
+          $('playerTimerDisplay').textContent = '⏱️ 00:00';
+          if (state.podiumShownRound !== data.round) {
+            state.podiumShownRound = data.round;
+            sfxFinish();
+          }
+          renderPodium();
+        }
+      }
+    }
+
+    function stopCountdown() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+      $('hostTimerDisplay').classList.remove('urgent');
+    }
+
+    function startCountdown(endsAtMs) {
+      stopCountdown();
+      const tick = () => {
+        const remainSec = Math.max(0, (endsAtMs - nowServerMs()) / 1000);
+        const text = formatTime(remainSec);
+        if (state.role === 'host') {
+          $('hostTimerDisplay').textContent = text;
+          $('hostTimerDisplay').classList.toggle('urgent', remainSec > 0 && remainSec <= 10);
+          if (remainSec <= 0 && state.roomData?.status === 'playing') {
+            finishGameHost();
+          }
         } else {
-             els.borrowLeftVal.textContent = "";
+          $('playerTimerDisplay').textContent = `⏱️ ${text}`;
         }
+      };
+      tick();
+      state.timerInterval = setInterval(tick, 250);
+    }
 
-        els.sTens.textContent = sStr[0] === '0' ? '' : sStr[0];
-        els.sOnes.textContent = sStr[1];
+    // ============== 房主大廳與踢人 ==============
+    function renderLobbyPlayers() {
+      $('playerCountText').textContent = state.players.length;
+      const grid = $('lobbyPlayersGrid');
+      grid.innerHTML = '';
 
-        // 重置所有借位視覺
-        els.mTens.classList.remove('borrowed');
-        els.borrowLeftVal.classList.remove('show');
-        els.borrowOnesInd.classList.remove('show');
-        els.borrowArc.classList.remove('show');
-        els.minusLabel.classList.remove('show');
-        els.plusLabel.classList.remove('show');
-
-        // 判斷是否需要借位來決定是否啟用互動
-        const minOnes = p.min % 10;
-        const subOnes = p.sub % 10;
-        const needsBorrow = minOnes < subOnes;
-
-        if (needsBorrow) {
-            els.mTens.classList.add('interactive');
+      for (let i = 0; i < MAX_PLAYERS; i++) {
+        const p = state.players[i];
+        const card = document.createElement('div');
+        if (p) {
+          card.className = 'player-slot filled';
+          card.innerHTML = `
+            <button class="kick-btn" title="剔除此玩家">✕ 剔除</button>
+            ${monkeySvg(p.styleIdx ?? i, 54)}
+            <div class="slot-name">${escapeHtml(p.name)}</div>
+          `;
+          card.querySelector('.kick-btn').addEventListener('click', () => kickPlayer(p));
         } else {
-            els.mTens.classList.remove('interactive');
+          card.className = 'player-slot';
+          card.innerHTML = `<div style="font-size:24px;opacity:0.35;">🌴</div><div class="slot-empty-text">空位 ${i + 1}</div>`;
         }
+        grid.appendChild(card);
+      }
     }
 
-    function startGame() {
-        if (gameState.isPlaying) return;
-
-        gameState.score = 0;
-        gameState.timeLeft = 60;
-        gameState.isPlaying = true;
-        
-        els.score.textContent = `答對: 0`;
-        els.timer.textContent = `時間: 60秒`;
-        els.startBtn.style.display = 'none'; 
-        els.nextBtn.style.display = 'block'; 
-        els.mask.style.display = 'none'; 
-
-        generateProblem();
-
-        gameState.timerId = setInterval(() => {
-            gameState.timeLeft--;
-            els.timer.textContent = `時間: ${gameState.timeLeft}秒`;
-            
-            if (gameState.timeLeft <= 0) {
-                endGame();
-            }
-        }, 1000);
+    async function kickPlayer(p) {
+      if (!confirm(`確定要將「${p.name}」移出房間嗎？`)) return;
+      try {
+        await deleteDoc(doc(db, PLAYERS_COL, p.docId));
+      } catch (e) {
+        console.warn('Kick failed:', e);
+      }
     }
 
-    function endGame() {
-        clearInterval(gameState.timerId);
-        gameState.isPlaying = false;
-        
-        els.mask.style.display = 'flex';
-        els.mask.innerHTML = `
-            <div style="color: #e74c3c; font-size: 32px; margin-bottom: 10px;">時間到！</div>
-            <div style="color: #2c3e50;">總共答對：${gameState.score} 題</div>
-            <div style="font-size: 14px; margin-top: 5px;">請按下重新開始</div>
+    async function startGameHost() {
+      if (state.role !== 'host' || !state.roomDocId) return;
+      sfxStart();
+      $('hostLobbyMsg').textContent = '';
+
+      try {
+        // 將所有現有玩家分數歸零
+        await Promise.all(
+          state.players.map(p => updateDoc(doc(db, PLAYERS_COL, p.docId), { score: 0 }))
+        );
+        state.prevScores = {};
+        const nextRound = (state.roomData?.round || 0) + 1;
+        const endsAtMs = nowServerMs() + state.selectedDuration * 1000;
+
+        await updateDoc(doc(db, ROOMS_COL, state.roomDocId), {
+          status: 'playing',
+          topic: state.selectedTopic,
+          duration: state.selectedDuration,
+          allowMulHint: state.allowMulHint,
+          round: nextRound,
+          endsAtMs,
+          updatedAt: serverTimestamp()
+        });
+      } catch (err) {
+        console.error(err);
+        $('hostLobbyMsg').textContent = '開始遊戲失敗，請再試一次。';
+      }
+    }
+
+    async function finishGameHost() {
+      if (state.role !== 'host' || !state.roomDocId) return;
+      try {
+        await updateDoc(doc(db, ROOMS_COL, state.roomDocId), {
+          status: 'finished',
+          updatedAt: serverTimestamp()
+        });
+      } catch (e) { console.warn(e); }
+    }
+
+    async function backToLobbyHost() {
+      if (state.role !== 'host' || !state.roomDocId) return;
+      sfxClick();
+      try {
+        await updateDoc(doc(db, ROOMS_COL, state.roomDocId), {
+          status: 'lobby',
+          updatedAt: serverTimestamp()
+        });
+      } catch (e) { console.warn(e); }
+    }
+
+    async function closeRoomHost() {
+      if (!confirm('確定要結束並關閉這個房間嗎？')) return;
+      try {
+        await deleteDoc(doc(db, ROOMS_COL, state.roomDocId));
+        await Promise.all(state.players.map(p => deleteDoc(doc(db, PLAYERS_COL, p.docId)).catch(() => {})));
+      } catch (e) {}
+      leaveToEntry();
+    }
+
+    async function leavePlayerWait() {
+      if (state.roomDocId && state.myPlayerId) {
+        await deleteDoc(doc(db, PLAYERS_COL, `${state.roomDocId}_${state.myPlayerId}`)).catch(() => {});
+      }
+      leaveToEntry();
+    }
+
+    function leaveToEntry() {
+      unsubscribeAll();
+      state.role = null;
+      state.roomCode = '';
+      state.roomDocId = '';
+      state.roomData = null;
+      state.players = [];
+      state.roundSeen = -1;
+      state.podiumShownRound = -1;
+      $('podiumModal').classList.remove('show');
+      $('mulModal').classList.remove('show');
+      setFloatingQrVisible(false);
+      $('createRoomBtn').disabled = false;
+      $('joinRoomBtn').disabled = false;
+      showScreen('screenEntry');
+    }
+
+    // ============== 房主畫面：猴子爬樹進度渲染 ==============
+    function renderMonkeyTrees() {
+      const arena = $('treesArena');
+      if (!state.players.length) {
+        arena.innerHTML = `<div class="empty-jungle-msg">🌴 目前還沒有小猴加入！<br/><span style="font-size:15px;">請點右上角放大 QR Code 讓學生掃描加入喔～</span></div>`;
+        return;
+      }
+
+      // 計算排名與動態最高樹頂目標（預設 15 題登頂，超過自動拉高讓進度更清楚）
+      const sorted = [...state.players].sort((a, b) => (b.score || 0) - (a.score || 0));
+      const maxScore = Math.max(15, ...state.players.map(p => p.score || 0));
+
+      const rankMap = {};
+      sorted.forEach((p, idx) => {
+        rankMap[p.playerId] = idx + 1;
+      });
+
+      arena.innerHTML = '';
+      state.players.forEach((p, idx) => {
+        const score = p.score || 0;
+        const pct = Math.min(100, Math.round((score / maxScore) * 100));
+        const rank = rankMap[p.playerId];
+        const medal = score > 0 ? (rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`) : '🌿';
+        const prev = state.prevScores[p.playerId] ?? score;
+        const justScored = score > prev;
+        state.prevScores[p.playerId] = score;
+
+        // bottom 範圍 6% ~ 78%（避免蓋到樹冠）
+        const monkeyBottomPct = 6 + (pct / 100) * 72;
+
+        const lane = document.createElement('div');
+        lane.className = 'tree-lane';
+        lane.innerHTML = `
+          <div class="lane-top-info">
+            <button class="lane-kick" title="移出此玩家">✕</button>
+            <div class="lane-rank">${medal}</div>
+            <div class="lane-score-pill">🍌 ${score} 題</div>
+          </div>
+          <div class="tree-column">
+            <div class="tree-canopy">${treeCanopySvg()}</div>
+            <div class="tree-trunk">
+              <div class="tree-progress-fill" style="height:${pct}%"></div>
+            </div>
+            <div class="climber-monkey ${justScored ? 'cheering' : ''}" style="bottom:${monkeyBottomPct}%">
+              <div class="banana-burst">+1 🍌</div>
+              ${monkeySvg(p.styleIdx ?? idx, 66)}
+            </div>
+          </div>
+          <div class="lane-name-tag">${escapeHtml(p.name)}</div>
         `;
-
-        els.startBtn.textContent = "重新開始";
-        els.startBtn.style.display = 'block';
-        els.nextBtn.style.display = 'none';
-        els.timer.textContent = "時間: 0秒";
+        lane.querySelector('.lane-kick').addEventListener('click', () => kickPlayer(p));
+        arena.appendChild(lane);
+      });
     }
 
-    function nextQuestion() {
-        if (!gameState.isPlaying) return;
-        generateProblem();
+    // ============== 結算頒獎台 ==============
+    function renderPodium() {
+      const sorted = [...state.players].sort((a, b) => (b.score || 0) - (a.score || 0));
+      const topicObj = getTopicObj(state.roomData?.topic);
+      $('podiumSub').textContent = `題型：${topicObj.name} ｜ 共 ${sorted.length} 位小猴參賽`;
+
+      const top3Wrap = $('podiumTop3');
+      top3Wrap.innerHTML = '';
+      const order = [1, 0, 2]; // 2nd, 1st, 3rd
+      order.forEach(idx => {
+        const p = sorted[idx];
+        if (!p) return;
+        const place = idx + 1;
+        const crown = place === 1 ? '🥇' : place === 2 ? '🥈' : '🥉';
+        const step = document.createElement('div');
+        step.className = `podium-step podium-${place}`;
+        step.innerHTML = `
+          ${monkeySvg(p.styleIdx ?? idx, place === 1 ? 74 : 58)}
+          <div class="podium-block">
+            <div style="font-size:22px;">${crown}</div>
+            <div style="font-size:15px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.name)}</div>
+            <div style="font-size:18px;margin-top:2px;">${p.score || 0} 題</div>
+          </div>
+        `;
+        top3Wrap.appendChild(step);
+      });
+
+      const list = $('podiumRankList');
+      list.innerHTML = '';
+      sorted.forEach((p, idx) => {
+        const row = document.createElement('div');
+        row.className = 'rank-item';
+        row.innerHTML = `
+          <span>第 ${idx + 1} 名・${escapeHtml(p.name)}</span>
+          <span style="color:#e06115;">🍌 ${p.score || 0} 題</span>
+        `;
+        list.appendChild(row);
+      });
+
+      $('podiumHostActions').style.display = state.role === 'host' ? 'flex' : 'none';
+      $('podiumPlayerNote').style.display = state.role === 'player' ? 'block' : 'none';
+      $('podiumModal').classList.add('show');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    // ============== 數學出題與直式渲染引擎 ==============
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function generateProblem(topicId) {
+      if (topicId === 'add18') {
+        let a, b;
+        const wantCarry = Math.random() < 0.72;
+        do {
+          a = randInt(2, 9);
+          b = randInt(2, 9);
+        } while ((a + b > 18) || (wantCarry && a + b < 10) || (!wantCarry && a + b >= 10));
+        return { kind: 'add', a, b, ans: a + b };
+      }
+
+      if (topicId === 'sub18') {
+        const wantBorrow = Math.random() < 0.78;
+        let a, b;
+        if (wantBorrow) {
+          a = randInt(11, 18);
+          const minB = (a % 10) + 1;
+          b = randInt(minB, 9);
+        } else {
+          a = randInt(11, 18);
+          b = randInt(1, Math.max(1, a % 10));
+        }
+        return { kind: 'sub', a, b, ans: a - b };
+      }
+
+      if (topicId === 'add2_1') {
+        const wantCarry = Math.random() < 0.65;
+        let a, b;
+        do {
+          a = randInt(12, 89);
+          b = randInt(2, 9);
+        } while ((wantCarry && (a % 10) + b < 10) || (!wantCarry && (a % 10) + b >= 10));
+        return { kind: 'add', a, b, ans: a + b };
+      }
+
+      if (topicId === 'add2_2') {
+        const wantCarry = Math.random() < 0.65;
+        let a, b;
+        do {
+          a = randInt(12, 88);
+          b = randInt(12, 88);
+        } while ((wantCarry && (a % 10) + (b % 10) < 10) || (!wantCarry && (a % 10) + (b % 10) >= 10));
+        return { kind: 'add', a, b, ans: a + b };
+      }
+
+      if (topicId === 'sub2_1') {
+        const wantBorrow = Math.random() < 0.65;
+        let a, b;
+        do {
+          a = randInt(12, 98);
+          b = randInt(2, 9);
+        } while ((wantBorrow && (a % 10) >= b) || (!wantBorrow && (a % 10) < b));
+        return { kind: 'sub', a, b, ans: a - b };
+      }
+
+      if (topicId === 'sub2_2') {
+        const wantBorrow = Math.random() < 0.65;
+        let a, b;
+        do {
+          a = randInt(25, 98);
+          b = randInt(12, a - 1);
+        } while ((wantBorrow && (a % 10) >= (b % 10)) || (!wantBorrow && (a % 10) < (b % 10)));
+        return { kind: 'sub', a, b, ans: a - b };
+      }
+
+      if (topicId === 'mul2_1') {
+        const a = randInt(12, 96);
+        const b = randInt(2, 9);
+        return { kind: 'mul', a, b, ans: a * b, mulHint: b };
+      }
+
+      if (topicId === 'div2_1') {
+        const divisor = randInt(2, 9);
+        const dividend = randInt(12, 99);
+        return buildLongDivision(dividend, divisor);
+      }
+
+      // div3_1
+      const divisor = randInt(2, 9);
+      const dividend = randInt(105, 989);
+      return buildLongDivision(dividend, divisor);
+    }
+
+    function buildLongDivision(dividend, divisor) {
+      const digits = String(dividend).split('').map(Number);
+      const steps = [];
+      let rem = 0;
+      let started = false;
+
+      for (let i = 0; i < digits.length; i++) {
+        const cur = rem * 10 + digits[i];
+        const q = Math.floor(cur / divisor);
+        if (!started && q === 0 && i < digits.length - 1) {
+          rem = cur;
+          continue;
+        }
+        started = true;
+        const prod = q * divisor;
+        const nextRem = cur - prod;
+        steps.push({
+          colIndex: i, // 對應被除數的第幾位 (0-based)
+          cur,
+          q,
+          prod,
+          rem: nextRem,
+          bringDown: i + 1 < digits.length ? digits[i + 1] : null
+        });
+        rem = nextRem;
+      }
+
+      return {
+        kind: 'div',
+        dividend,
+        divisor,
+        digits,
+        steps,
+        mulHint: divisor
+      };
+    }
+
+    function nextMathProblem() {
+      const topicId = state.roomData?.topic || state.selectedTopic;
+      state.problem = generateProblem(topicId);
+      state.userBoxes = {};
+      state.boxIds = [];
+      state.activeBoxId = null;
+      state.isBorrowed = false;
+      state.carryVal = 0;
+      state.problemLocked = false;
+      $('mathFeedback').textContent = '';
+
+      if (state.problem.mulHint) {
+        state.mulHintBase = state.problem.mulHint;
+      }
+
+      renderProblemBoard();
+    }
+
+    function renderProblemBoard() {
+      const p = state.problem;
+      const board = $('problemBoard');
+      board.innerHTML = '';
+      state.boxIds = [];
+
+      if (p.kind === 'add' || p.kind === 'sub' || p.kind === 'mul') {
+        renderVerticalArith(p, board);
+      } else {
+        renderLongDivision(p, board);
+      }
+
+      // 自動聚焦第一個待填格（加減乘先填個位；除法從左到右填商）
+      if (state.boxIds.length) {
+        selectBox(state.boxIds[0]);
+      }
+    }
+
+    function renderVerticalArith(p, board) {
+      const ansStr = String(p.ans);
+      const aStr = String(p.a);
+      const bStr = String(p.b);
+      const cols = Math.max(aStr.length, bStr.length, ansStr.length);
+      const aPad = aStr.padStart(cols, ' ');
+      const bPad = bStr.padStart(cols, ' ');
+      const opChar = p.kind === 'add' ? '+' : p.kind === 'sub' ? '−' : '×';
+
+      const needsBorrow = p.kind === 'sub' && aStr.length >= 2 && (p.a % 10) < (p.b % 10);
+      const showCarryHelper = (p.kind === 'add' || p.kind === 'mul') && cols >= 2;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'v-calc';
+
+      // 第一列（被加數 / 被減數 / 被乘數）
+      const row1 = document.createElement('div');
+      row1.className = 'v-row';
+      row1.innerHTML = `<div class="v-op"></div>`;
+      for (let i = 0; i < cols; i++) {
+        const ch = aPad[i];
+        const isTens = (i === cols - 2);
+        const isOnes = (i === cols - 1);
+        const cell = document.createElement('div');
+        cell.className = 'v-cell';
+
+        if (isTens && needsBorrow) {
+          cell.classList.add('can-borrow');
+          cell.id = 'borrowTensCell';
+          cell.title = '點我借位！';
+          cell.innerHTML = `
+            <span class="borrow-new-tens" id="borrowNewTens">${Number(ch) - 1}</span>
+            <span>${ch}</span>
+          `;
+          cell.addEventListener('click', toggleBorrow);
+        } else if (isOnes && needsBorrow) {
+          cell.innerHTML = `
+            <span class="borrow-ten-badge" id="borrowTenBadge">10</span>
+            <span>${ch}</span>
+          `;
+        } else {
+          cell.textContent = ch === ' ' ? '' : ch;
+        }
+
+        // 加法/乘法十位上方進位小氣泡
+        if (isTens && showCarryHelper) {
+          const bubble = document.createElement('div');
+          bubble.className = 'carry-bubble';
+          bubble.id = 'carryBubble';
+          bubble.title = '點我記錄進位';
+          bubble.textContent = '+';
+          bubble.addEventListener('click', () => {
+            sfxClick();
+            if (p.kind === 'add') {
+              state.carryVal = state.carryVal === 1 ? 0 : 1;
+            } else {
+              state.carryVal = (state.carryVal + 1) % 9; // 0~8
+            }
+            bubble.textContent = state.carryVal ? state.carryVal : '+';
+            bubble.classList.toggle('active', state.carryVal > 0);
+          });
+          cell.appendChild(bubble);
+        }
+
+        row1.appendChild(cell);
+      }
+
+      // 第二列（加數 / 減數 / 乘數）
+      const row2 = document.createElement('div');
+      row2.className = 'v-row';
+      row2.innerHTML = `<div class="v-op">${opChar}</div>`;
+      for (let i = 0; i < cols; i++) {
+        const ch = bPad[i];
+        const cell = document.createElement('div');
+        cell.className = 'v-cell';
+        cell.textContent = ch === ' ' ? '' : ch;
+        row2.appendChild(cell);
+      }
+
+      // 橫線
+      const line = document.createElement('div');
+      line.className = 'v-line';
+
+      // 第三列（答案格）
+      const row3 = document.createElement('div');
+      row3.className = 'v-row';
+      row3.innerHTML = `<div class="v-op"></div>`;
+
+      const ansStartCol = cols - ansStr.length;
+      const orderedIds = [];
+      for (let i = 0; i < cols; i++) {
+        if (i < ansStartCol) {
+          const empty = document.createElement('div');
+          empty.className = 'v-cell';
+          row3.appendChild(empty);
+        } else {
+          const boxId = `ans_${i}`;
+          const expected = Number(ansStr[i - ansStartCol]);
+          const box = document.createElement('div');
+          box.className = 'ans-box';
+          box.id = boxId;
+          box.dataset.expected = expected;
+          box.textContent = '?';
+          box.addEventListener('click', () => selectBox(boxId));
+          row3.appendChild(box);
+          orderedIds.push(boxId);
+        }
+      }
+
+      // 直式加減乘由右至左（個位 → 十位 → 百位）自動跳格最符合台灣學生計算習慣！
+      state.boxIds = orderedIds.reverse();
+
+      wrap.appendChild(row1);
+      wrap.appendChild(row2);
+      wrap.appendChild(line);
+      wrap.appendChild(row3);
+      board.appendChild(wrap);
+
+      if (needsBorrow) {
+        $('mathHelperTip').textContent = '💡 個位不夠減時，可以點一下十位數借位喔！由右往左填入答案。';
+      } else if (p.kind === 'mul') {
+        $('mathHelperTip').textContent = '💡 可以點右上角「九九乘法提示」或點十位上方小圓圈記進位！';
+      } else {
+        $('mathHelperTip').textContent = '💡 由右往左（個位 → 十位）填入答案，填完自動核對！';
+      }
     }
 
     function toggleBorrow() {
-        if (!gameState.isPlaying) return;
-        
-        // 檢查是否真的需要借位
-        const minOnes = gameState.currentProblem.min % 10;
-        const subOnes = gameState.currentProblem.sub % 10;
-        if (minOnes >= subOnes) return;
+      if (state.problemLocked) return;
+      sfxClick();
+      state.isBorrowed = !state.isBorrowed;
+      const tensEl = $('borrowTensCell');
+      const newTens = $('borrowNewTens');
+      const tenBadge = $('borrowTenBadge');
+      if (tensEl) tensEl.classList.toggle('borrowed', state.isBorrowed);
+      if (newTens) newTens.classList.toggle('show', state.isBorrowed);
+      if (tenBadge) tenBadge.classList.toggle('show', state.isBorrowed);
+    }
 
-        if (gameState.currentProblem.min < 10) return;
+    function renderLongDivision(p, board) {
+      const nDigits = p.digits.length; // 2 or 3
+      const totalCols = nDigits + 2; // col 1: divisor, col 2..n+1: dividend digits, col n+2: 餘數標籤
+      const grid = document.createElement('div');
+      grid.className = 'div-grid';
+      grid.style.gridTemplateColumns = `46px repeat(${nDigits}, 48px) auto`;
 
-        gameState.isBorrowed = !gameState.isBorrowed;
+      const addEl = (el, r, c, spanC = 1) => {
+        el.style.gridRow = r;
+        el.style.gridColumn = spanC > 1 ? `${c} / span ${spanC}` : c;
+        grid.appendChild(el);
+      };
 
-        if (gameState.isBorrowed) {
-            // 顯示借位效果
-            els.mTens.classList.add('borrowed');
-            els.borrowLeftVal.classList.add('show');
-            els.borrowOnesInd.classList.add('show');
-            els.borrowArc.classList.add('show');
-            els.minusLabel.classList.add('show');
-            els.plusLabel.classList.add('show');
-        } else {
-            // 隱藏借位效果
-            els.mTens.classList.remove('borrowed');
-            els.borrowLeftVal.classList.remove('show');
-            els.borrowOnesInd.classList.remove('show');
-            els.borrowArc.classList.remove('show');
-            els.minusLabel.classList.remove('show');
-            els.plusLabel.classList.remove('show');
+      const makeBox = (id, expected) => {
+        const b = document.createElement('div');
+        b.className = 'ans-box div-box';
+        b.id = id;
+        b.dataset.expected = expected;
+        b.textContent = '?';
+        b.addEventListener('click', () => selectBox(id));
+        state.boxIds.push(id);
+        return b;
+      };
+
+      // 第 1 列：商的格子（依步驟）
+      // 先留空，下面跟步驟一起建立，讓 boxIds 照「商 → 積 → 餘」的自然長除法順序跳格！
+      const qRow = 1;
+
+      // 第 2 列：除數 + ㄏ + 被除數
+      const divEl = document.createElement('div');
+      divEl.className = 'div-digit div-divisor';
+      divEl.textContent = p.divisor;
+      addEl(divEl, 2, 1);
+
+      p.digits.forEach((d, idx) => {
+        const cell = document.createElement('div');
+        cell.className = 'div-dividend-cell';
+        cell.textContent = d;
+        addEl(cell, 2, idx + 2);
+      });
+
+      // 步驟列（每個步驟佔 3 列：乘積列、橫線列、餘數+帶下列）
+      let curRow = 3;
+      p.steps.forEach((st, sIdx) => {
+        const gridColEnd = st.colIndex + 2; // 1-based grid col
+
+        // 1) 商的格子（放在第 1 列對應欄位）
+        addEl(makeBox(`div_q_${sIdx}`, st.q), qRow, gridColEnd);
+
+        // 2) 乘積（1 位或 2 位）
+        const prodStr = String(st.prod);
+        const prodStartCol = gridColEnd - prodStr.length + 1;
+        for (let k = 0; k < prodStr.length; k++) {
+          addEl(makeBox(`div_p_${sIdx}_${k}`, Number(prodStr[k])), curRow, prodStartCol + k);
         }
-    }
 
-    function openPicker(field) {
-        if (!gameState.isPlaying) return;
-        gameState.activeField = field;
-        els.overlay.style.display = 'block';
-        els.picker.style.display = 'block';
-    }
+        // 3) 橫線
+        const bar = document.createElement('div');
+        bar.className = 'div-bar';
+        const lineStart = Math.max(2, prodStartCol);
+        const lineSpan = gridColEnd - lineStart + 1;
+        addEl(bar, curRow + 1, lineStart, lineSpan);
 
-    function closePicker() {
-        els.overlay.style.display = 'none';
-        els.picker.style.display = 'none';
-        gameState.activeField = null;
-    }
+        // 4) 餘數（1 位）
+        const remRow = curRow + 2;
+        addEl(makeBox(`div_r_${sIdx}`, st.rem), remRow, gridColEnd);
 
-    function selectNumber(num) {
-        if (!gameState.activeField) return;
-
-        const field = gameState.activeField;
-        gameState.userAnswer[field] = num;
-
-        const box = field === 'tens' ? els.aTens : els.aOnes;
-        box.textContent = num;
-        box.classList.add('filled');
-
-        closePicker();
-        checkAnswer();
-    }
-
-    function checkAnswer() {
-        const { tens, ones } = gameState.userAnswer;
-        const realAns = gameState.currentProblem.ans;
-        const realTens = Math.floor(realAns / 10);
-        
-        let userTens = tens === null ? 0 : tens;
-        let userOnes = ones === null ? -1 : ones;
-
-        if (userOnes === -1) return;
-        if (realTens > 0 && tens === null) return;
-
-        const userVal = userTens * 10 + userOnes;
-
-        if (userVal === realAns) {
-            els.feedback.textContent = "太棒了！答對了！";
-            els.feedback.style.color = "rgb(76, 175, 80)";
-            
-            if (tens !== null) els.aTens.classList.add('correct-answer');
-            els.aOnes.classList.add('correct-answer');
-
-            gameState.score++;
-            els.score.textContent = `答對: ${gameState.score}`;
-
-            setTimeout(() => {
-                if (gameState.isPlaying) {
-                    generateProblem();
-                }
-            }, 500); // 修改為 0.5 秒 (500ms)
-
+        // 若還有下一位，自動帶下顯示
+        if (st.bringDown !== null) {
+          const bd = document.createElement('div');
+          bd.className = 'div-bringdown';
+          bd.textContent = st.bringDown;
+          addEl(bd, remRow, gridColEnd + 1);
         } else {
-            if ( (tens !== null || realTens === 0) && ones !== null) {
-                els.feedback.textContent = "再試試看喔！";
-                els.feedback.style.color = "rgb(244, 67, 54)";
-                els.aOnes.classList.add('wrong-answer');
-                if (tens !== null) els.aTens.classList.add('wrong-answer');
-                
-                setTimeout(() => {
-                    els.aOnes.classList.remove('wrong-answer');
-                    els.aTens.classList.remove('wrong-answer');
-                }, 1000);
-            }
+          // 最後一步，標註「餘數」
+          const lbl = document.createElement('div');
+          lbl.className = 'div-rem-label';
+          lbl.textContent = '← 餘數';
+          addEl(lbl, remRow, totalCols);
         }
+
+        curRow += 3;
+      });
+
+      board.appendChild(grid);
+      $('mathHelperTip').textContent = '💡 照亮橘框依序填入「商 → 乘積 → 餘數」，不會乘可以點「九九乘法提示」！';
     }
 
-    function resetAnswerStyles() {
-        els.aTens.textContent = "?";
-        els.aOnes.textContent = "?";
-        els.aTens.classList.remove('filled', 'correct-answer', 'wrong-answer');
-        els.aOnes.classList.remove('filled', 'correct-answer', 'wrong-answer');
+    function selectBox(boxId) {
+      if (state.problemLocked) return;
+      state.activeBoxId = boxId;
+      document.querySelectorAll('.ans-box').forEach(el => {
+        el.classList.toggle('active-box', el.id === boxId);
+      });
     }
 
-    init();
-</script>
+    function inputDigit(d) {
+      if (state.problemLocked || !state.activeBoxId) return;
+      sfxClick();
+      const box = $(state.activeBoxId);
+      if (!box) return;
 
+      state.userBoxes[state.activeBoxId] = d;
+      box.textContent = d;
+      box.classList.add('filled');
+      box.classList.remove('wrong');
 
-<!-- Page QR Code Widget (Top-Right First Page) -->
-<style id="page-qr-style">
-  #page-qr-widget {
-    position: fixed;
-    top: 12px;
-    right: 12px;
-    z-index: 900;
-    background: rgba(255, 255, 255, 0.96);
-    border: 2px solid rgba(59, 143, 217, 0.35);
-    border-radius: 14px;
-    padding: 8px 8px 6px;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
-    user-select: none;
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
-  }
-  #page-qr-widget:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
-  }
-  #page-qr-widget.qr-hidden {
-    display: none !important;
-  }
-  #page-qr-widget.qr-collapsed {
-    padding: 6px 10px;
-    flex-direction: row;
-    cursor: pointer;
-  }
-  #page-qr-widget.qr-collapsed .page-qr-body,
-  #page-qr-widget.qr-collapsed .page-qr-close {
-    display: none;
-  }
-  #page-qr-widget .page-qr-pill {
-    display: none;
-    font-size: 13px;
-    font-weight: 700;
-    color: #1e3a8a;
-    white-space: nowrap;
-  }
-  #page-qr-widget.qr-collapsed .page-qr-pill {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-  }
-  #page-qr-widget .page-qr-close {
-    position: absolute;
-    top: -8px;
-    right: -8px;
-    width: 22px;
-    height: 22px;
-    border-radius: 50%;
-    border: 1px solid #cbd5e1;
-    background: #fff;
-    color: #64748b;
-    font-size: 12px;
-    line-height: 1;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-    padding: 0;
-  }
-  #page-qr-widget .page-qr-close:hover {
-    background: #f1f5f9;
-    color: #0f172a;
-  }
-  #page-qr-widget .page-qr-body {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    cursor: zoom-in;
-  }
-  #page-qr-widget img.page-qr-img {
-    width: 104px;
-    height: 104px;
-    display: block;
-    border-radius: 6px;
-    background: #fff;
-    image-rendering: pixelated;
-  }
-  #page-qr-widget .page-qr-label {
-    font-size: 12px;
-    font-weight: 700;
-    color: #1e293b;
-    line-height: 1.2;
-    text-align: center;
-    white-space: nowrap;
-  }
-  #page-qr-modal {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 10000;
-    background: rgba(15, 23, 42, 0.72);
-    backdrop-filter: blur(4px);
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
-  }
-  #page-qr-modal.open {
-    display: flex;
-  }
-  #page-qr-modal .page-qr-modal-card {
-    background: #fff;
-    border-radius: 22px;
-    padding: 24px 28px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    max-width: 92vw;
-    text-align: center;
-  }
-  #page-qr-modal .page-qr-modal-title {
-    font-size: 20px;
-    font-weight: 700;
-    color: #0f172a;
-    margin: 0;
-  }
-  #page-qr-modal img.page-qr-modal-img {
-    width: min(280px, 70vw);
-    height: min(280px, 70vw);
-    display: block;
-    border-radius: 12px;
-    border: 2px solid #e2e8f0;
-    background: #fff;
-    image-rendering: pixelated;
-  }
-  #page-qr-modal .page-qr-modal-hint {
-    font-size: 13px;
-    color: #64748b;
-    margin: 0;
-  }
-  #page-qr-modal .page-qr-modal-close {
-    margin-top: 4px;
-    padding: 8px 24px;
-    border: none;
-    border-radius: 999px;
-    background: #3b8fd9;
-    color: #fff;
-    font-size: 15px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  #page-qr-modal .page-qr-modal-close:hover {
-    background: #2563eb;
-  }
-  @media (max-width: 640px) {
-    #page-qr-widget {
-      top: 8px;
-      right: 8px;
-      padding: 5px 5px 4px;
-      border-radius: 10px;
-    }
-    #page-qr-widget img.page-qr-img {
-      width: 68px;
-      height: 68px;
-    }
-    #page-qr-widget .page-qr-label {
-      font-size: 10px;
-    }
-  }
-</style>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
-<script id="page-qr-script">
-(function () {
-  if (document.getElementById('page-qr-widget')) return;
-  function getPageUrl() {
-    try {
-      var u = new URL(window.location.href);
-      u.hash = '';
-      return u.href;
-    } catch (e) {
-      return window.location.href;
-    }
-  }
-  function buildQrSrc(url, cellSize) {
-    try {
-      if (typeof window.qrcode === 'function') {
-        var qr = window.qrcode(0, 'M');
-        qr.addData(url);
-        qr.make();
-        return qr.createDataURL(cellSize || 6, 4);
+      // 自動跳到下一個空白格
+      const curIdx = state.boxIds.indexOf(state.activeBoxId);
+      let nextEmpty = null;
+      for (let i = curIdx + 1; i < state.boxIds.length; i++) {
+        if (state.userBoxes[state.boxIds[i]] === undefined) {
+          nextEmpty = state.boxIds[i];
+          break;
+        }
       }
-    } catch (e) {}
-    return 'https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=10&data=' + encodeURIComponent(url);
-  }
-  function initPageQr() {
-    if (document.getElementById('page-qr-widget')) return;
-    var url = getPageUrl();
-    var smallSrc = buildQrSrc(url, 6);
-    var largeSrc = buildQrSrc(url, 10);
+      if (!nextEmpty) {
+        nextEmpty = state.boxIds.find(id => state.userBoxes[id] === undefined) || null;
+      }
 
-    var widget = document.createElement('div');
-    widget.id = 'page-qr-widget';
-    widget.innerHTML =
-      '<button type="button" class="page-qr-close" title="收合 QR Code" aria-label="收合 QR Code">✕</button>' +
-      '<div class="page-qr-body" title="點我放大 QR Code">' +
-        '<img class="page-qr-img" alt="本頁 QR Code">' +
-        '<div class="page-qr-label">📱 平板掃碼玩</div>' +
-      '</div>' +
-      '<span class="page-qr-pill">📱 QR Code</span>';
-
-    var modal = document.createElement('div');
-    modal.id = 'page-qr-modal';
-    modal.innerHTML =
-      '<div class="page-qr-modal-card">' +
-        '<div class="page-qr-modal-title">📱 用平板掃描立即開始</div>' +
-        '<img class="page-qr-modal-img" alt="本頁放大 QR Code">' +
-        '<div class="page-qr-modal-hint"></div>' +
-        '<button type="button" class="page-qr-modal-close">關閉</button>' +
-      '</div>';
-
-    widget.querySelector('.page-qr-img').src = smallSrc;
-    modal.querySelector('.page-qr-modal-img').src = largeSrc;
-    modal.querySelector('.page-qr-modal-hint').textContent = document.title || '數學互動遊戲';
-
-    widget.querySelector('.page-qr-close').addEventListener('click', function (e) {
-      e.stopPropagation();
-      widget.classList.add('qr-collapsed');
-    });
-    widget.addEventListener('click', function (e) {
-      e.stopPropagation();
-      if (widget.classList.contains('qr-collapsed')) {
-        widget.classList.remove('qr-collapsed');
+      if (nextEmpty) {
+        selectBox(nextEmpty);
       } else {
-        modal.classList.add('open');
+        // 全部填滿，自動核對！
+        checkCurrentAnswer();
       }
-    });
-    modal.addEventListener('click', function (e) {
-      e.stopPropagation();
-      if (e.target === modal || e.target.classList.contains('page-qr-modal-close')) {
-        modal.classList.remove('open');
-      }
-    });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') modal.classList.remove('open');
-    });
-
-    document.body.appendChild(widget);
-    document.body.appendChild(modal);
-
-    window.setPageQrVisible = function (visible) {
-      widget.classList.toggle('qr-hidden', !visible);
-      if (!visible) modal.classList.remove('open');
-    };
-    if (typeof window.__pageQrInitialVisible === 'boolean') {
-      window.setPageQrVisible(window.__pageQrInitialVisible);
     }
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initPageQr);
-  } else {
-    initPageQr();
-  }
-})();
-</script>
+
+    function clearActiveBox() {
+      if (state.problemLocked || !state.activeBoxId) return;
+      sfxClick();
+      const id = state.activeBoxId;
+      delete state.userBoxes[id];
+      const box = $(id);
+      if (box) {
+        box.textContent = '?';
+        box.classList.remove('filled', 'wrong', 'ok');
+      }
+    }
+
+    function resetAllBoxes() {
+      if (state.problemLocked) return;
+      sfxClick();
+      state.userBoxes = {};
+      state.boxIds.forEach(id => {
+        const box = $(id);
+        if (box) {
+          box.textContent = '?';
+          box.classList.remove('filled', 'wrong', 'ok');
+        }
+      });
+      $('mathFeedback').textContent = '';
+      if (state.boxIds.length) selectBox(state.boxIds[0]);
+    }
+
+    async function checkCurrentAnswer() {
+      if (state.problemLocked) return;
+      const missing = state.boxIds.find(id => state.userBoxes[id] === undefined);
+      if (missing) {
+        $('mathFeedback').textContent = '還有問號格子沒填完喔！';
+        $('mathFeedback').style.color = '#e67e22';
+        selectBox(missing);
+        return;
+      }
+
+      let allCorrect = true;
+      let firstWrong = null;
+      state.boxIds.forEach(id => {
+        const box = $(id);
+        const expected = Number(box.dataset.expected);
+        const actual = Number(state.userBoxes[id]);
+        if (actual === expected) {
+          box.classList.remove('wrong');
+          box.classList.add('ok');
+        } else {
+          allCorrect = false;
+          if (!firstWrong) firstWrong = id;
+          box.classList.remove('ok');
+          box.classList.add('wrong');
+        }
+      });
+
+      if (allCorrect) {
+        state.problemLocked = true;
+        sfxCorrect();
+        $('mathFeedback').textContent = '🎉 答對了！小猴往上爬了一格！🍌';
+        $('mathFeedback').style.color = '#2ea13b';
+
+        state.myScore += 1;
+        $('hudScore').textContent = `🍌 ${state.myScore} 題`;
+        const pct = Math.min(100, Math.round((state.myScore / 15) * 100));
+        $('miniClimbFill').style.width = `${pct}%`;
+
+        // 同步得分到 Firestore
+        if (state.roomDocId && state.myPlayerId) {
+          updateDoc(doc(db, PLAYERS_COL, `${state.roomDocId}_${state.myPlayerId}`), {
+            score: state.myScore,
+            updatedAt: serverTimestamp()
+          }).catch(e => console.warn('Score sync err:', e));
+        }
+
+        setTimeout(() => {
+          if (state.roomData?.status === 'playing') {
+            nextMathProblem();
+          }
+        }, 550);
+      } else {
+        sfxWrong();
+        $('mathFeedback').textContent = '再算算看喔！紅色的格子可以修改～';
+        $('mathFeedback').style.color = '#d9385a';
+        if (firstWrong) selectBox(firstWrong);
+      }
+    }
+
+    // ============== 事件綁定 ==============
+    $('soundToggleBtn').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      $('soundToggleBtn').textContent = soundEnabled ? '🔊' : '🔇';
+      if (soundEnabled) sfxClick();
+    });
+
+    $('createRoomBtn').addEventListener('click', createRoom);
+    $('joinRoomBtn').addEventListener('click', joinRoom);
+    $('joinNameInput').addEventListener('keydown', e => { if (e.key === 'Enter') joinRoom(); });
+    $('joinCodeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('joinNameInput').focus(); });
+
+    $('mulHintToggle').addEventListener('change', e => {
+      state.allowMulHint = e.target.checked;
+      syncHostSettings();
+    });
+
+    $('startGameBtn').addEventListener('click', startGameHost);
+    $('closeRoomBtn').addEventListener('click', closeRoomHost);
+    $('leaveWaitBtn').addEventListener('click', leavePlayerWait);
+    $('endRaceEarlyBtn').addEventListener('click', () => {
+      if (confirm('確定要提前結束本局比賽嗎？')) finishGameHost();
+    });
+    $('raceBackLobbyBtn').addEventListener('click', backToLobbyHost);
+    $('playAgainSameBtn').addEventListener('click', startGameHost);
+    $('backToLobbyBtn').addEventListener('click', backToLobbyHost);
+
+    // QR Code 點擊放大（大廳 + 遊戲中右上角）
+    $('lobbyQrBox').addEventListener('click', () => { sfxClick(); openQrModal(); });
+    $('floatingQr').addEventListener('click', () => { sfxClick(); openQrModal(); });
+    $('closeQrModalBtn').addEventListener('click', closeQrModal);
+    $('qrModal').addEventListener('click', closeQrModal);
+
+    $('copyLinkBtn').addEventListener('click', async () => {
+      sfxClick();
+      try {
+        await navigator.clipboard.writeText(joinUrl(state.roomCode));
+        $('copyLinkBtn').textContent = '✅ 已複製連結！';
+        setTimeout(() => { $('copyLinkBtn').textContent = '🔗 複製加入連結'; }, 1600);
+      } catch (e) {
+        prompt('請複製以下加入連結：', joinUrl(state.roomCode));
+      }
+    });
+
+    // 九九乘法提示
+    $('openMulHintBtn').addEventListener('click', () => {
+      sfxClick();
+      renderMulTable(state.mulHintBase || 2);
+      $('mulModal').classList.add('show');
+    });
+    $('closeMulModalBtn').addEventListener('click', () => $('mulModal').classList.remove('show'));
+    $('mulModal').addEventListener('click', () => $('mulModal').classList.remove('show'));
+
+    // 數字鍵盤
+    document.querySelectorAll('.num-key').forEach(btn => {
+      btn.addEventListener('click', () => inputDigit(Number(btn.dataset.num)));
+    });
+    $('clearBoxBtn').addEventListener('click', clearActiveBox);
+    $('resetAllBoxesBtn').addEventListener('click', resetAllBoxes);
+    $('checkAnsBtn').addEventListener('click', checkCurrentAnswer);
+    $('skipQuestionBtn').addEventListener('click', () => {
+      sfxClick();
+      nextMathProblem();
+    });
+
+    // 實體鍵盤支援（Chromebook / 電腦）
+    window.addEventListener('keydown', e => {
+      if (!$('screenPlayerGame').classList.contains('active')) return;
+      if ($('mulModal').classList.contains('show') || $('qrModal').classList.contains('show')) {
+        if (e.key === 'Escape') {
+          $('mulModal').classList.remove('show');
+          closeQrModal();
+        }
+        return;
+      }
+      if (/^[0-9]$/.test(e.key)) {
+        e.preventDefault();
+        inputDigit(Number(e.key));
+      } else if (e.key === 'Backspace' || e.key === 'Delete') {
+        e.preventDefault();
+        clearActiveBox();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        checkCurrentAnswer();
+      }
+    });
+
+    // 啟動
+    initTopicButtons();
+    initDurationButtons();
+    initMulTabs();
+    initConnection();
+  </script>
 </body>
 </html>
