@@ -90,8 +90,11 @@ div.zy svg{display:block;height:1em;width:.49em}
 .info .src{color:var(--soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-top:2px}
 .foldline{border-left:2px dashed var(--red);justify-self:center;width:0;height:100%}
 .boxes svg,.model svg{display:block;width:100%;height:auto}
-.draw{aspect-ratio:1;border:1.5px solid var(--red);border-radius:6px;position:relative}
-.draw small{position:absolute;left:6px;bottom:4px;font-size:11px;color:#c8bfb6}
+.draw{aspect-ratio:1;border:1.5px solid var(--red);border-radius:6px;position:relative;display:flex;align-items:center;justify-content:center;padding:8% 8% 18%;overflow:hidden;background:#fff}
+.draw img{display:block;max-width:100%;max-height:100%;width:auto;height:auto}
+.draw svg{display:block;width:100%;height:100%}
+.draw small{position:absolute;left:0;right:0;bottom:2px;text-align:center;font-size:10px;line-height:1.1;color:var(--soft);pointer-events:none}
+.draw.loading small{color:#c8bfb6}
 .mh{display:none}
 .ch{fill:var(--ink)}
 .tr{fill:var(--trace)}
@@ -304,11 +307,11 @@ const cn = n => n <= 10 ? NUM[n - 1] : n < 20 ? '十' + NUM[n - 11] : n % 10 ? N
 
 // 樣式：每格要畫哪些筆畫（ALL 全部、KEEP 缺字後留下的、HID 被遮的、RAD 部首）
 const STYLES = {
-  student:{heads:['① 描紅','② 缺字補寫','③ 自己寫','④ 畫圖聯想'], model:true, boxes:[[['tr','ALL']],[['tr','KEEP']],[],'draw'], lv:true, hint:'描紅 → 補寫被遮住的筆畫 → 自己寫。'},
-  trace:{heads:['① 描紅','② 描紅','③ 描紅','④ 畫圖聯想'], model:true, boxes:[[['tr','ALL']],[['tr','ALL']],[['tr','ALL']],'draw'], lv:false, hint:'三格都描紅，適合剛學的字。'},
-  radical:{heads:['① 描紅','② 部首提示','③ 自己寫','④ 畫圖聯想'], model:true, boxes:[[['tr','ALL']],[['tr','RAD']],[],'draw'], lv:false, hint:'第二格只留部首，其餘自己寫。'},
-  mask:{heads:['① 寫寫看','② 再寫一次','③ 自己寫','④ 畫圖聯想'], model:false, boxes:[[],[],[],'draw'], lv:false, hint:'範字遮起來，看注音和部件寫出整個字。'},
-  teacher:{heads:['① 描紅','② 缺字補寫','③ 自己寫','④ 畫圖聯想'], model:true, boxes:[[['tr','ALL']],[['an','HID'],['tr','KEEP']],[['an','ALL']],'draw'], lv:true, hint:'紅色是答案：第二格被遮的筆畫、第三格整個字。', tag:'教師解答'}
+  student:{heads:['① 描紅','② 缺字補寫','③ 自己寫','④ 象形／圖解'], model:true, boxes:[[['tr','ALL']],[['tr','KEEP']],[],'draw'], lv:true, hint:'描紅 → 補寫被遮住的筆畫 → 自己寫；第四格自動載入象形字或字義圖。'},
+  trace:{heads:['① 描紅','② 描紅','③ 描紅','④ 象形／圖解'], model:true, boxes:[[['tr','ALL']],[['tr','ALL']],[['tr','ALL']],'draw'], lv:false, hint:'三格都描紅，適合剛學的字；第四格自動載入象形字或字義圖。'},
+  radical:{heads:['① 描紅','② 部首提示','③ 自己寫','④ 象形／圖解'], model:true, boxes:[[['tr','ALL']],[['tr','RAD']],[],'draw'], lv:false, hint:'第二格只留部首，其餘自己寫；第四格自動載入象形字或字義圖。'},
+  mask:{heads:['① 寫寫看','② 再寫一次','③ 自己寫','④ 象形／圖解'], model:false, boxes:[[],[],[],'draw'], lv:false, hint:'範字遮起來，看注音、部件與圖示寫出整個字。'},
+  teacher:{heads:['① 描紅','② 缺字補寫','③ 自己寫','④ 象形／圖解'], model:true, boxes:[[['tr','ALL']],[['an','HID'],['tr','KEEP']],[['an','ALL']],'draw'], lv:true, hint:'紅色是答案：第二格被遮的筆畫、第三格整個字。', tag:'教師解答'}
 };
 const LV = {one:null, few:.25, mid:.5, many:.75};
 const FRAC = {one:.67, few:.75, mid:.5, many:.25};
@@ -438,6 +441,281 @@ const zyHtml = w => {
 };
 const zyBad = w => !!(w.zy && !zyParse(w.zy));
 
+// ---- ④ 象形字網路搜尋 ＋ 字義向量圖 ----
+const PIC_CACHE_KEY = 'zi-picto-v1';
+let picCache = {};
+try { picCache = JSON.parse(localStorage.getItem(PIC_CACHE_KEY) || '{}') || {}; } catch (e) { picCache = {}; }
+const savePicCache = () => { try { localStorage.setItem(PIC_CACHE_KEY, JSON.stringify(picCache)); } catch (e) {} };
+const picPending = new Set(), picFailed = new Set(), picJobs = new Set();
+const PIC_TYPES = [['oracle','甲骨文'],['bronze','金文'],['seal','小篆']];
+
+const wantPicto = chars => {
+  const todo = [...new Set(chars)].filter(c => c && !(c in picCache) && !picPending.has(c) && !picFailed.has(c));
+  if (!todo.length) return;
+  for (let s = 0; s < todo.length; s += 16) {
+    const chunk = todo.slice(s, s + 16);
+    chunk.forEach(c => picPending.add(c));
+    const titles = chunk.flatMap(c => PIC_TYPES.map(([t]) => `File:${c}-${t}.svg`)).join('|');
+    const url = `https://commons.wikimedia.org/w/api.php?action=query&redirects=1&titles=${encodeURIComponent(titles)}&prop=imageinfo&iiprop=url&format=json&origin=*`;
+    const job = fetch(url)
+      .then(r => r.ok ? r.json() : Promise.reject(new Error('net')))
+      .then(d => {
+        const q = (d && d.query) || {};
+        const norm = {}, redir = {}, urls = {};
+        (q.normalized || []).forEach(x => { norm[x.from] = x.to; });
+        (q.redirects || []).forEach(x => { redir[x.from] = x.to; });
+        Object.values(q.pages || {}).forEach(p => {
+          if (p.imageinfo && p.imageinfo[0] && p.imageinfo[0].url) {
+            urls[p.title] = p.imageinfo[0].url.split('?')[0];
+          }
+        });
+        chunk.forEach(c => {
+          let hit = null;
+          for (const [t, tag] of PIC_TYPES) {
+            let k = `File:${c}-${t}.svg`;
+            if (norm[k]) k = norm[k];
+            if (redir[k]) k = redir[k];
+            if (urls[k]) { hit = {url:urls[k], tag}; break; }
+          }
+          picCache[c] = hit || {none:1};
+          picPending.delete(c);
+        });
+        savePicCache();
+        render();
+      })
+      .catch(() => { chunk.forEach(c => { picFailed.add(c); picPending.delete(c); }); render(); })
+      .finally(() => { chunk.forEach(c => picPending.delete(c)); picJobs.delete(job); });
+    picJobs.add(job);
+  }
+};
+
+const waitPicto = () => picJobs.size
+  ? Promise.race([Promise.allSettled([...picJobs]), new Promise(r => setTimeout(r, 6000))])
+  : Promise.resolve();
+
+const waitImgs = () => {
+  const imgs = [...document.querySelectorAll('#pages .draw img')].filter(img => !img.complete);
+  if (!imgs.length) return Promise.resolve();
+  return Promise.race([
+    Promise.all(imgs.map(img => new Promise(r => { img.addEventListener('load', r, {once:true}); img.addEventListener('error', r, {once:true}); }))),
+    new Promise(r => setTimeout(r, 5000))
+  ]);
+};
+
+// 沒有象形字時，依字義／字源／部首自動繪製向量插圖（viewBox 0 0 120 120）
+const VEC_SCENES = {
+  sun:`<circle cx="60" cy="60" r="22" fill="#f6c453" stroke="#1f1d1b" stroke-width="3.2"/><g stroke="#d23a2a" stroke-width="3.4" stroke-linecap="round"><path d="M60 16v12M60 92v12M16 60h12M92 60h12M29 29l9 9M82 82l9 9M91 29l-9 9M38 82l-9 9"/></g>`,
+  moon:`<path d="M74 24a34 34 0 1 0 22 58 28 28 0 0 1-22-58z" fill="#f6c453" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><path d="M84 30l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#d23a2a"/>`,
+  star:`<path d="M60 18l11 26 28 3-21 19 6 28-24-15-24 15 6-28-21-19 28-3z" fill="#f6c453" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/>`,
+  cloud:`<path d="M32 82h56a18 18 0 0 0 3-35 24 24 0 0 0-46-6 18 18 0 0 0-13 41z" fill="#dbeaf5" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/>`,
+  rain:`<path d="M30 62h60a15 15 0 0 0 2-29 20 20 0 0 0-38-5 15 15 0 0 0-24 34z" fill="#dbeaf5" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><g stroke="#3b82b6" stroke-width="3.4" stroke-linecap="round"><path d="M38 74l-5 16M56 74l-5 16M74 74l-5 16M88 74l-5 16"/></g>`,
+  thunder:`<path d="M28 58h64a14 14 0 0 0 2-28 20 20 0 0 0-38-5 15 15 0 0 0-28 33z" fill="#cfd8e3" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><path d="M64 56L48 80h13l-6 24 22-30H63l7-18z" fill="#f6c453" stroke="#1f1d1b" stroke-width="2.8" stroke-linejoin="round"/>`,
+  snow:`<g stroke="#3b82b6" stroke-width="3.4" stroke-linecap="round"><path d="M60 18v84M24 39l72 42M96 39L24 81"/><path d="M51 27l9 9 9-9M51 93l9-9 9 9M28 52l12-4-4-12M92 68l-12 4 4 12M92 52l-12-4 4-12M28 68l12 4-4 12"/></g><circle cx="60" cy="60" r="6" fill="#dbeaf5" stroke="#1f1d1b" stroke-width="2.6"/>`,
+  wind:`<g fill="none" stroke="#1f1d1b" stroke-width="3.4" stroke-linecap="round"><path d="M18 46h52a10 10 0 1 0-10-10"/><path d="M22 64h68a10 10 0 1 1-10 10"/><path d="M28 82h38a8 8 0 1 1-8 8"/></g><path d="M88 30c8 0 12 6 8 12" fill="none" stroke="#7eb6d9" stroke-width="3" stroke-linecap="round"/>`,
+  mountain:`<path d="M14 94L48 34l18 30 12-18 28 48z" fill="#9bc19a" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><path d="M39 50l9 6 9-6" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="92" cy="30" r="10" fill="#f6c453" stroke="#1f1d1b" stroke-width="2.6"/>`,
+  water:`<path d="M60 20C44 42 36 56 36 68a24 24 0 0 0 48 0c0-12-8-26-24-48z" fill="#7eb6d9" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><path d="M48 68a12 12 0 0 0 10 12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M18 96q14-8 28 0t28 0 28 0" fill="none" stroke="#3b82b6" stroke-width="3" stroke-linecap="round"/>`,
+  fire:`<path d="M60 18c18 18 28 36 28 52a28 28 0 1 1-56 0c0-12 6-24 14-34 0 10 5 14 8 14 2-12 6-22 6-32z" fill="#e06c58" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><path d="M60 56c8 8 12 16 12 24a12 12 0 1 1-24 0c0-8 4-16 12-24z" fill="#f6c453"/>`,
+  soil:`<path d="M16 92c14-18 74-18 88 0z" fill="#c9a27e" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><path d="M60 80V44" stroke="#1f1d1b" stroke-width="3.2" stroke-linecap="round"/><path d="M60 54c-16-2-22-14-20-24 12 0 22 8 20 24zM60 62c16-2 22-14 20-24-12 0-22 8-20 24z" fill="#7fb685" stroke="#1f1d1b" stroke-width="2.8" stroke-linejoin="round"/>`,
+  rock:`<path d="M22 88l12-34 26-14 28 10 12 38z" fill="#c8c2ba" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><path d="M48 44l10 16-8 14M74 52l-10 12" fill="none" stroke="#6b6560" stroke-width="2.6" stroke-linecap="round"/>`,
+  rainbow:`<g fill="none" stroke-width="6" stroke-linecap="round"><path d="M20 84a40 40 0 0 1 80 0" stroke="#e06c58"/><path d="M28 84a32 32 0 0 1 64 0" stroke="#f6c453"/><path d="M36 84a24 24 0 0 1 48 0" stroke="#7fb685"/><path d="M44 84a16 16 0 0 1 32 0" stroke="#7eb6d9"/></g><path d="M16 86h88" stroke="#1f1d1b" stroke-width="3" stroke-linecap="round"/>`,
+  flower:`<path d="M60 62v40" stroke="#4d8b55" stroke-width="3.6" stroke-linecap="round"/><path d="M60 84c-14-2-20-10-18-18 10 0 18 6 18 18z" fill="#7fb685" stroke="#1f1d1b" stroke-width="2.6"/><g fill="#f29e8e" stroke="#1f1d1b" stroke-width="2.8"><circle cx="60" cy="30" r="12"/><circle cx="78" cy="43" r="12"/><circle cx="71" cy="63" r="12"/><circle cx="49" cy="63" r="12"/><circle cx="42" cy="43" r="12"/></g><circle cx="60" cy="48" r="10" fill="#f6c453" stroke="#1f1d1b" stroke-width="2.8"/>`,
+  leaf:`<path d="M28 92C26 48 52 24 94 24c0 42-24 68-66 68z" fill="#7fb685" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><path d="M24 96L82 38M46 74l-4-18M62 58l-4-16M56 64l18 4M42 78l16 4" fill="none" stroke="#1f1d1b" stroke-width="2.6" stroke-linecap="round"/>`,
+  grass:`<path d="M16 94h88" stroke="#1f1d1b" stroke-width="3.2" stroke-linecap="round"/><path d="M34 94c-2-24-10-40-16-48 12 6 20 22 22 48M58 94c0-32 0-52 4-66 4 14 4 36 4 66M82 94c2-24 10-40 16-48-12 6-20 22-22 48" fill="#7fb685" stroke="#1f1d1b" stroke-width="2.8" stroke-linejoin="round"/>`,
+  tree:`<rect x="52" y="66" width="16" height="32" rx="3" fill="#b88b67" stroke="#1f1d1b" stroke-width="3.2"/><path d="M60 18c-14 0-24 10-22 22-10 4-14 16-8 24 6 8 18 10 30 10s24-2 30-10c6-8 2-20-8-24 2-12-8-22-22-22z" fill="#7fb685" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/>`,
+  bamboo:`<g stroke="#1f1d1b" stroke-width="3"><rect x="44" y="20" width="12" height="80" rx="4" fill="#9bc19a"/><rect x="64" y="28" width="12" height="72" rx="4" fill="#7fb685"/><path d="M42 46h16M42 74h16M62 54h16M62 78h16" stroke-linecap="round"/><path d="M44 40c-14-4-20-12-22-18 10 0 18 6 22 18zM76 46c14-4 20-12 22-18-10 0-18 6-22 18z" fill="#7fb685"/></g>`,
+  fruit:`<path d="M60 36c-18-6-32 8-30 28 2 22 16 34 30 30 14 4 28-8 30-30 2-20-12-34-30-28z" fill="#e06c58" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><path d="M60 36c0-10 4-16 10-18" fill="none" stroke="#1f1d1b" stroke-width="3.2" stroke-linecap="round"/><path d="M62 28c10-10 22-8 22 0-6 6-16 6-22 0z" fill="#7fb685" stroke="#1f1d1b" stroke-width="2.6"/>`,
+  grain:`<path d="M60 98V26" stroke="#1f1d1b" stroke-width="3.2" stroke-linecap="round"/><g fill="#f6c453" stroke="#1f1d1b" stroke-width="2.6"><ellipse cx="48" cy="36" rx="9" ry="5" transform="rotate(-35 48 36)"/><ellipse cx="72" cy="36" rx="9" ry="5" transform="rotate(35 72 36)"/><ellipse cx="46" cy="54" rx="10" ry="5" transform="rotate(-35 46 54)"/><ellipse cx="74" cy="54" rx="10" ry="5" transform="rotate(35 74 54)"/><ellipse cx="46" cy="72" rx="10" ry="5" transform="rotate(-35 46 72)"/><ellipse cx="74" cy="72" rx="10" ry="5" transform="rotate(35 74 72)"/></g>`,
+  bird:`<path d="M26 70c8-24 28-36 48-34 8 1 14 6 16 12l12 4-10 8c-4 18-20 28-44 26-10-1-18-6-22-16z" fill="#7eb6d9" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><path d="M46 62c10-6 20-4 26 2-8 8-18 8-26-2z" fill="#dbeaf5" stroke="#1f1d1b" stroke-width="2.6"/><circle cx="76" cy="48" r="3.5" fill="#1f1d1b"/><path d="M54 86v12M68 86v12" stroke="#1f1d1b" stroke-width="3" stroke-linecap="round"/>`,
+  fish:`<path d="M20 60c16-22 44-24 64-4l16-14v36L84 64c-20 20-48 18-64-4z" fill="#7eb6d9" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><circle cx="38" cy="56" r="3.5" fill="#1f1d1b"/><path d="M52 46c-4 10-4 18 0 28" fill="none" stroke="#1f1d1b" stroke-width="2.6" stroke-linecap="round"/>`,
+  frog:`<circle cx="42" cy="42" r="12" fill="#7fb685" stroke="#1f1d1b" stroke-width="3"/><circle cx="78" cy="42" r="12" fill="#7fb685" stroke="#1f1d1b" stroke-width="3"/><ellipse cx="60" cy="68" rx="34" ry="24" fill="#7fb685" stroke="#1f1d1b" stroke-width="3.2"/><circle cx="42" cy="41" r="4" fill="#1f1d1b"/><circle cx="78" cy="41" r="4" fill="#1f1d1b"/><path d="M44 70q16 12 32 0" fill="none" stroke="#1f1d1b" stroke-width="3" stroke-linecap="round"/><ellipse cx="38" cy="66" rx="5" ry="3" fill="#f29e8e"/><ellipse cx="82" cy="66" rx="5" ry="3" fill="#f29e8e"/>`,
+  butterfly:`<path d="M60 56C44 28 18 26 20 50c2 14 14 18 22 18-10 4-16 14-10 24 8 12 24 2 28-14 4 16 20 26 28 14 6-10 0-20-10-24 8 0 20-4 22-18 2-24-24-22-40 6z" fill="#f6c453" stroke="#1f1d1b" stroke-width="3" stroke-linejoin="round"/><rect x="56" y="40" width="8" height="44" rx="4" fill="#1f1d1b"/><path d="M56 40c-4-10-10-14-14-14M64 40c4-10 10-14 14-14" fill="none" stroke="#1f1d1b" stroke-width="2.6" stroke-linecap="round"/>`,
+  bug:`<ellipse cx="60" cy="68" rx="22" ry="26" fill="#e06c58" stroke="#1f1d1b" stroke-width="3.2"/><circle cx="60" cy="36" r="12" fill="#1f1d1b"/><path d="M60 44v50M38 56l-14-6M38 72l-16 2M42 86l-14 8M82 56l14-6M82 72l16 2M78 86l14 8" stroke="#1f1d1b" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="62" r="4" fill="#1f1d1b"/><circle cx="70" cy="62" r="4" fill="#1f1d1b"/><circle cx="52" cy="78" r="3.5" fill="#1f1d1b"/><circle cx="68" cy="78" r="3.5" fill="#1f1d1b"/>`,
+  cat:`<path d="M30 48L26 22l22 14h24l22-14-4 26c4 6 6 14 6 20 0 20-16 32-36 32S24 88 24 68c0-6 2-14 6-20z" fill="#f5e6cc" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><circle cx="46" cy="62" r="4" fill="#1f1d1b"/><circle cx="74" cy="62" r="4" fill="#1f1d1b"/><path d="M56 72h8l-4 5zM52 80q8 6 16 0" fill="none" stroke="#1f1d1b" stroke-width="2.6" stroke-linecap="round"/><path d="M18 66h16M18 74h16M86 66h16M86 74h16" stroke="#1f1d1b" stroke-width="2.4" stroke-linecap="round"/>`,
+  dog:`<ellipse cx="60" cy="66" rx="28" ry="26" fill="#e6cba8" stroke="#1f1d1b" stroke-width="3.2"/><path d="M34 46c-12 2-16 18-12 30 4 4 10 0 12-10M86 46c12 2 16 18 12 30-4 4-10 0-12-10" fill="#b88b67" stroke="#1f1d1b" stroke-width="3" stroke-linejoin="round"/><circle cx="48" cy="60" r="4" fill="#1f1d1b"/><circle cx="72" cy="60" r="4" fill="#1f1d1b"/><ellipse cx="60" cy="70" rx="6" ry="4" fill="#1f1d1b"/><path d="M52 80q8 6 16 0" fill="none" stroke="#1f1d1b" stroke-width="2.6" stroke-linecap="round"/>`,
+  cow:`<path d="M34 38c-12-6-14-16-8-20 4 8 10 10 16 10M86 38c12-6 14-16 8-20-4 8-10 10-16 10" fill="#f5e6cc" stroke="#1f1d1b" stroke-width="3" stroke-linejoin="round"/><rect x="30" y="34" width="60" height="58" rx="22" fill="#fff" stroke="#1f1d1b" stroke-width="3.2"/><ellipse cx="60" cy="76" rx="24" ry="14" fill="#f2c6b6" stroke="#1f1d1b" stroke-width="2.8"/><circle cx="46" cy="54" r="4" fill="#1f1d1b"/><circle cx="74" cy="54" r="4" fill="#1f1d1b"/><circle cx="52" cy="76" r="2.8" fill="#1f1d1b"/><circle cx="68" cy="76" r="2.8" fill="#1f1d1b"/>`,
+  sheep:`<path d="M40 34a14 14 0 0 1 40 0 14 14 0 0 1 16 20 14 14 0 0 1-8 24H32a14 14 0 0 1-8-24 14 14 0 0 1 16-20z" fill="#f5f3ee" stroke="#1f1d1b" stroke-width="3.2"/><ellipse cx="60" cy="64" rx="20" ry="22" fill="#f5e6cc" stroke="#1f1d1b" stroke-width="3"/><circle cx="52" cy="60" r="3.5" fill="#1f1d1b"/><circle cx="68" cy="60" r="3.5" fill="#1f1d1b"/><path d="M55 72q5 5 10 0" fill="none" stroke="#1f1d1b" stroke-width="2.6" stroke-linecap="round"/>`,
+  horse:`<path d="M38 94V56c0-18 14-32 30-32l12-8 2 14c10 8 14 20 12 32l-14 6-4-10c-8 6-14 14-14 36z" fill="#c9a27e" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><circle cx="74" cy="44" r="3.5" fill="#1f1d1b"/><path d="M38 44c-8 6-10 16-8 26" fill="none" stroke="#1f1d1b" stroke-width="4" stroke-linecap="round"/>`,
+  rabbit:`<ellipse cx="46" cy="34" rx="9" ry="22" fill="#f5f3ee" stroke="#1f1d1b" stroke-width="3"/><ellipse cx="74" cy="34" rx="9" ry="22" fill="#f5f3ee" stroke="#1f1d1b" stroke-width="3"/><ellipse cx="60" cy="72" rx="28" ry="24" fill="#f5f3ee" stroke="#1f1d1b" stroke-width="3.2"/><circle cx="48" cy="68" r="3.5" fill="#1f1d1b"/><circle cx="72" cy="68" r="3.5" fill="#1f1d1b"/><path d="M56 76h8l-4 4z" fill="#e06c58"/>`,
+  elephant:`<path d="M36 42c-16 0-22 14-18 28 4 10 12 12 18 8M84 42c16 0 22 14 18 28-4 10-12 12-18 8" fill="#c8d2dc" stroke="#1f1d1b" stroke-width="3"/><circle cx="60" cy="56" r="26" fill="#c8d2dc" stroke="#1f1d1b" stroke-width="3.2"/><path d="M54 68c0 16 2 28 12 28 6 0 8-4 8-8" fill="none" stroke="#1f1d1b" stroke-width="6" stroke-linecap="round"/><circle cx="48" cy="52" r="3.5" fill="#1f1d1b"/><circle cx="72" cy="52" r="3.5" fill="#1f1d1b"/>`,
+  dad:`<circle cx="60" cy="44" r="22" fill="#f5e6cc" stroke="#1f1d1b" stroke-width="3.2"/><path d="M38 42c2-16 14-22 22-22s20 6 22 22c-6-6-14-8-22-8s-16 2-22 8z" fill="#1f1d1b"/><circle cx="52" cy="44" r="3" fill="#1f1d1b"/><circle cx="68" cy="44" r="3" fill="#1f1d1b"/><path d="M52 54q8 6 16 0" fill="none" stroke="#1f1d1b" stroke-width="2.6" stroke-linecap="round"/><path d="M28 98c2-18 14-28 32-28s30 10 32 28z" fill="#7eb6d9" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><path d="M60 70l-5 16 5 8 5-8z" fill="#d23a2a"/>`,
+  mom:`<path d="M34 54c0-20 12-34 26-34s26 14 26 34c0 10-4 16-8 20H42c-4-4-8-10-8-20z" fill="#5c4033" stroke="#1f1d1b" stroke-width="3"/><circle cx="60" cy="46" r="20" fill="#f5e6cc" stroke="#1f1d1b" stroke-width="3.2"/><circle cx="52" cy="46" r="3" fill="#1f1d1b"/><circle cx="68" cy="46" r="3" fill="#1f1d1b"/><path d="M52 56q8 6 16 0" fill="none" stroke="#1f1d1b" stroke-width="2.6" stroke-linecap="round"/><path d="M30 98c2-18 14-28 30-28s28 10 30 28z" fill="#f29e8e" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/>`,
+  boy:`<circle cx="60" cy="46" r="20" fill="#f5e6cc" stroke="#1f1d1b" stroke-width="3.2"/><path d="M40 42c4-14 14-18 20-18s16 4 20 18l-8-6-12 4-12-4z" fill="#1f1d1b"/><circle cx="52" cy="46" r="3" fill="#1f1d1b"/><circle cx="68" cy="46" r="3" fill="#1f1d1b"/><path d="M53 56q7 6 14 0" fill="none" stroke="#1f1d1b" stroke-width="2.6" stroke-linecap="round"/><path d="M34 98c2-16 12-26 26-26s24 10 26 26z" fill="#7fb685" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/>`,
+  girl:`<circle cx="34" cy="44" r="10" fill="#5c4033" stroke="#1f1d1b" stroke-width="2.8"/><circle cx="86" cy="44" r="10" fill="#5c4033" stroke="#1f1d1b" stroke-width="2.8"/><circle cx="60" cy="46" r="20" fill="#f5e6cc" stroke="#1f1d1b" stroke-width="3.2"/><path d="M40 42c4-14 14-18 20-18s16 4 20 18c-8-6-14-6-20-6s-12 0-20 6z" fill="#5c4033"/><circle cx="52" cy="46" r="3" fill="#1f1d1b"/><circle cx="68" cy="46" r="3" fill="#1f1d1b"/><path d="M53 56q7 6 14 0" fill="none" stroke="#1f1d1b" stroke-width="2.6" stroke-linecap="round"/><path d="M34 98c2-16 12-26 26-26s24 10 26 26z" fill="#f6c453" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/>`,
+  person:`<circle cx="60" cy="30" r="14" fill="#f5e6cc" stroke="#1f1d1b" stroke-width="3.2"/><path d="M60 44v30M34 58l26-6 26 6M60 74L42 100M60 74l18 26" fill="none" stroke="#1f1d1b" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
+  hand:`<path d="M36 62V36a5 5 0 0 1 10 0v20V26a5 5 0 0 1 10 0v30V28a5 5 0 0 1 10 0v28V36a5 5 0 0 1 10 0v34c0 16-10 26-26 26-14 0-24-8-28-22l-4-14a5 5 0 0 1 8-4z" fill="#f5e6cc" stroke="#1f1d1b" stroke-width="3" stroke-linejoin="round"/>`,
+  eye:`<path d="M16 60c14-22 30-30 44-30s30 8 44 30c-14 22-30 30-44 30S30 82 16 60z" fill="#fff" stroke="#1f1d1b" stroke-width="3.4" stroke-linejoin="round"/><circle cx="60" cy="60" r="16" fill="#7eb6d9" stroke="#1f1d1b" stroke-width="3"/><circle cx="60" cy="60" r="7" fill="#1f1d1b"/><circle cx="65" cy="54" r="3" fill="#fff"/>`,
+  ear:`<path d="M44 46c0-16 10-26 24-26 14 0 24 10 24 26 0 12-6 18-10 26-4 8-4 18-14 20-10 2-18-4-18-14" fill="#f5e6cc" stroke="#1f1d1b" stroke-width="3.4" stroke-linecap="round"/><path d="M56 46c0-8 6-14 12-14s10 6 10 14c0 8-6 12-10 18" fill="none" stroke="#1f1d1b" stroke-width="2.8" stroke-linecap="round"/><path d="M24 44c-6 8-6 20 0 28M32 50c-4 5-4 12 0 17" fill="none" stroke="#d23a2a" stroke-width="3" stroke-linecap="round"/>`,
+  mouth:`<path d="M24 24h72a10 10 0 0 1 10 10v40a10 10 0 0 1-10 10H52l-18 14V84H24a10 10 0 0 1-10-10V34a10 10 0 0 1 10-10z" fill="#fff" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><circle cx="44" cy="54" r="4.5" fill="#d23a2a"/><circle cx="60" cy="54" r="4.5" fill="#d23a2a"/><circle cx="76" cy="54" r="4.5" fill="#d23a2a"/>`,
+  foot:`<path d="M24 78c0-14 10-24 20-24l12-12 10 8-8 10h24c10 0 16 8 16 18H24z" fill="#7eb6d9" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><path d="M20 92h80" stroke="#1f1d1b" stroke-width="3" stroke-dasharray="10 8" stroke-linecap="round"/>`,
+  heart:`<path d="M60 96S20 70 20 44a20 20 0 0 1 40-6 20 20 0 0 1 40 6c0 26-40 52-40 52z" fill="#e06c58" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><path d="M36 42a8 8 0 0 1 8-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
+  head:`<circle cx="60" cy="60" r="36" fill="#f5e6cc" stroke="#1f1d1b" stroke-width="3.2"/><circle cx="46" cy="54" r="4" fill="#1f1d1b"/><circle cx="74" cy="54" r="4" fill="#1f1d1b"/><path d="M46 72q14 10 28 0" fill="none" stroke="#1f1d1b" stroke-width="3" stroke-linecap="round"/>`,
+  smile:`<circle cx="60" cy="60" r="36" fill="#f6c453" stroke="#1f1d1b" stroke-width="3.2"/><path d="M40 52q6-6 12 0M68 52q6-6 12 0" fill="none" stroke="#1f1d1b" stroke-width="3.2" stroke-linecap="round"/><path d="M42 68q18 16 36 0z" fill="#e06c58" stroke="#1f1d1b" stroke-width="2.8" stroke-linejoin="round"/>`,
+  house:`<path d="M18 56L60 22l42 34" fill="none" stroke="#d23a2a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><rect x="28" y="54" width="64" height="42" fill="#f5e6cc" stroke="#1f1d1b" stroke-width="3.2"/><rect x="50" y="68" width="20" height="28" fill="#b88b67" stroke="#1f1d1b" stroke-width="2.8"/><rect x="34" y="64" width="12" height="12" fill="#dbeaf5" stroke="#1f1d1b" stroke-width="2.4"/>`,
+  door:`<rect x="26" y="20" width="68" height="80" rx="4" fill="#f5e6cc" stroke="#1f1d1b" stroke-width="3.2"/><path d="M60 20v80" stroke="#1f1d1b" stroke-width="3"/><circle cx="52" cy="62" r="3.5" fill="#d23a2a"/><circle cx="68" cy="62" r="3.5" fill="#d23a2a"/>`,
+  food:`<path d="M22 60h76a38 34 0 0 1-76 0z" fill="#e06c58" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><path d="M28 60c6-16 58-16 64 0" fill="#fff" stroke="#1f1d1b" stroke-width="3"/><path d="M46 94h28M70 46l22-24M80 48l18-16" stroke="#1f1d1b" stroke-width="3" stroke-linecap="round"/>`,
+  cup:`<path d="M30 40h50v36a20 20 0 0 1-20 20H50a20 20 0 0 1-20-20z" fill="#dbeaf5" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><path d="M80 48h10a10 10 0 0 1 0 20H80" fill="none" stroke="#1f1d1b" stroke-width="3.2"/><path d="M44 28c0-6 6-6 6-12M60 28c0-6 6-6 6-12" fill="none" stroke="#6b6560" stroke-width="2.6" stroke-linecap="round"/>`,
+  cloth:`<path d="M38 26l-20 14 10 16 12-8v48h40V48l12 8 10-16-20-14-12 8a12 12 0 0 1-20 0z" fill="#7eb6d9" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/>`,
+  book:`<path d="M18 32c14-4 28-2 42 8 14-10 28-12 42-8v58c-14-4-28-2-42 8-14-10-28-12-42-8z" fill="#fff" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><path d="M60 40v58M28 48h20M28 62h20M72 48h20M72 62h20" stroke="#1f1d1b" stroke-width="2.6" stroke-linecap="round"/>`,
+  car:`<path d="M20 76V60l14-20h46l16 20v16z" fill="#e06c58" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><path d="M38 46h38l10 14H28z" fill="#dbeaf5" stroke="#1f1d1b" stroke-width="2.6"/><circle cx="38" cy="80" r="11" fill="#6b6560" stroke="#1f1d1b" stroke-width="3"/><circle cx="82" cy="80" r="11" fill="#6b6560" stroke="#1f1d1b" stroke-width="3"/>`,
+  boat:`<path d="M60 20v50M60 24l30 38H60z" fill="#f6c453" stroke="#1f1d1b" stroke-width="3" stroke-linejoin="round"/><path d="M20 72h80l-12 18H32z" fill="#b88b67" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><path d="M16 96q14-6 28 0t28 0 32 0" fill="none" stroke="#3b82b6" stroke-width="3" stroke-linecap="round"/>`,
+  tool:`<path d="M24 88L78 24c10 8 14 22 4 34L44 96z" fill="#cfd8e3" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><path d="M22 90l18-18 10 10-18 18z" fill="#b88b67" stroke="#1f1d1b" stroke-width="3"/>`,
+  coin:`<circle cx="60" cy="60" r="34" fill="#f6c453" stroke="#1f1d1b" stroke-width="3.2"/><rect x="48" y="48" width="24" height="24" fill="#fff" stroke="#1f1d1b" stroke-width="3"/>`,
+  thread:`<rect x="34" y="24" width="52" height="12" rx="4" fill="#b88b67" stroke="#1f1d1b" stroke-width="3"/><rect x="34" y="84" width="52" height="12" rx="4" fill="#b88b67" stroke="#1f1d1b" stroke-width="3"/><rect x="42" y="36" width="36" height="48" fill="#e06c58" stroke="#1f1d1b" stroke-width="3"/><path d="M42 48h36M42 60h36M42 72h36M78 72c14 0 18 10 14 20" fill="none" stroke="#1f1d1b" stroke-width="2.6" stroke-linecap="round"/>`,
+  ball:`<circle cx="60" cy="60" r="34" fill="#f29e8e" stroke="#1f1d1b" stroke-width="3.2"/><path d="M26 60h68M60 26v68M36 36c14 14 14 34 0 48M84 36c-14 14-14 34 0 48" fill="none" stroke="#1f1d1b" stroke-width="2.4"/>`,
+  clock:`<circle cx="60" cy="60" r="36" fill="#fff" stroke="#1f1d1b" stroke-width="3.2"/><path d="M60 36v24l16 10" fill="none" stroke="#d23a2a" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="60" cy="60" r="3.5" fill="#1f1d1b"/>`,
+  flag:`<path d="M32 20v80" stroke="#1f1d1b" stroke-width="4" stroke-linecap="round"/><path d="M32 24h58l-14 18 14 18H32z" fill="#e06c58" stroke="#1f1d1b" stroke-width="3" stroke-linejoin="round"/>`,
+  box:`<rect x="24" y="24" width="72" height="72" rx="10" fill="#f5e6cc" stroke="#1f1d1b" stroke-width="3.2"/><rect x="42" y="42" width="36" height="36" rx="6" fill="#7fb685" stroke="#1f1d1b" stroke-width="2.6"/>`,
+  compare:`<circle cx="38" cy="64" r="22" fill="#7eb6d9" stroke="#1f1d1b" stroke-width="3"/><circle cx="84" cy="74" r="12" fill="#f6c453" stroke="#1f1d1b" stroke-width="3"/><path d="M20 92h80" stroke="#1f1d1b" stroke-width="3" stroke-linecap="round"/>`,
+  music:`<path d="M46 82V34l42-10v48" fill="none" stroke="#1f1d1b" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="38" cy="82" rx="10" ry="7" fill="#e06c58" stroke="#1f1d1b" stroke-width="3"/><ellipse cx="80" cy="72" rx="10" ry="7" fill="#e06c58" stroke="#1f1d1b" stroke-width="3"/>`,
+  light:`<path d="M42 70c-10-8-14-20-10-32a28 28 0 0 1 56 0c4 12 0 24-10 32v10H42z" fill="#f6c453" stroke="#1f1d1b" stroke-width="3.2" stroke-linejoin="round"/><path d="M46 88h28M50 96h20" stroke="#1f1d1b" stroke-width="3.4" stroke-linecap="round"/>`
+};
+
+// 常見字直接對應語意場景
+const CHAR_SCENE = {
+  晴:'sun',日:'sun',早:'sun',陽:'sun',明:'sun',暖:'sun',暑:'sun',晝:'sun',光:'light',亮:'light',燈:'light',電:'thunder',
+  月:'moon',夜:'moon',晚:'moon',望:'moon',夕:'moon',星:'star',閃:'star',
+  雲:'cloud',陰:'cloud',霧:'cloud',氣:'cloud',飄:'wind',風:'wind',吹:'wind',
+  雨:'rain',滴:'rain',露:'rain',淋:'rain',雷:'thunder',震:'thunder',雪:'snow',冰:'snow',冷:'snow',冬:'snow',寒:'snow',凍:'snow',
+  山:'mountain',峰:'mountain',島:'mountain',高:'mountain',水:'water',河:'water',海:'water',湖:'water',溪:'water',江:'water',游:'water',洗:'water',汗:'water',淚:'water',淡:'water',活:'water',滿:'water',沖:'water',沉:'water',沿:'water',
+  火:'fire',熱:'fire',炎:'fire',燒:'fire',煎:'fire',煙:'fire',烤:'fire',煮:'fire',
+  土:'soil',地:'soil',泥:'soil',沙:'soil',城:'soil',堡:'soil',坐:'soil',在:'soil',
+  石:'rock',岩:'rock',砍:'rock',硬:'rock',彩:'rainbow',虹:'rainbow',美:'rainbow',麗:'rainbow',色:'rainbow',
+  花:'flower',朵:'flower',芳:'flower',香:'flower',葉:'leaf',芽:'leaf',菜:'leaf',茶:'cup',草:'grass',苗:'grass',
+  樹:'tree',木:'tree',林:'tree',森:'tree',柱:'tree',棒:'tree',本:'tree',根:'tree',枝:'tree',樣:'tree',
+  竹:'bamboo',籃:'bamboo',筆:'bamboo',節:'bamboo',簡:'bamboo',等:'bamboo',笑:'smile',
+  果:'fruit',梨:'fruit',橘:'fruit',茄:'fruit',瓜:'fruit',甜:'fruit',禾:'grain',米:'grain',秋:'grain',稻:'grain',粗:'grain',
+  鳥:'bird',烏:'bird',飛:'bird',隻:'bird',雞:'bird',鴨:'bird',鵝:'bird',魚:'fish',鮮:'fish',
+  蛙:'frog',青:'frog',蝴:'butterfly',蝶:'butterfly',舞:'butterfly',虫:'bug',蟲:'bug',蛋:'bug',蚊:'bug',
+  貓:'cat',狐:'cat',獅:'cat',虎:'cat',狗:'dog',犬:'dog',狼:'dog',牛:'cow',牽:'cow',物:'cow',羊:'sheep',馬:'horse',兔:'rabbit',象:'elephant',熊:'elephant',鹿:'elephant',
+  爸:'dad',父:'dad',爺:'dad',叔:'dad',師:'dad',王:'dad',媽:'mom',母:'mom',娘:'mom',女:'mom',娶:'mom',
+  哥:'boy',弟:'boy',子:'boy',兒:'boy',朋:'boy',友:'boy',姐:'girl',妹:'girl',她:'girl',好:'girl',如:'girl',
+  人:'person',你:'person',他:'person',們:'person',個:'person',位:'person',假:'person',但:'person',從:'person',
+  手:'hand',拍:'hand',拉:'hand',打:'hand',找:'hand',捧:'hand',抓:'hand',拿:'hand',搖:'hand',捕:'hand',排:'hand',接:'hand',操:'hand',扮:'hand',
+  眼:'eye',目:'eye',看:'eye',見:'eye',直:'eye',親:'eye',耳:'ear',聽:'ear',聰:'ear',聲:'music',音:'music',歌:'music',唱:'music',樂:'music',
+  口:'mouth',說:'mouth',話:'mouth',叫:'mouth',吃:'food',吐:'mouth',問:'mouth',答:'mouth',哈:'smile',哇:'mouth',啊:'mouth',哪:'mouth',和:'mouth',可:'mouth',同:'mouth',只:'mouth',向:'mouth',司:'mouth',單:'mouth',
+  足:'foot',腳:'foot',路:'foot',跑:'foot',跳:'foot',跨:'foot',走:'foot',步:'foot',起:'foot',越:'foot',進:'foot',遠:'foot',近:'foot',邊:'foot',還:'foot',運:'foot',這:'foot',往:'foot',行:'foot',街:'foot',
+  心:'heart',愛:'heart',思:'heart',想:'heart',意:'heart',忘:'heart',忙:'heart',感:'heart',頭:'head',臉:'head',首:'head',腿:'foot',胖:'person',
+  家:'house',屋:'house',客:'house',容:'house',安:'house',寶:'house',門:'door',開:'door',關:'door',鬧:'door',
+  食:'food',飯:'food',餅:'food',喝:'cup',渴:'cup',瓶:'cup',碗:'food',
+  衣:'cloth',裝:'cloth',裡:'cloth',巾:'cloth',帶:'cloth',希:'cloth',
+  書:'book',課:'book',讀:'book',寫:'book',畫:'book',識:'book',許:'book',誰:'book',文:'book',字:'book',
+  車:'car',輪:'car',船:'boat',舟:'boat',划:'boat',
+  刀:'tool',切:'tool',分:'tool',到:'tool',力:'tool',動:'tool',協:'tool',敢:'tool',故:'tool',
+  貝:'coin',買:'coin',鎮:'coin',針:'coin',金:'coin',錢:'coin',
+  糸:'thread',紅:'thread',紀:'thread',線:'thread',玩:'ball',球:'ball',圓:'ball',玉:'ball',現:'ball',
+  時:'clock',年:'clock',午:'clock',方:'flag',旅:'flag',園:'box',國:'box',因:'box',圍:'box',四:'box',
+  大:'compare',小:'compare',多:'compare',少:'compare',長:'compare',短:'compare',比:'compare',上:'compare',下:'compare',左:'compare',右:'compare',中:'compare',外:'compare',東:'sun',西:'moon',南:'flag',兩:'compare',全:'compare',夾:'compare'
+};
+
+// 依字源／釋義文字關鍵字比對
+const SRC_RULES = [
+  [/太陽|陽光|天亮|白天|日光|晴/, 'sun'],
+  [/月亮|夜晚|傍晚/, 'moon'],
+  [/星星/, 'star'],
+  [/雷|閃電|電/, 'thunder'],
+  [/下雨|雨水|雨字頭/, 'rain'],
+  [/雪|冰|冷|寒/, 'snow'],
+  [/雲|霧/, 'cloud'],
+  [/風|吹/, 'wind'],
+  [/山|岩|崖/, 'mountain'],
+  [/水|河|海|游|喝|渴|流|沖|沉/, 'water'],
+  [/火|熱|燒|煎|煙|燈/, 'fire'],
+  [/花|朵/, 'flower'],
+  [/葉/, 'leaf'],
+  [/草|植物/, 'grass'],
+  [/樹|木|林|森|柱/, 'tree'],
+  [/竹/, 'bamboo'],
+  [/果|甜|梨|橘|茄/, 'fruit'],
+  [/禾|稻|米|穀/, 'grain'],
+  [/蝴蝶/, 'butterfly'],
+  [/青蛙|蛙/, 'frog'],
+  [/鳥|飛|羽/, 'bird'],
+  [/魚/, 'fish'],
+  [/昆蟲|蟲/, 'bug'],
+  [/貓/, 'cat'],
+  [/狗|犬/, 'dog'],
+  [/牛/, 'cow'],
+  [/羊/, 'sheep'],
+  [/馬/, 'horse'],
+  [/兔/, 'rabbit'],
+  [/象/, 'elephant'],
+  [/爸爸|父/, 'dad'],
+  [/媽媽|母|女/, 'mom'],
+  [/手|拍|拿|拉|捧|抓|打|搖|排|接|捕/, 'hand'],
+  [/眼|看|目/, 'eye'],
+  [/耳|聽/, 'ear'],
+  [/聲音|唱|歌|音樂/, 'music'],
+  [/嘴|說話|問|叫|口/, 'mouth'],
+  [/腳|走|跑|跳|跨|路|道/, 'foot'],
+  [/心|愛|想|忘|忙|情/, 'heart'],
+  [/房子|屋|家|室|客/, 'house'],
+  [/門/, 'door'],
+  [/食物|吃|餅|飯|麵/, 'food'],
+  [/杯|瓶|壺|茶/, 'cup'],
+  [/衣|打扮|布|巾/, 'cloth'],
+  [/書|筆|寫|畫|字/, 'book'],
+  [/車|輪/, 'car'],
+  [/船|舟/, 'boat'],
+  [/刀|切|分|力/, 'tool'],
+  [/錢|貝|買|金屬|針/, 'coin'],
+  [/線|絲|織/, 'thread'],
+  [/石/, 'rock'],
+  [/土|地|城|堡/, 'soil'],
+  [/時間|年|早|晚/, 'clock'],
+  [/圍|園|圓|框/, 'box']
+];
+
+// 依部首比對
+const RAD_SCENE = {
+  艸:'grass',艹:'grass',木:'tree',水:'water',氵:'water',火:'fire',灬:'fire',
+  手:'hand',扌:'hand',口:'mouth',心:'heart',忄:'heart',言:'book',日:'sun',
+  月:'moon',肉:'person',雨:'rain',虫:'bug',足:'foot',辵:'foot',走:'foot',彳:'foot',
+  女:'mom',人:'person',亻:'person',食:'food',衣:'cloth',衤:'cloth',金:'coin',
+  石:'rock',竹:'bamboo',糸:'thread',目:'eye',耳:'ear',門:'door',車:'car',
+  舟:'boat',山:'mountain',土:'soil',田:'soil',力:'tool',刀:'tool',刂:'tool',
+  宀:'house',广:'house',尸:'house',頁:'head',首:'head',馬:'horse',鳥:'bird',
+  隹:'bird',魚:'fish',牛:'cow',羊:'sheep',犬:'dog',犭:'dog',豸:'cat',
+  禾:'grain',米:'grain',貝:'coin',玉:'ball',王:'ball',巾:'cloth',瓦:'cup',
+  風:'wind',冫:'snow',囗:'box',夕:'moon',大:'compare',小:'compare',子:'boy',
+  父:'dad',老:'dad',戈:'tool',欠:'mouth',止:'foot',方:'flag',白:'light',
+  青:'frog',黃:'sun',甘:'fruit',气:'cloud',色:'rainbow',高:'mountain',長:'compare',
+  鹿:'elephant',豕:'elephant',音:'music',見:'eye',行:'foot',鬥:'door',邑:'house',阜:'mountain'
+};
+
+const pickScene = w => {
+  if (CHAR_SCENE[w.ch]) return CHAR_SCENE[w.ch];
+  if (w.src) {
+    for (const [re, sc] of SRC_RULES) if (re.test(w.src)) return sc;
+  }
+  if (w.bs && RAD_SCENE[w.bs]) return RAD_SCENE[w.bs];
+  return null;
+};
+
+const meaningSvg = w => {
+  const sc = pickScene(w);
+  if (sc && VEC_SCENES[sc]) {
+    return `<svg viewBox="0 0 120 120" aria-hidden="true">${VEC_SCENES[sc]}</svg>`;
+  }
+  // 最後備援：以部件／部首繪製概念圖解
+  const cue = (w.parts && w.parts.length ? w.parts.slice(0, 2).join('＋') : w.bs || w.ch);
+  return `<svg viewBox="0 0 120 120" aria-hidden="true">
+    <rect x="14" y="18" width="92" height="72" rx="14" fill="#f5e6cc" stroke="#1f1d1b" stroke-width="3"/>
+    <path d="M44 90l-8 14 20-14" fill="#f5e6cc" stroke="#1f1d1b" stroke-width="3" stroke-linejoin="round"/>
+    <text x="60" y="64" text-anchor="middle" font-size="${cue.length > 2 ? 24 : 36}" font-family="LXGW WenKai TC,serif" fill="#1f1d1b">${esc(cue)}</text>
+  </svg>`;
+};
+
+const picBoxHtml = (w, i) => {
+  const rec = picCache[w.ch];
+  if (rec && rec.url && !picFailed.has(w.ch)) {
+    return `<div class="draw pic" data-i="${i}"><img src="${esc(rec.url)}" crossorigin="anonymous" alt="${esc(w.ch)}的${esc(rec.tag)}"><small>${esc(rec.tag)}</small></div>`;
+  }
+  if (picPending.has(w.ch)) {
+    return `<div class="draw loading" data-i="${i}">${meaningSvg(w)}<small>搜尋象形字…</small></div>`;
+  }
+  return `<div class="draw vec" data-i="${i}">${meaningSvg(w)}<small>字義圖</small></div>`;
+};
+
 let words = [];
 const rowHtml = (w, i, st, lv) => `<section class="row">
   <div class="look">
@@ -452,7 +730,7 @@ const rowHtml = (w, i, st, lv) => `<section class="row">
   <div class="foldline" aria-hidden="true"></div>
   <div class="boxes">
     <div class="mh">${st.heads.join('　')}</div>
-    ${st.boxes.map(b => b === 'draw' ? '<div class="draw"><small>畫出聯想</small></div>' : grid(glyph(w.ch, b, lv))).join('')}
+    ${st.boxes.map(b => b === 'draw' ? picBoxHtml(w, i) : grid(glyph(w.ch, b, lv))).join('')}
   </div>
 </section>`;
 
@@ -554,6 +832,7 @@ function render() {
   const per = +$('per').value || 6;
   words = parse(c.text).words;
   words.forEach(w => want(w.ch));
+  wantPicto(words.map(w => w.ch));
   const n = $('les').value;
   const title = [lab(n), c.title, '生字練習單'].filter(Boolean).join('　');
   const tag = st.tag ? `<em>（${st.tag}）</em>` : '';
@@ -633,6 +912,17 @@ syncHint(); fillEditor(); render();
 
 ['book','grade','sem'].forEach(id => $(id).addEventListener('change', refresh));
 $('les').addEventListener('change', () => { MASK.clear(); fillEditor(); render(); remember(); });
+$('pages').addEventListener('error', e => {
+  const img = e.target;
+  if (!img || img.tagName !== 'IMG') return;
+  const box = img.closest('.draw.pic');
+  if (!box) return;
+  const w = words[+box.dataset.i];
+  if (!w) return;
+  picFailed.add(w.ch);
+  box.className = 'draw vec';
+  box.innerHTML = `${meaningSvg(w)}<small>字義圖</small>`;
+}, true);
 $('pages').addEventListener('dblclick', e => {
   const b = e.target.closest('.model');
   if (!b) return;
@@ -715,13 +1005,15 @@ const say = (t, cls) => { $('dmsg').textContent = t; $('dmsg').className = 'msg'
 
 async function snapPages() {
   await lib('h2c');
+  await waitPicto();
   document.body.classList.add('exp'); PRINT = true; render();
   try {
     await document.fonts.ready;
+    await waitImgs();
     const sheets = [...document.querySelectorAll('#pages .sheet')], out = [];
     for (let k = 0; k < sheets.length; k++) {
       say(`正在產生第 ${k + 1} / ${sheets.length} 頁…`);
-      const cv = await html2canvas(sheets[k], {scale:2, backgroundColor:'#ffffff', windowWidth:1100, windowHeight:1400, logging:false});
+      const cv = await html2canvas(sheets[k], {scale:2, backgroundColor:'#ffffff', windowWidth:1100, windowHeight:1400, logging:false, useCORS:true});
       out.push(cv.toDataURL('image/jpeg', .9));
     }
     return out;
