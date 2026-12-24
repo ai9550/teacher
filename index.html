@@ -279,6 +279,35 @@
             padding-bottom: 12px;
         }
 
+        .card-has-top-preview {
+            gap: 8px;
+            padding: 16px 14px 12px;
+        }
+
+        .card-top-row {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+            flex: 1;
+        }
+
+        .card-top-left {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-width: 0;
+            flex: 1;
+        }
+
+        .card-preview-top {
+            width: 88px;
+            height: 58px;
+            border-color: rgba(225, 91, 79, 0.35);
+            background: #fdf3f2;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+        }
+
         .card-footer {
             display: flex;
             align-items: flex-end;
@@ -689,6 +718,20 @@
             "數學除法夜戰月光城堡.html": "math-previews/div-night-castle.jpg"
         };
 
+        function getChinesePreview(filename) {
+            if (filename.includes('自訂') && filename.includes('多寶')) return 'chinese-previews/dobble-custom.jpg';
+            if (filename.includes('多寶')) return 'chinese-previews/dobble.jpg';
+            if (filename.includes('自訂') && filename.includes('九宮格')) return 'chinese-previews/grid9-custom.jpg';
+            if (filename.includes('九宮格')) return 'chinese-previews/grid9.jpg';
+            if (filename.includes('四宮格')) return 'chinese-previews/grid4.jpg';
+            if (filename.includes('轉轉轉')) return 'chinese-previews/spinner.jpg';
+            if (filename.includes('打地鼠')) return 'chinese-previews/mole.jpg';
+            if (filename.includes('賓果') && filename.includes('4x4')) return 'chinese-previews/bingo-4x4.jpg';
+            if (filename.includes('賓果') && filename.includes('5x5')) return 'chinese-previews/bingo-5x5.jpg';
+            if (filename.includes('練習單')) return 'chinese-previews/worksheet.jpg';
+            return null;
+        }
+
         function renderCards() {
             const loadingDiv = document.getElementById('loading');
             const contentDiv = document.getElementById('content');
@@ -721,15 +764,28 @@
                 a.style.animationDelay = `${index * 0.03}s`;
 
                 const displayName = file.name === '康軒國語六上語詞賓果4x4.html' ? '康軒國語六上語詞賓果4*4' : file.name === '康軒國語六上語詞賓果5x5.html' ? '康軒國語六上語詞賓果 5×5' : file.name.replace(/\.html$/i, '');
-                const previewSrc = file.categoryId === 'math' ? MATH_PREVIEWS[file.name] : null;
+                const mathPreviewSrc = file.categoryId === 'math' ? MATH_PREVIEWS[file.name] : null;
+                const chinesePreviewSrc = file.categoryId === 'chinese' ? getChinesePreview(file.name) : null;
 
-                if (previewSrc) {
+                if (chinesePreviewSrc) {
+                    a.classList.add('card-has-top-preview');
+                    a.innerHTML = `
+                        <div class="card-top-row">
+                            <div class="card-top-left">
+                                <span class="card-tag">${cat.icon} ${cat.name}</span>
+                                <div class="card-name">${displayName}</div>
+                            </div>
+                            <div class="card-preview card-preview-top"><img src="${chinesePreviewSrc}" alt="${displayName} 預覽畫面" loading="lazy"></div>
+                        </div>
+                        <span class="card-go">開始遊戲 ▶</span>
+                    `;
+                } else if (mathPreviewSrc) {
                     a.classList.add('card-has-preview');
                     a.innerHTML = `
                         <span class="card-tag">${cat.icon} ${cat.name}</span>
                         <div class="card-name">${displayName}</div>
                         <div class="card-footer">
-                            <div class="card-preview"><img src="${previewSrc}" alt="${displayName} 預覽畫面" loading="lazy"></div>
+                            <div class="card-preview"><img src="${mathPreviewSrc}" alt="${displayName} 預覽畫面" loading="lazy"></div>
                             <span class="card-go">開始遊戲 ▶</span>
                         </div>
                     `;
