@@ -20,6 +20,7 @@
 .touch-controls{position:absolute;inset:56px 0 0;pointer-events:none;z-index:3}.joystick{position:absolute;left:max(16px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));width:142px;height:142px;border:3px solid #edf1c866;border-radius:50%;background:#21321dbb;box-shadow:inset 0 0 0 17px #ffffff0a,0 4px 14px #0009;pointer-events:auto;touch-action:none}.joy-stick{position:absolute;left:42px;top:42px;width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e2edaf,#8ba462 72%,#465839);border:2px solid #fff8;box-shadow:0 4px 9px #0008;pointer-events:none}.action-buttons{position:absolute;right:max(20px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));display:flex;align-items:flex-end;pointer-events:auto}.action-btn{width:clamp(52px,7vw,68px);height:clamp(52px,7vw,68px);border-radius:50%;border:3px solid #fff9;color:#fff;font-size:20px;font-weight:1000;text-shadow:0 2px 3px #000;box-shadow:0 4px 0 #1118,0 5px 12px #0008;touch-action:none}.action-btn.a{background:radial-gradient(circle at 33% 25%,#ff9b68,#bb3933 75%)}.action-btn:active,.action-btn.active{transform:translateY(3px);filter:brightness(1.25);box-shadow:0 2px 0 #1118}.action-label{position:absolute;bottom:-22px;left:0;right:0;text-align:center;font-size:12px;text-shadow:0 2px 3px #000}
 .hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:2;background:#101711c9;border:1px solid #566547;border-radius:999px;padding:6px 12px;color:#e4e8d4;font-size:12px;white-space:nowrap;pointer-events:none}.rotate-hint{display:none}
 .lobby-qr{display:block;width:150px;height:150px;margin:0 auto 6px;background:#fff;border-radius:10px;image-rendering:pixelated;cursor:pointer;border:3px solid transparent;transition:transform .12s,border-color .12s,box-shadow .12s}.lobby-qr:hover{transform:scale(1.04);border-color:var(--gold);box-shadow:0 0 18px #ffcf5866}
+.top-qr-panel{position:fixed;top:16px;right:16px;z-index:15;width:146px;padding:9px;text-align:center;background:#172018f0;border:2px solid #ffcf58;border-radius:12px;color:#fff1b9;font-size:12px;font-weight:bold;box-shadow:0 4px 16px #000a;cursor:pointer;transition:transform .12s,box-shadow .12s}.top-qr-panel:hover{transform:scale(1.04);box-shadow:0 6px 22px #ffcf5866}.top-qr-panel img{display:block;width:124px;height:124px;margin:6px auto 4px;background:#fff;border-radius:8px;image-rendering:pixelated}.top-qr-panel .join-tap-hint{font-size:11px;color:#d9e0c5}@media(max-width:780px){.top-qr-panel{width:104px;padding:6px;top:10px;right:10px;font-size:11px}.top-qr-panel img{width:88px;height:88px}}
 .join-panel{display:none;position:absolute;top:66px;right:12px;z-index:5;width:172px;padding:9px;text-align:center;background:#172018ed;border:2px solid #ffcf58;border-radius:12px;color:#fff1b9;font-size:13px;font-weight:bold;box-shadow:0 4px 15px #0009;pointer-events:auto;cursor:pointer;transition:transform .12s,box-shadow .12s}.join-panel:hover{transform:scale(1.03);box-shadow:0 6px 20px #ffcf5855}.join-panel img{display:block;width:150px;height:150px;margin:6px auto;background:#fff;border-radius:8px;image-rendering:pixelated}.join-code{font-size:28px;font-weight:1000;letter-spacing:6px;color:var(--gold)}.join-tap-hint{font-size:11px;color:#d9e0c5;margin-top:2px}.join-panel.compact{width:118px;padding:6px;font-size:11px}.join-panel.compact img{width:100px;height:100px;margin:4px auto}.join-panel.compact .join-code{font-size:20px;letter-spacing:4px}.join-panel.compact .join-tap-hint{font-size:10px}
 .qr-zoom-overlay{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:20px;background:rgba(7,12,9,.88);backdrop-filter:blur(4px);cursor:pointer}.qr-zoom-overlay.open{display:grid}.qr-zoom-card{background:#172018;border:3px solid var(--gold);border-radius:20px;padding:clamp(18px,3.5vw,28px);text-align:center;box-shadow:0 16px 60px #000c;max-width:min(92vw,520px);cursor:pointer}.qr-zoom-title{color:#fff1b9;font-size:clamp(18px,3vw,24px);font-weight:1000;margin-bottom:12px}.qr-zoom-img{display:block;width:min(70vmin,420px);height:min(70vmin,420px);margin:0 auto;background:#fff;padding:10px;border-radius:14px;image-rendering:pixelated;box-shadow:0 8px 28px #0008}.qr-zoom-code{margin-top:14px;font-size:clamp(32px,6vw,48px);font-weight:1000;letter-spacing:10px;color:var(--gold)}.qr-zoom-hint{margin-top:8px;font-size:14px;color:#cfd9be}
 .spectator-banner{display:none;margin:0 0 12px;padding:9px 12px;border:1px solid #ffcf58;border-radius:10px;background:#242d1a;color:#fff1b9;font-size:13px;font-weight:bold;text-align:center}
@@ -32,6 +33,11 @@
 </head>
 <body>
 <section id="lobby">
+  <div id="topQrPanel" class="top-qr-panel" role="button" tabindex="0" aria-label="點擊放大遊戲 QR code" title="點擊放大 QR Code">
+    <div id="topQrTitle">掃描開啟遊戲</div>
+    <img id="topQrImg" alt="開啟遊戲 QR code">
+    <div class="join-tap-hint">🔍 點擊放大</div>
+  </div>
   <div class="lobby-card">
     <div class="brand"><span class="brand-icon">🛡️</span><h1>坦克大戰</h1><span class="brand-icon">💥</span></div>
     <div class="subtitle">六人合作・數學闖關・五大戰場</div>
@@ -844,22 +850,33 @@ function toggleQrZoom(e) {
 }
 $("lobbyQr").addEventListener("click",toggleQrZoom);
 $("lobbyQr").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")toggleQrZoom(e);});
+$("topQrPanel").addEventListener("click",toggleQrZoom);
+$("topQrPanel").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")toggleQrZoom(e);});
 $("joinPanel").addEventListener("click",toggleQrZoom);
 $("joinPanel").addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" ")toggleQrZoom(e);});
 $("qrZoomOverlay").addEventListener("click",()=>setQrZoom(false));
 window.addEventListener("keydown",e=>{if(e.key==="Escape")setQrZoom(false);});
 // 加入連結帶房間碼，掃描 QR code 後自動填好
-function joinUrl(code) { const url=new URL(location.href); url.search=""; url.hash=""; url.searchParams.set("room",code); return url.toString(); }
+function baseGameUrl() { const url=new URL(location.href); url.search=""; url.hash=""; return url.toString(); }
+function joinUrl(code) { const url=new URL(baseGameUrl()); if(code) url.searchParams.set("room",code); return url.toString(); }
+function makeQrSrc(url, cell=8, margin=3) { try { const qr=window.qrcode(0,"M"); qr.addData(url); qr.make(); return qr.createDataURL(cell,margin); } catch(err) { console.warn("QR code",err); return ""; } }
+function showMenuQr() {
+  const src=makeQrSrc(baseGameUrl(), 8, 3);
+  if(src){ $("topQrImg").src=src; $("zoomQrImg").src=src; $("zoomQrCode").style.display="none"; $("topQrTitle").textContent="掃描開啟遊戲"; }
+  else { $("topQrPanel").style.display="none"; }
+}
 function showJoinQr(code) {
-  let src="";
-  try { const qr=window.qrcode(0,"M"); qr.addData(joinUrl(code)); qr.make(); src=qr.createDataURL(8,3); } catch(err) { console.warn("QR code",err); }
-  for(const id of ["lobbyQr","joinQr","zoomQrImg"]){$(id).src=src;$(id).style.display=src?"":"none";}
+  const src=makeQrSrc(joinUrl(code), 8, 3);
+  for(const id of ["lobbyQr","joinQr","zoomQrImg","topQrImg"]){$(id).src=src;$(id).style.display=src?"":"none";}
+  $("topQrTitle").textContent=`房號 ${code}`;
   $("joinCode").textContent=code;
   $("zoomQrCode").textContent=code;
+  $("zoomQrCode").style.display="";
 }
 {
   const fromLink=(new URLSearchParams(location.search).get("room")||"").toUpperCase();
-  if(/^[A-HJ-NP-Z]{4}$/.test(fromLink)){$("roomCode").value=fromLink;}
+  if(/^[A-HJ-NP-Z]{4}$/.test(fromLink)){$("roomCode").value=fromLink;$("topQrPanel").style.display="none";}
+  else { showMenuQr(); }
 }
 connectFirebase();
 </script>

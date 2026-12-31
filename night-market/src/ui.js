@@ -43,8 +43,8 @@ export class UI {
       <section id="loading" class="screen"><div class="panel"><h1>🏮 夜市跑腿王</h1><p class="sub" id="loadingText">連線中…</p></div></section>
 
       <section id="home" class="screen" hidden>
-        <aside class="home-qr" aria-label="學生掃碼加入遊戲">
-          <div id="qrcode"></div><b>學生掃碼加入</b><small>掃描後輸入房號</small>
+        <aside id="homeQr" class="home-qr" role="button" tabindex="0" title="點擊放大 QR Code" aria-label="學生掃碼加入遊戲（點擊放大）">
+          <div id="qrcode"></div><b>學生掃碼加入</b><small>🔍 點擊放大</small><small class="qr-close">點一下關閉</small>
         </aside>
         <div class="panel">
           <h1>🏮 夜市跑腿王</h1>
@@ -100,8 +100,8 @@ export class UI {
 
       <div id="countdown" hidden></div>
 
-      <aside id="roomQr" class="room-qr" aria-label="掃描加入目前房間" hidden>
-        <div id="roomQrcode"></div><b>掃碼加入這間房</b><small>房號 <span id="roomQrCode"></span></small>
+      <aside id="roomQr" class="room-qr" role="button" tabindex="0" title="點擊放大 QR Code" aria-label="掃描加入目前房間（點擊放大）" hidden>
+        <div id="roomQrcode"></div><b>掃碼加入這間房</b><small>房號 <span id="roomQrCode"></span>・點擊放大</small>
         <small class="qr-close">點一下關閉</small>
       </aside>
 
@@ -136,7 +136,7 @@ export class UI {
 
     this.el = {};
     ['loading', 'loadingText', 'home', 'lobby', 'hud', 'countdown', 'checkout', 'results',
-      'nameInput', 'createBtn', 'codeInput', 'joinBtn', 'homeError', 'qrcode', 'roomLinkHint',
+      'nameInput', 'createBtn', 'codeInput', 'joinBtn', 'homeError', 'homeQr', 'qrcode', 'roomLinkHint',
       'roomQr', 'roomQrcode', 'roomQrCode',
       'roomCode', 'charPickerField', 'charPicker', 'playerCount', 'playerList', 'settingsBox', 'startGameBtn', 'waitHint', 'leaveBtn',
       'time', 'money', 'combo', 'board', 'rank', 'carry', 'prompt', 'toasts',
@@ -230,15 +230,24 @@ export class UI {
     });
     this.el.wrongOk.addEventListener('click', () => this.closeCheckout());
 
-    // ---------- 遊戲中的房間 QR：平常收成小按鈕，房主點了才放大 ----------
+    // ---------- 首頁與房間 QR：點擊放大／再點關閉 ----------
+    const toggleHomeQr = () => this.el.homeQr.classList.toggle('zoom');
+    this.el.homeQr.addEventListener('click', toggleHomeQr);
+    this.el.homeQr.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleHomeQr(); } });
     this.el.qrBtn.addEventListener('click', () => {
       this.qrZoom = true;
       this.updateRoomControls(this.currentRoom);
     });
-    this.el.roomQr.addEventListener('click', () => {
-      if (!this.qrZoom) return;
-      this.qrZoom = false;
+    const toggleRoomQr = () => {
+      this.qrZoom = !this.qrZoom;
       this.updateRoomControls(this.currentRoom);
+    };
+    this.el.roomQr.addEventListener('click', toggleRoomQr);
+    this.el.roomQr.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleRoomQr(); } });
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      this.el.homeQr.classList.remove('zoom');
+      if (this.qrZoom) { this.qrZoom = false; this.updateRoomControls(this.currentRoom); }
     });
 
     // ---------- 觸控操作 ----------
@@ -378,7 +387,7 @@ export class UI {
     const inGame = !this.el.hud.hidden;
     if (inGame && !room.isHost()) this.qrZoom = false;
     this.el.roomQr.hidden = inGame ? !this.qrZoom : this.el.lobby.hidden;
-    this.el.roomQr.classList.toggle('zoom', inGame && !!this.qrZoom);
+    this.el.roomQr.classList.toggle('zoom', !!this.qrZoom);
     const roomUrl = new URL('https://ai9550.github.io/teacher/night-market/index.html');
     roomUrl.searchParams.set('room', room.code);
     if (this.roomQrUrl !== roomUrl.href && globalThis.QRCode) {

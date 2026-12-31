@@ -299,6 +299,12 @@
   .lobby-qr { display: block; width: 150px; height: 150px; background: #fff; border-radius: 10px; image-rendering: pixelated; }
   .lobby-qr-tip { font-size: 13px; color: #ffd84a; font-weight: 700; }
   #joinPanel { display: none; position: fixed; top: 16px; right: 16px; z-index: 7; width: 184px; padding: 10px; text-align: center; background: rgba(8,10,28,0.88); border: 1px solid rgba(255,216,74,0.7); border-radius: 14px; color: #fff1b9; cursor: zoom-in; transition: transform 0.15s, box-shadow 0.15s; }
+  #topQrPanel { position: fixed; top: 16px; right: 16px; z-index: 15; width: 146px; padding: 10px; text-align: center; background: rgba(8,10,28,0.9); border: 1.5px solid rgba(120,200,255,0.6); border-radius: 14px; color: #cef; cursor: zoom-in; box-shadow: 0 10px 28px rgba(0,0,0,0.45); transition: transform 0.15s, box-shadow 0.15s; }
+  #topQrPanel:hover { transform: scale(1.03); box-shadow: 0 12px 32px rgba(0,0,0,0.55), 0 0 0 2px #ffd84a; }
+  #topQrPanel .qr-title { font-size: 12px; font-weight: 700; color: #ffd84a; }
+  #topQrPanel img { display: block; width: 122px; height: 122px; margin: 6px auto 4px; background: #fff; border-radius: 8px; image-rendering: pixelated; }
+  #topQrPanel .qr-hint { font-size: 11px; color: #9ec5e6; }
+  @media (max-width: 780px) { #topQrPanel { width: 106px; padding: 7px; top: 10px; right: 10px; } #topQrPanel img { width: 90px; height: 90px; } }
   #joinPanel:hover { transform: scale(1.03); box-shadow: 0 0 22px rgba(255,216,74,0.45); }
   #joinPanel .join-title { font-size: 13px; }
   #joinPanel .join-hint { font-size: 11px; color: #ffd84a; margin-top: 2px; }
@@ -325,6 +331,11 @@
 
 <!-- 開始選單 -->
 <div id="menu">
+  <div id="topQrPanel" role="button" tabindex="0" title="點擊放大 QR code">
+    <div class="qr-title">掃描開啟遊戲</div>
+    <img id="menuQr" alt="開啟遊戲 QR code">
+    <div class="qr-hint">🔍 點擊放大</div>
+  </div>
   <div class="menu-card">
     <h1>多人貪食蛇數學</h1>
     <div class="subtitle">M A T H · S N A K E · M U L T I P L A Y E R</div>
@@ -1371,30 +1382,47 @@ async function measureOffset(ref, field) {
 }
 
 // 加入連結帶房間碼，掃描 QR code 後自動填好
-function joinUrl(code) {
+function baseGameUrl() {
   const url = new URL(location.href);
   url.search = ''; url.hash = '';
-  url.searchParams.set('room', code);
   return url.toString();
 }
-function showJoinQr(code) {
+function joinUrl(code) {
+  const url = new URL(baseGameUrl());
+  if (code) url.searchParams.set('room', code);
+  return url.toString();
+}
+function makeQrPair(url) {
   let src = '', bigSrc = '';
   try {
     const qr = window.qrcode(0, 'M');
-    qr.addData(joinUrl(code));
+    qr.addData(url);
     qr.make();
     src = qr.createDataURL(6, 2);
     bigSrc = qr.createDataURL(12, 4);
   } catch (err) { console.warn('QR code', err); }
+  return { src, bigSrc };
+}
+function showJoinQr(code) {
+  const { src, bigSrc } = makeQrPair(joinUrl(code));
   for (const id of ['lobbyQr', 'joinQr']) { $id(id).src = src; $id(id).style.display = src ? '' : 'none'; }
   $id('qrModalImg').src = bigSrc || src;
   $id('joinCode').textContent = code;
   $id('qrModalCode').textContent = code;
+  $id('qrModalCode').style.display = '';
 }
-function openQrModal() {
-  if (!roomCode) return;
+function openQrModal(useMenuUrl = false) {
+  if (useMenuUrl || !roomCode) {
+    const { src, bigSrc } = makeQrPair(baseGameUrl());
+    if (!bigSrc && !src) return;
+    $id('qrModalImg').src = bigSrc || src;
+    $id('qrModalCode').style.display = 'none';
+    $id('qrModal').style.display = 'flex';
+    return;
+  }
   if (!$id('qrModalImg').src) showJoinQr(roomCode);
   if (!$id('qrModalImg').src) return;
+  $id('qrModalCode').style.display = '';
   $id('qrModal').style.display = 'flex';
 }
 function closeQrModal() {
@@ -1405,9 +1433,15 @@ function closeQrModal() {
   if (/^[A-Z]{4}$/.test(fromLink)) {
     $id('roomCodeInput').value = fromLink;
     lockToJoinOnly();
+    $id('topQrPanel').style.display = 'none';
     roomMsg(`已帶入房間碼 ${fromLink}，輸入名字後按「加入房間」`);
   } else if (sessionStorage.getItem('snake_joined_player') === '1') {
     lockToJoinOnly();
+    $id('topQrPanel').style.display = 'none';
+  } else {
+    const { src } = makeQrPair(baseGameUrl());
+    if (src) $id('menuQr').src = src;
+    else $id('topQrPanel').style.display = 'none';
   }
 }
 
@@ -1730,6 +1764,8 @@ $id('toggleHostModeBtn').addEventListener('click', toggleHostMode);
 $id('toggleHostModeResultsBtn').addEventListener('click', toggleHostMode);
 $id('leaveLobbyBtn').addEventListener('click', () => leaveRoom());
 $id('leaveResultsBtn').addEventListener('click', () => leaveRoom());
+$id('topQrPanel').addEventListener('click', e => { e.stopPropagation(); openQrModal(true); });
+$id('topQrPanel').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openQrModal(true); } });
 $id('lobbyQrWrap').addEventListener('click', e => { e.stopPropagation(); openQrModal(); });
 $id('lobbyQrWrap').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openQrModal(); } });
 $id('joinPanel').addEventListener('click', e => { e.stopPropagation(); openQrModal(); });
